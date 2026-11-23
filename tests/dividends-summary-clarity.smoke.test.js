@@ -154,8 +154,9 @@ test(`dividends overview monthly progressive disclosure - ${vp.label}`, async ()
       // O overview canônico mantém o histórico principal visível; no mobile,
       // somente a tabela pode rolar internamente quando necessário.
       const historyVisible = await page.evaluate(() => {
-        const history = document.querySelector('.div-premium .canon-div-history');
-        return Boolean(history && history.getBoundingClientRect().height > 0);
+        // SM189.72-B4: o histórico é recolhível; o cabeçalho "Histórico de Proventos" deve estar visível.
+        const heading = [...document.querySelectorAll('.div-premium .div-monthly-title, .div-premium .dividend-history-heading')].find(h => /Histórico/.test(h.textContent));
+        return Boolean(heading && heading.getBoundingClientRect().height > 0);
       });
       assert.equal(historyVisible, true, `Historico mensal ausente em ${vp.label}`);
 
