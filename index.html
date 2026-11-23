@@ -30191,7 +30191,7 @@ function reportsTab(){
           <button class="${reportsPeriod()==='year'?'on':''}" onclick="setReportsPeriod('year')">Ano atual</button>
           <button class="${reportsPeriod()==='12m'?'on':''}" onclick="setReportsPeriod('12m')">Últimos 12 meses</button>
           <button class="${reportsPeriod()==='all'?'on':''}" onclick="setReportsPeriod('all')">Todos</button>
-        </div><button class="btn bp reports-export-cta" onclick="const d=document.getElementById('reports-export-details');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}">Exportar</button></div>
+        </div><select class="reports-period-select" aria-label="Período do relatório" onchange="setReportsPeriod(this.value);const s=document.querySelector('select.reports-period-select');if(s)s.focus()"><option value="month"${reportsPeriod()==='month'?' selected':''}>Mês atual</option><option value="3m"${reportsPeriod()==='3m'?' selected':''}>3 meses</option><option value="6m"${reportsPeriod()==='6m'?' selected':''}>6 meses</option><option value="year"${reportsPeriod()==='year'?' selected':''}>Ano atual</option><option value="12m"${reportsPeriod()==='12m'?' selected':''}>Últimos 12 meses</option><option value="all"${reportsPeriod()==='all'?' selected':''}>Todos</option></select><button class="btn bp reports-export-cta" onclick="const d=document.getElementById('reports-export-details');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}">Exportar</button></div>
       </div>
     <details class="reports-details reports-export-details" id="reports-export-details"><summary>Exportar relatórios <span>CSV, JSON e PDF conforme cada relatório</span></summary>${reportExportContext(data)}<div class="reports-grid reports-export-grid">${exportCards}</div></details>
       <div class="reports-kpis reports-premium-kpis">
@@ -42888,6 +42888,12 @@ html body .quick-movement-modal .quick-movement-preview-label{font-size:11px;let
   html body .patrimonio-premium .patrimonio-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   html body .patrimonio-premium .patrimonio-kpi-main{grid-column:1/-1}
   html body .patrimonio-premium .patrimonio-kpi-value{font-size:15px}
+}
+/* SM189.72-B7: seletor de período de Relatórios. Desktop mantém a grade de botões; celular usa o select de uma linha. */
+html body .reports-premium-shell select.reports-period-select{display:none}
+@media(max-width:430px){
+  html body .reports-premium-shell .reports-filter{display:none!important}
+  html body .reports-premium-shell select.reports-period-select{display:block;width:100%;min-height:44px;padding:0 36px 0 12px;border:1px solid var(--border,#1f3047);border-radius:12px;background:var(--panel,#09111d);color:var(--text,#edf3ff);font-size:14px;font-weight:700}
 }
 /* SM189.72-B6: compactação mobile (até 430 px). Só espaçamento e altura; textos, rótulos e alvos de 44 px preservados. */
 @media(max-width:430px){
