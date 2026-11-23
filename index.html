@@ -30713,9 +30713,23 @@ function fpTopPayers(rows){
   }).join('');
   return `<section class="fp-top-payers" aria-label="Top ativos">${head}<ol class="fp-payers">${items}</ol><button type="button" class="fp-link" onclick="setDividendViewMode('asset')">Ver todos os ativos</button></section>`;
 }
+function navGroupRemember(name,open){window.__navGroupOpen=window.__navGroupOpen||{};window.__navGroupOpen[name]=!!open;}
 function desktopTabs(){
   const sideLu=S.lastUpdate?S.lastUpdate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—';
   const isAtivos=S.tab==='ativos';
+  // SM189.72-A: estado dos grupos do menu desktop, em memória (não persiste entre sessões).
+  const NAV_GROUP_DEFAULT={principal:true,planejamento:false,mais:false};
+  const NAV_GROUP_KEYS={principal:['dashboard','ativos','aportes','dividendos','relatorios'],planejamento:['patrimonio','rentabilidade','ajudar','renda-fixa','metas','analise'],mais:['ia','corporate-eventos','irpf','auditoria','confiabilidade','importacao','settings']};
+  if(window.__navLastTab!==S.tab){ // página mudou: o grupo da página ativa abre
+    window.__navLastTab=S.tab; window.__navGroupOpen=window.__navGroupOpen||{};
+    for(const [name,keys] of Object.entries(NAV_GROUP_KEYS)) if(keys.includes(S.tab)) delete window.__navGroupOpen[name];
+  }
+  const navGroupOpenAttr=(name,activeFlags)=>{
+    const memo=(window.__navGroupOpen||{});
+    const insideActive=activeFlags.some(Boolean);
+    const open=(name in memo)?memo[name]:(NAV_GROUP_DEFAULT[name]||insideActive);
+    return open?' open':'';
+  };
   const navItem=(key,label,icon,active,count)=>`<button type="button" class="tab${active?' on':''}" onclick="go('${key}')"${active?' aria-current="page"':''} aria-label="${esc(label)}"><span class="side-nav-icon" aria-hidden="true">${fpIcon(key)||icon}</span><span>${esc(label)}</span>${Number.isFinite(count)&&count>0?`<span class="side-nav-count" aria-hidden="true">${count>999?'999+':count}</span>`:''}</button>`;
   const navItemInner=(tooltip,label,icon,active)=>`<button type="button" class="tab${active?' on':''}" onclick="goAssetInner('${tooltip}')"${active?' aria-current="page"':''} aria-label="${esc(label)}"><span class="side-nav-icon" aria-hidden="true">${icon}</span><span>${esc(label)}</span></button>`;
   return `<nav class="tabs tabs-desktop" aria-label="Navegação principal da carteira">
@@ -30724,25 +30738,26 @@ function desktopTabs(){
       <div class="side-brand-text"><div class="side-brand-name">Carteira</div><div class="side-brand-sub"><span class="side-avatar" aria-hidden="true">PS</span>Paulo Sérgio</div></div>
     </div>
     <button class="portfolio-search-trigger" type="button" onclick="portfolioSearchOpen()" aria-label="Buscar na carteira" title="Buscar na carteira (Ctrl+K)"><span aria-hidden="true">⌕</span><span>Buscar na carteira</span><kbd>Ctrl K</kbd></button>
-    <div class="nav-group" data-nav-group="principal">
-      <div class="nav-group-label" aria-hidden="true">Principal</div>
+    <div class="nav-scroll">
+    <details class="nav-group" data-nav-group="principal"${navGroupOpenAttr('principal',[S.tab==='dashboard',S.tab==='ativos',S.tab==='aportes',S.tab==='dividendos',S.tab==='relatorios'])}>
+      <summary class="nav-group-label" onclick="navGroupRemember('principal',!this.parentElement.open)">Principal</summary>
       ${navItem('dashboard','Resumo','📊',S.tab==='dashboard')}
       ${navItem('ativos','Ativos','💼',isAtivos,(S.assets||[]).length)}
       ${navItem('aportes','Lançamentos','💰',S.tab==='aportes',(S.aportes||[]).length)}
       ${navItem('dividendos','Dividendos','📅',S.tab==='dividendos',(S.proventos||[]).length)}
       ${navItem('relatorios','Relatórios','📑',S.tab==='relatorios')}
-    </div>
-    <div class="nav-group" data-nav-group="planejamento">
-      <div class="nav-group-label" aria-hidden="true">Análise e planejamento</div>
+    </details>
+    <details class="nav-group" data-nav-group="planejamento"${navGroupOpenAttr('planejamento',[S.tab==='patrimonio',S.tab==='rentabilidade',S.tab==='ajudar',S.tab==='renda-fixa',S.tab==='metas',S.tab==='analise'])}>
+      <summary class="nav-group-label" onclick="navGroupRemember('planejamento',!this.parentElement.open)">Análise e planejamento</summary>
       ${navItem('patrimonio','Patrimônio','◈',S.tab==='patrimonio')}
       ${navItem('rentabilidade','Rentabilidade','📈',S.tab==='rentabilidade')}
       ${navItem('ajudar','Rebalancear','⚖️',S.tab==='ajudar')}
       ${navItem('renda-fixa','Renda Fixa','🧾',S.tab==='renda-fixa')}
       ${navItem('metas','Metas','🎯',S.tab==='metas')}
       ${navItem('analise','Análise','📊',S.tab==='analise')}
-    </div>
-    <div class="nav-group" data-nav-group="mais">
-      <div class="nav-group-label" aria-hidden="true">Mais</div>
+    </details>
+    <details class="nav-group" data-nav-group="mais"${navGroupOpenAttr('mais',[S.tab==='ia',S.tab==='corporate-eventos',S.tab==='irpf',S.tab==='auditoria',S.tab==='confiabilidade',S.tab==='importacao',S.tab==='settings'])}>
+      <summary class="nav-group-label" onclick="navGroupRemember('mais',!this.parentElement.open)">Mais</summary>
       ${navItem('ia','Insights','💡',S.tab==='ia')}
       ${navItem('corporate-eventos','Eventos societários','⚙️',S.tab==='corporate-eventos')}
       ${navItem('irpf','IRPF','🧾',S.tab==='irpf')}
@@ -30750,6 +30765,7 @@ function desktopTabs(){
       ${navItem('confiabilidade','Confiabilidade','🛡️',S.tab==='confiabilidade')}
       ${navItem('importacao','Importar dados','⇅',S.tab==='importacao')}
       ${navItem('settings','Configurações','⚙️',S.tab==='settings')}
+    </details>
     </div>
     <div class="side-utilities" aria-label="Preferências da carteira">
       ${hideValuesToggleButton('sidebar')}
@@ -41560,6 +41576,16 @@ html[data-theme="light"] #ativosAccordion details.ag{background:#fff}
 .tabs-desktop .nav-more-summary:hover,.tabs-desktop .nav-more-summary:focus-visible{background:var(--surface-2,var(--surface));color:var(--text)}
 .tabs-desktop .nav-group{margin-top:10px}
 .tabs-desktop .nav-group-label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text);padding:6px 10px 4px}
+.shell .tabs-desktop{width:216px;overflow:hidden}
+.tabs-desktop .nav-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-bottom:8px;scrollbar-width:thin}
+.tabs-desktop .nav-group{margin-top:6px}
+.tabs-desktop .nav-group>summary{list-style:none;cursor:pointer;min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
+.tabs-desktop .nav-group>summary::-webkit-details-marker{display:none}
+.tabs-desktop .nav-group>summary::after{content:"▾";margin-left:auto;transition:transform .15s}
+.tabs-desktop .nav-group:not([open])>summary::after{transform:rotate(-90deg)}
+.tabs-desktop .nav-group>summary:focus-visible{outline:2px solid var(--focus,#60a5fa);outline-offset:-2px;border-radius:6px}
+@media (min-width:1181px){.shell-main{margin-left:216px!important}}
+.shell-main .wrap,.shell-main .wrap:has(.premium-dashboard),.shell-main .wrap:has(.div-premium),.shell-main .wrap:has(.rent-premium),.shell-main .wrap:has(.patrimony-premium),.shell-main:has(.canon-dashboard) .wrap{max-width:1240px!important;width:100%;margin-left:auto;margin-right:auto}
 
 
 html[data-theme="light"] .aporte-kind.renda-fixa{color:#1d4ed8 !important}

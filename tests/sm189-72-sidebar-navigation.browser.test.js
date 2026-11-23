@@ -41,10 +41,11 @@ test.describe('SM189.72 — menu lateral desktop', () => {
     try {
       const info = await page.evaluate(() => {
         const btn = document.querySelector('nav.tabs-desktop button[onclick="go(\'relatorios\')"]');
-        return { found: !!btn, insideDetails: !!btn?.closest('details') };
+        return { found: !!btn, group: btn?.closest('details')?.dataset.navGroup || null, groupOpen: !!btn?.closest('details')?.open };
       });
       assert.equal(info.found, true, 'item Relatórios existe no menu desktop');
-      assert.equal(info.insideDetails, false, 'Relatórios não pode estar dentro de grupo recolhido');
+      assert.equal(info.group, 'principal', 'Relatórios fica no grupo Principal');
+      assert.equal(info.groupOpen, true, 'o grupo Principal (com Relatórios) começa aberto');
     } finally {
       await page.close();
     }
