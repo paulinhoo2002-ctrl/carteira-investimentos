@@ -65,7 +65,7 @@
     "test:v16-e1": "node --test tests/v16-e1-passive-income-projection.test.js",
     "test:v16-e21": "node --test tests/v16-e21-passive-income-read-contract.test.js",
     "test:sm189-72-73": "node --test tests/sm189-72b6-mobile-compact.browser.test.js tests/sm189-72b7-reports-period.browser.test.js tests/sm189-72b7-more-modes.browser.test.js tests/position-reconciliation.test.js tests/reconciliation-engine.test.js tests/sm189-73-cross-tab-suzb3.browser.test.js",
-    "test:sm189-74": "node --test tests/position-baseline.test.js tests/sm189-74-schema-compat.browser.test.js"
+    "test:sm189-74": "node --test tests/position-baseline.test.js tests/sm189-74-schema-compat.browser.test.js tests/sm189-74-reconciliation-flow.browser.test.js"
   },
   "dependencies": {
     "react": "^18.3.1",

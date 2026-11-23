@@ -33466,6 +33466,198 @@ function initializeDashboardCharts(){
 }
 
 // Helper: render asset row for dashboard accordion (15 columns)
+// ---- SM189.74B: conciliação de posições (integração do motor puro position-reconciliation.js) ----
+// Confirmação de escrita só no ambiente de teste local nesta etapa; sem escrita em dados reais.
+const RECON_STATUS_LABEL = { CONSISTENT: 'Conciliada', PENDING_RECONCILIATION: 'Pendente de conciliação', INCOMPLETE_HISTORY: 'Histórico incompleto', DIVERGENT: 'Divergente', UNKNOWN: 'Não verificável' };
+const RECON_REASON_TEXT = {
+  NO_BASELINE: 'Sem prova de quais lançamentos já estão na posição. A posição foi preservada.',
+  PENDING_MOVEMENTS: 'Há lançamentos posteriores à base que ainda não foram aplicados.',
+  EARLIER_MOVEMENT_NOT_IN_BASELINE: 'Há lançamentos anteriores à data-base que não foram marcados como incluídos.',
+  MOVEMENT_FIELDS_UNKNOWN: 'Algum lançamento tem quantidade, preço ou data desconhecidos.',
+  SALE_EXCEEDS_HISTORY: 'Uma venda supera a quantidade conhecida. Nenhuma posição negativa foi criada.',
+  SOURCE_PENDING_RECONCILIATION: 'Há lançamento marcado como pendente de reconciliação.',
+  HISTORY_START_UNKNOWN: 'Início do histórico não comprovado. A posição não pode ser declarada completa.',
+  QUANTITY_MISMATCH: 'Quantidade da posição diferente da base conciliada.',
+};
+function reconEngine(){ return (window.PositionReconciliation && window.PositionBaseline) ? window.PositionReconciliation : null; }
+function reconBaselineOf(asset){
+  const parsed = window.PositionBaseline ? window.PositionBaseline.parseBaseline(asset?.reconciliationBaseline) : null;
+  return parsed && parsed.ok ? parsed.baseline : null;
+}
+function reconMovementsOf(ticker){
+  const code = cleanAssetCode(ticker || '');
+  return (S.aportes || []).filter(m => cleanAssetCode(m?.ticker || '') === code);
+}
+function reconAssetState(asset){
+  const eng = reconEngine();
+  const ticker = cleanAssetCode(asset?.ticker || '');
+  if (!eng || !ticker) return { status: 'UNKNOWN', reason: 'ENGINE_UNAVAILABLE', ticker, incorporatedIds: [], pendingIds: [], unresolvedIds: [] };
+  const parsed = window.PositionBaseline.parseBaseline(asset.reconciliationBaseline);
+  const qty = Number(asset.qty);
+  return {
+    ...eng.reconcileTicker({ ticker, movements: reconMovementsOf(ticker), position: Number.isFinite(qty) ? { qty } : null, baseline: parsed.ok ? parsed.baseline : null }),
+    baselineError: parsed.ok ? null : parsed.reason,
+  };
+}
+// Estado de conciliação de um lançamento: incorporado, pendente, não verificável ou sem posição vinculada.
+function reconMovementBadgeHtml(movement){
+  const code = cleanAssetCode(movement?.ticker || '');
+  const asset = (S.assets || []).find(a => cleanAssetCode(a.ticker || '') === code);
+  if (!asset) return '<span class="recon-mov">Sem posição vinculada</span>';
+  const s = reconAssetState(asset);
+  const id = String(movement.id);
+  let label = null;
+  if ((s.incorporatedIds || []).includes(id)) label = 'Incorporada à posição';
+  else if ((s.pendingIds || []).includes(id)) label = 'Pendente de conciliação';
+  else if ((s.unresolvedIds || []).includes(id)) label = 'Não verificável';
+  if (!label) return '';
+  return `<span class="recon-mov">${esc(label)}</span>`;
+}
+function reconChipHtml(asset, mode){
+  const s = reconAssetState(asset);
+  if (!s || s.status === 'CONSISTENT' || s.status === 'UNKNOWN') return '';
+  const cls = String(s.status).toLowerCase().replace(/_/g, '-');
+  const t = esc(cleanAssetCode(asset.ticker || ''));
+  const label = esc(RECON_STATUS_LABEL[s.status] || s.status);
+  if (mode === 'static') return `<span class="recon-chip recon-${cls}" role="status">${label}</span>`;
+  return `<button type="button" class="recon-chip recon-${cls}" data-ticker="${t}" onclick="openReconciliationDialog(this.dataset.ticker)" aria-haspopup="dialog" aria-label="Conciliação de ${t}: ${label}. Abrir detalhes">${label}</button>`;
+}
+function reconReviewButtonHtml(asset){
+  const s = reconAssetState(asset);
+  if (!s || s.status === 'UNKNOWN') return '<span>—</span>';
+  const t = esc(cleanAssetCode(asset.ticker || ''));
+  return `<button type="button" class="btn bgh recon-review-btn" data-ticker="${t}" onclick="openReconciliationDialog(this.dataset.ticker)">Revisar conciliação</button>`;
+}
+function reconSortMovements(list){
+  return [...list].sort((a, b) => {
+    const da = String(a.date || ''), db = String(b.date || '');
+    return da < db ? -1 : da > db ? 1 : (String(a.id) < String(b.id) ? -1 : 1);
+  });
+}
+function reconCents(value){ return Math.round(Number(value) * 100); }
+// Monta a base proposta a partir da seleção "já incluída na posição". Retorna { baseline } ou { error }.
+function reconSelectionBaseline(asset, movements, incorporatedIds){
+  const ticker = cleanAssetCode(asset.ticker || '');
+  const chosen = movements.filter(m => incorporatedIds.has(String(m.id)));
+  if (chosen.length !== incorporatedIds.size) return { error: 'SELECTION_NOT_FOUND' };
+  if (chosen.length === 0) return { error: 'SELECTION_EMPTY' };
+  if (chosen.some(m => !/^(compra|buy|purchase|aporte)$/i.test(String(m.operation || m.op || 'compra')))) return { error: 'SELECTION_HAS_SALE' };
+  const qtySum = chosen.reduce((s, m) => s + Number(m.qty || 0), 0);
+  const costCents = chosen.reduce((s, m) => s + Math.round(Number(m.qty || 0) * Number(m.price || 0) * 100), 0);
+  const positionQty = Number(asset.qty);
+  const positionCostCents = Math.round(positionQty * Number(asset.avg_price) * 100);
+  if (Math.abs(qtySum - positionQty) > 1e-6) return { error: 'QUANTITY_MISMATCH_WITH_SELECTION', qtySum, positionQty };
+  if (Math.abs(costCents - positionCostCents) > 1) return { error: 'COST_MISMATCH_WITH_SELECTION', costCents, positionCostCents };
+  const asOfDate = reconSortMovements(chosen).pop().date;
+  const origin = asset.source === 'manual' ? 'MANUAL' : 'UNKNOWN';
+  return { baseline: { version: 1, walletId: null, ticker, origin, asOfDate, quantity: positionQty, totalCost: costCents / 100, coverage: 'PARTIAL', incorporatedMovementIds: chosen.map(m => String(m.id)) } };
+}
+function reconPreviewModel(asset, movements, draft){
+  const eng = reconEngine();
+  if (!eng) return { error: 'ENGINE_UNAVAILABLE' };
+  const sel = reconSelectionBaseline(asset, movements, draft.incorporated);
+  if (sel.error) return { error: sel.error, detail: sel };
+  const applied = eng.applyConfirmedBaseline({ ticker: asset.ticker, movements, baseline: sel.baseline, confirmedIds: [...draft.applied] });
+  if (applied.error && !(applied.error === 'NOTHING_CONFIRMED' && draft.applied.size === 0)) return { error: applied.error };
+  const finalBaseline = applied.changed ? applied.baseline : sel.baseline;
+  const proposed = applied.changed ? applied.proposed : { qty: sel.baseline.quantity, cost: sel.baseline.totalCost, avg_price: sel.baseline.quantity > 0 ? Math.round((reconCents(sel.baseline.totalCost) / sel.baseline.quantity)) / 100 : 0, avg_exact: sel.baseline.quantity > 0 ? sel.baseline.totalCost / sel.baseline.quantity : 0 };
+  const pendingIds = movements.map(m => String(m.id)).filter(id => !finalBaseline.incorporatedMovementIds.includes(id));
+  return { baseline: finalBaseline, proposed, pendingIds, applied: applied.changed ? applied.applied : [] };
+}
+function reconDialogHtml(asset, movements, draft){
+  const ticker = esc(cleanAssetCode(asset.ticker || ''));
+  const sorted = reconSortMovements(movements);
+  const rows = sorted.map(m => {
+    const id = String(m.id);
+    const inc = draft.incorporated.has(id);
+    const app = draft.applied.has(id);
+    const total = Math.round(Number(m.qty || 0) * Number(m.price || 0) * 100) / 100;
+    return `<tr><td>${esc(String(m.date || '—'))}</td><td>${esc(String(m.operation || m.op || 'compra'))}</td><td>${esc(String(m.qty ?? '—'))}</td><td>${esc(fmt(total))}</td>`
+      + `<td><label><input type="checkbox" data-recon-inc="${esc(id)}" ${inc ? 'checked' : ''} onchange="reconToggle('inc',this.dataset.reconInc,this.checked)"> Já na posição</label></td>`
+      + `<td><label><input type="checkbox" data-recon-app="${esc(id)}" ${app ? 'checked' : ''} onchange="reconToggle('app',this.dataset.reconApp,this.checked)"> Aplicar</label></td></tr>`;
+  }).join('');
+  const state = reconAssetState(asset);
+  const reason = RECON_REASON_TEXT[state.reason] || '';
+  return `<form method="dialog" class="recon-form" onsubmit="return false">
+    <header class="recon-head"><h2>Conciliação · ${ticker}</h2><span class="recon-status">${esc(RECON_STATUS_LABEL[state.status] || state.status)}</span></header>
+    ${reason ? `<p class="recon-reason">${esc(reason)}</p>` : ''}
+    <section aria-labelledby="recon-current"><h3 id="recon-current">Posição atual</h3>
+      <p>${esc(String(asset.qty))} ações · preço médio ${esc(fmt(Number(asset.avg_price) || 0))} · custo ${esc(fmt((Number(asset.qty) || 0) * (Number(asset.avg_price) || 0)))}</p></section>
+    <section aria-labelledby="recon-moves"><h3 id="recon-moves">Movimentações</h3>
+      <div class="recon-table-wrap"><table class="recon-table"><thead><tr><th scope="col">Data</th><th scope="col">Operação</th><th scope="col">Qtd.</th><th scope="col">Total</th><th scope="col">Incluída</th><th scope="col">Aplicar</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section>
+    <section aria-labelledby="recon-preview-title"><h3 id="recon-preview-title">Revisão</h3><div id="recon-preview" aria-live="polite">${reconPreviewHtml(asset, movements, draft)}</div></section>
+    <label class="recon-ack"><input type="checkbox" id="recon-ack" ${draft.confirmAck ? 'checked' : ''} onchange="reconToggle('ack','',this.checked)"> Confirmo que a posição atual corresponde às movimentações marcadas como incluídas.</label>
+    <p class="recon-note">${isLocalTestMode() ? 'Ambiente de teste local: a confirmação grava somente aqui.' : 'Confirmação de conciliação indisponível neste ambiente nesta etapa.'}</p>
+    <div class="recon-actions"><button type="button" class="btn bgh" onclick="closeReconciliationDialog()">Cancelar</button>
+      <button type="button" class="btn bp" id="recon-confirm" onclick="reconConfirm()" disabled>Confirmar base</button></div>
+  </form>`;
+}
+function reconPreviewHtml(asset, movements, draft){
+  const m = reconPreviewModel(asset, movements, draft);
+  if (m.error) return `<p class="recon-error">Seleção inválida: ${esc(m.error)}. Ajuste as marcações para que a posição atual seja comprovada.</p>`;
+  const diff = Math.round((m.proposed.qty - Number(asset.qty)) * 1e6) / 1e6;
+  return `<dl class="recon-kv"><dt>Posição atual</dt><dd>${esc(String(asset.qty))} ações</dd>`
+    + `<dt>Incluídas</dt><dd>${esc(String(draft.incorporated.size))} movimentação(ões)</dd>`
+    + `<dt>Pendentes</dt><dd>${esc(String(m.pendingIds.length))} movimentação(ões)</dd>`
+    + `<dt>Posição proposta</dt><dd>${esc(String(m.proposed.qty))} ações · custo ${esc(fmt(m.proposed.cost))} · preço médio ${esc(fmt(m.proposed.avg_price))}</dd>`
+    + `<dt>Diferença</dt><dd>${esc(String(diff))} ações</dd></dl>`;
+}
+function reconRefresh(){
+  const d = window.__reconDraft; if (!d) return;
+  const asset = (S.assets || []).find(a => a.id === d.assetId); if (!asset) return;
+  const movements = reconMovementsOf(d.ticker);
+  const el = document.getElementById('recon-preview'); if (el) el.innerHTML = reconPreviewHtml(asset, movements, d);
+  const btn = document.getElementById('recon-confirm');
+  const m = reconPreviewModel(asset, movements, d);
+  if (btn) btn.disabled = !(isLocalTestMode() && d.confirmAck && !m.error && d.incorporated.size > 0);
+}
+function reconToggle(kind, id, checked){
+  const d = window.__reconDraft; if (!d) return;
+  if (kind === 'ack') { d.confirmAck = !!checked; return reconRefresh(); }
+  const set = kind === 'inc' ? d.incorporated : d.applied;
+  if (checked) set.add(String(id)); else set.delete(String(id));
+  reconRefresh();
+}
+function openReconciliationDialog(ticker){
+  const code = cleanAssetCode(ticker || '');
+  const asset = (S.assets || []).find(a => cleanAssetCode(a.ticker || '') === code);
+  if (!asset) { toast('Posição não encontrada.'); return; }
+  const state = reconAssetState(asset);
+  window.__reconDraft = { ticker: code, assetId: asset.id, expected: { qty: Number(asset.qty), avg: Number(asset.avg_price) }, incorporated: new Set(state.incorporatedIds || []), applied: new Set(), confirmAck: false };
+  let dlg = document.getElementById('recon-dialog');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recon-dialog'; dlg.className = 'recon-dialog'; document.body.appendChild(dlg); }
+  dlg.innerHTML = reconDialogHtml(asset, reconMovementsOf(code), window.__reconDraft);
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  reconRefresh();
+}
+function closeReconciliationDialog(){
+  const dlg = document.getElementById('recon-dialog');
+  if (dlg) { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
+  window.__reconDraft = null;
+}
+// Escrita atômica: posição e base são gravadas juntas, ou nada é gravado (rollback pelo helper de persistência).
+function reconConfirm(){
+  const d = window.__reconDraft; if (!d) return;
+  if (!isLocalTestMode()) { toast('Confirmação indisponível neste ambiente.'); return; }
+  const idx = (S.assets || []).findIndex(a => a.id === d.assetId);
+  if (idx < 0) { toast('Posição não encontrada.'); return; }
+  const asset = S.assets[idx];
+  if (Math.abs(Number(asset.qty) - d.expected.qty) > 1e-9 || Math.abs(Number(asset.avg_price) - d.expected.avg) > 1e-9) {
+    toast('A posição mudou desde a revisão. Abra a conciliação novamente.'); return;
+  }
+  const movements = reconMovementsOf(d.ticker);
+  const m = reconPreviewModel(asset, movements, d);
+  if (m.error || !d.confirmAck) { toast('Revise a seleção antes de confirmar.'); return; }
+  const snapshot = snapshotFinancialImportState(['assets']);
+  if (!snapshot) { toast('Não foi possível registrar a conciliação.'); return; }
+  const nextAsset = { ...asset, qty: m.proposed.qty, avg_price: m.proposed.avg_exact ?? m.proposed.avg_price, reconciliationBaseline: m.baseline };
+  S.assets = S.assets.map((a, i) => (i === idx ? nextAsset : a));
+  if (!persistFinancialImportState(snapshot)) { toast('Conciliação não gravada. Nenhuma alteração foi mantida.'); return; }
+  closeReconciliationDialog();
+  render();
+  toast('Base conciliada. Posição atualizada.');
+}
 function renderAssetRow(a, totalCart) {
   const m = assetMetrics(a);
   const currentValue = m.currentValue;
@@ -34602,7 +34794,7 @@ function ativos(){
             <div class="asset-logo" aria-hidden="true" style="--lc:${esc(a.color || (type === 'Ação' ? '#3b82f6' : type === 'FII' ? '#8b5cf6' : type === 'ETF' ? '#f5c542' : type === 'Renda Fixa' ? '#10b981' : '#f59e0b'))}">${esc(String(a.ticker||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase()||'?')}</div>
             <div>
               <div class="asset-name">${esc(a.ticker)}</div>
-              <div class="asset-ticker">${esc(a.name)} ${yahooBadge}</div>
+              <div class="asset-ticker">${esc(a.name)} ${yahooBadge}</div>${reconChipHtml(a)}
               ${yahooTime}
             </div>
           </div>
@@ -34677,7 +34869,7 @@ function ativos(){
             <div class="asset-logo" aria-hidden="true" style="--lc:${esc(a.color || (type === 'Ação' ? '#3b82f6' : type === 'FII' ? '#8b5cf6' : type === 'ETF' ? '#f5c542' : type === 'Renda Fixa' ? '#10b981' : '#f59e0b'))}">${esc(String(a.ticker||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase()||'?')}</div>
             <div>
               <div class="asset-name">${esc(a.ticker)} ${yahooBadge}</div>
-              <div class="asset-ticker">${esc(a.name)}</div>
+              <div class="asset-ticker">${esc(a.name)}</div>${reconChipHtml(a,'static')}
             </div>
           </div>
           <div class="asset-premium-card-meta">
@@ -34699,7 +34891,7 @@ function ativos(){
           <div class="asset-premium-card-row"><span>% Carteira</span><strong>${shareDisplay}</strong></div>
           <div class="asset-premium-card-row"><span>DY</span><strong>${dyDisplay}</strong></div>
           <div class="asset-premium-card-row"><span>Estimativa mensal</span><strong title="Sem estimativa mensal validada">—</strong></div>
-          <div class="asset-premium-card-row"><span>Fonte / atualização</span><strong>${esc(sourceInfo)}</strong></div>
+          <div class="asset-premium-card-row"><span>Conciliação</span>${reconReviewButtonHtml(a)}</div><div class="asset-premium-card-row"><span>Fonte / atualização</span><strong>${esc(sourceInfo)}</strong></div>
           <div class="asset-premium-card-actions">${assetActionMenuHtml(a, isRF, 'mobile')}</div>
         </div>
       </details>`;
@@ -35049,7 +35241,7 @@ function aporteHistoryCard(row){
   return `<article class="aporte-history-card">
     <div class="aporte-history-date">${esc(row.date?brDate(row.date):'Sem data')}</div>
     <div class="aporte-history-main">
-      <div class="aporte-history-title"><span class="aporte-kind ${esc(row.kind)}">${esc(row.label)}</span><span class="aporte-history-ticker">${esc(row.ticker)}</span></div>
+      <div class="aporte-history-title"><span class="aporte-kind ${esc(row.kind)}">${esc(row.label)}</span><span class="aporte-history-ticker">${esc(row.ticker)}</span>${row.sourceType==='aporte'&&typeof reconMovementBadgeHtml==='function'?reconMovementBadgeHtml(row):''}</div>
       ${name?`<div class="aporte-history-name">${esc(name)}</div>`:''}
       ${row.note?`<div class="aporte-history-note">${esc(row.note)}</div>`:''}
       ${row.reconciliationStatus?'<div class="aporte-history-note" role="status" aria-label="Pendente de reconciliação">PENDENTE DE RECONCILIAÇÃO · não altera posição, custo médio ou patrimônio.</div>':''}
@@ -42893,6 +43085,34 @@ html body .quick-movement-modal .quick-movement-preview-label{font-size:11px;let
   html body .patrimonio-premium .patrimonio-kpi-main{grid-column:1/-1}
   html body .patrimonio-premium .patrimonio-kpi-value{font-size:15px}
 }
+/* SM189.74B: conciliação de posições (chip discreto e diálogo de revisão). */
+.recon-chip{display:inline-flex;align-items:center;min-height:28px;margin-left:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border,#2a3b56);background:transparent;color:var(--text,#e5edf8);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.recon-chip:focus-visible{outline:2px solid var(--primary,#2f9bff);outline-offset:2px}
+.recon-chip.recon-pending-reconciliation{border-color:#d69e2e}
+.recon-chip.recon-incomplete-history{border-color:var(--muted,#8192aa)}
+.recon-chip.recon-divergent{border-color:#e53e3e}
+.recon-dialog{max-width:min(680px,calc(100vw - 24px));width:100%;border:1px solid var(--border,#2a3b56);border-radius:14px;padding:0;background:var(--panel,#0b111d);color:var(--text,#e5edf8)}
+.recon-dialog::backdrop{background:rgba(0,0,0,.55)}
+.recon-dialog{box-sizing:border-box;overflow:auto}
+.recon-form{padding:14px;display:grid;gap:10px;min-width:0}
+.recon-form>*{min-width:0;max-width:100%}
+.recon-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.recon-head h2{font-size:16px;margin:0}
+.recon-status{font-size:12px;font-weight:700}
+.recon-form h3{font-size:13px;margin:0 0 4px}
+.recon-table-wrap{overflow-x:auto}
+.recon-table{width:100%;border-collapse:collapse;font-size:12px}
+.recon-table th,.recon-table td{padding:6px;border-bottom:1px solid var(--border,#2a3b56);text-align:left}
+.recon-table label{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.recon-ack{display:flex;gap:8px;align-items:flex-start;min-height:44px;font-size:12px}
+.recon-note{font-size:11px;color:var(--muted,#8192aa);margin:0}
+.recon-mov{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--text,#e5edf8);opacity:.9}
+.recon-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.recon-actions .btn{min-height:44px}
+.recon-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:12px}
+.recon-kv dt{color:var(--muted,#8192aa)}
+.recon-kv dd{margin:0;font-weight:700}
+@media(max-width:430px){.recon-kv{grid-template-columns:1fr}.recon-table th:nth-child(2),.recon-table td:nth-child(2){display:none}}
 /* SM189.72-B7: seletor de período de Relatórios. Desktop mantém a grade de botões; celular usa o select de uma linha. */
 html body .reports-premium-shell select.reports-period-select{display:none}
 @media(max-width:430px){
