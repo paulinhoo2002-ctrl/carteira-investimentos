@@ -9043,6 +9043,8 @@ window.ensureXLSX=()=>{ if(window.__XLSX_PROMISE__) return window.__XLSX_PROMISE
 <script src="fixed-income-economic-result-adapter.js"></script>
 <script src="financial-evidence-provenance.js"></script>
 <script src="historical-coverage-engine.js"></script>
+<script src="position-baseline.js"></script>
+<script src="position-reconciliation.js"></script>
 <script src="fixed-income-economic-evidence-provider.js"></script>
 <script src="financial-truth-reconciliation.js"></script>
 <script src="fixed-income-display.js"></script>
@@ -25992,6 +25994,8 @@ function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker=
     if(!existingAssetsByTicker.has(ticker)) existingAssetsByTicker.set(ticker,[]);
     existingAssetsByTicker.get(ticker).push(asset);
     keep[ticker]={...asset};
+    // SM189.74B: posição com base de conciliação válida é protegida: a sincronização antiga não a recalcula.
+    if(window.PositionBaseline?.parseBaseline(asset.reconciliationBaseline).baseline) blockedTickers.add(ticker);
     if(!hasCompleteCoverage(ticker)){
       markIncomplete(ticker,coverageByTicker?.[ticker]?.history?.openingPosition==='KNOWN'?'OPENING_POSITION_RECONSTRUCTION_UNSUPPORTED':'HISTORY_COVERAGE_UNPROVEN');
       blockedTickers.add(ticker);
