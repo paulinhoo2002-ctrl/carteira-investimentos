@@ -29935,7 +29935,7 @@ function reportExportContext(data){
       <div class="reports-export-context-item"><div class="reports-export-context-label">Período</div><div class="reports-export-context-value">${esc(periodLabel)}</div></div>
       <div class="reports-export-context-item"><div class="reports-export-context-label">Movimentações</div><div class="reports-export-context-value">${movementCount} registradas no período</div></div>
       <div class="reports-export-context-item"><div class="reports-export-context-label">Proventos</div><div class="reports-export-context-value">${incomeCount} registrados · contagem, não cobertura mensal</div></div>
-      <div class="reports-export-context-item"><div class="reports-export-context-label">Escopo atual</div><div class="reports-export-context-value">${Number(data.assetsCount)||0} ativos · ${fixedCount} RF</div></div>
+      <div class="reports-export-context-item"><div class="reports-export-context-label">Escopo atual</div><div class="reports-export-context-value">${Number(data.assetsCount)||0} posições, incluindo ${fixedCount} renda fixa</div></div>
     </div>
     <div class="reports-export-context-note"><strong>Inclui:</strong> ativos, proventos, renda fixa, patrimônio, auditoria e metas conforme o relatório escolhido. <strong>Não inclui:</strong> backup de restauração, preferências ou payload bruto de importação. Formatos disponíveis variam por relatório: CSV, JSON e PDF.</div>
   </section>`;
@@ -41592,6 +41592,7 @@ html[data-theme="light"] #ativosAccordion details.ag{background:#fff}
 .premium-dividends-3 .div-dividend-moreviews[open]>.div-dividend-moreviews-body{display:grid;position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:180px;padding:8px;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.2)}
 .premium-dividends-3 .div-dividend-moreviews-body .div-premium-tab{width:100%;min-height:44px;text-align:left}
 @media (min-width:1181px){.shell-main{margin-left:216px!important}}
+@media (min-width:1181px){.reports-hero.reports-premium-hero{padding:12px 14px!important;gap:8px!important}.reports-premium-hero .reports-kpi{padding:8px 10px!important}.reports-experiment-entry{padding:8px 14px!important}.reports-premium-shell{gap:8px!important}}
 .shell-main .wrap,.shell-main .wrap:has(.premium-dashboard),.shell-main .wrap:has(.div-premium),.shell-main .wrap:has(.rent-premium),.shell-main .wrap:has(.patrimony-premium),.shell-main:has(.canon-dashboard) .wrap{max-width:1240px!important;width:100%;margin-left:auto;margin-right:auto}
 
 
