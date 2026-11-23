@@ -174,7 +174,8 @@
 
   function toProposed(result) {
     const avg = result.qty > 0 ? fromCents(result.costCents / result.qty) : 0;
-    return { qty: result.qty, cost: fromCents(result.costCents), avg_price: avg };
+    const avgExact = result.qty > 0 ? result.costCents / result.qty / 100 : 0;
+    return { qty: result.qty, cost: fromCents(result.costCents), avg_price: avg, avg_exact: avgExact };
   }
 
   // Avalia uma ação com base comprovada. Nunca aplica movimentos sem prova: apenas calcula a proposta.
@@ -188,6 +189,10 @@
 
     if (rows.length === 0) return out({ status: 'UNKNOWN', reason: 'NO_MOVEMENTS' });
 
+    const sourcePending = rows.filter(r => r.pending);
+    if (sourcePending.length) {
+      return out({ status: 'INCOMPLETE_HISTORY', reason: 'SOURCE_PENDING_RECONCILIATION', unresolvedIds: idsOf(sourcePending) });
+    }
     const unknownRows = rows.filter(r => r.unknown);
     if (unknownRows.length) {
       return out({ status: 'INCOMPLETE_HISTORY', reason: 'MOVEMENT_FIELDS_UNKNOWN', unresolvedIds: idsOf(unknownRows) });
@@ -236,27 +241,36 @@
     return out({ ...common, status: 'DIVERGENT', reason: 'QUANTITY_MISMATCH' });
   }
 
-  // Confirmação explícita: incorpora TODAS as pendências à base. Segunda chamada com as mesmas entradas não muda nada.
+  // Confirmação explícita: incorpora as pendências confirmadas, somente como prefixo em ordem de data.
+  // Pendências não confirmadas continuam pendentes. Repetir com as mesmas entradas não altera nada (idempotente).
   function applyConfirmedBaseline({ ticker, walletId, movements = [], baseline = null, confirmedIds = [] } = {}) {
     if (!baseline) return { baseline: null, error: 'NO_BASELINE_TO_CONFIRM', changed: false };
     const result = reconcileTicker({ ticker, walletId, movements, position: null, baseline });
+    if (result.status === 'INCOMPLETE_HISTORY') return { baseline, error: 'HISTORY_INCOMPLETE', result, changed: false };
     if (result.pendingIds.length === 0) return { baseline, error: null, result, changed: false };
     const confirmed = new Set((confirmedIds || []).map(String));
-    const allConfirmed = result.pendingIds.every(id => confirmed.has(id));
-    if (!allConfirmed || result.status !== 'PENDING_RECONCILIATION') {
-      return { baseline, error: 'PARTIAL_CONFIRMATION_NOT_SUPPORTED', result, changed: false };
-    }
     const code = String(ticker || '').trim().toUpperCase();
     const pendingRows = normalizeRows(movements, code, walletId).rows.filter(r => result.pendingIds.includes(r.id));
-    const asOfDate = pendingRows.reduce((max, r) => (r.date > max ? r.date : max), String(baseline.asOfDate || ''));
+    const selected = [];
+    for (const row of pendingRows) {
+      if (!confirmed.has(row.id)) break;
+      selected.push(row);
+    }
+    if (pendingRows.slice(selected.length).some(row => confirmed.has(row.id))) {
+      return { baseline, error: 'CONFIRMATION_NOT_IN_DATE_ORDER', result, changed: false };
+    }
+    if (selected.length === 0) return { baseline, error: 'NOTHING_CONFIRMED', result, changed: false };
+    const run = runAverageCost(roundQty(Number(baseline.quantity) || 0), toCents(baseline.totalCost || 0), selected);
+    if (!run) return { baseline, error: 'SALE_EXCEEDS_HISTORY', result, changed: false };
+    const proposed = toProposed(run);
     const next = {
       ...baseline,
-      asOfDate,
-      quantity: result.proposed.qty,
-      totalCost: result.proposed.cost,
-      incorporatedMovementIds: [...new Set([...(baseline.incorporatedMovementIds || []).map(String), ...result.pendingIds])].sort(),
+      asOfDate: selected[selected.length - 1].date,
+      quantity: proposed.qty,
+      totalCost: proposed.cost,
+      incorporatedMovementIds: [...new Set([...(baseline.incorporatedMovementIds || []).map(String), ...selected.map(r => r.id)])].sort(),
     };
-    return { baseline: next, error: null, result, changed: true };
+    return { baseline: next, error: null, result, proposed, applied: selected.map(r => r.id), changed: true };
   }
 
   return { evaluateTicker, evaluatePortfolio, reconcileTicker, applyConfirmedBaseline, EPSILON };

@@ -162,3 +162,32 @@ test('avaliação não altera as entradas', () => {
   reconcileTicker({ ticker: T, movements: movs, position: pos, baseline: base });
   assert.equal(JSON.stringify({ movs, base, pos }), snap);
 });
+
+test('confirmação parcial: aplica apenas o prefixo confirmado em ordem de data e mantém as demais pendentes', () => {
+  const b3 = buy('7002', '2026-08-20', 4, 40);
+  const base = { asOfDate: '2026-08-05', quantity: 21, totalCost: 899.85, incorporatedMovementIds: ['7000'], provenance: 'USER_CONFIRMED' };
+  const r = applyConfirmedBaseline({ ticker: T, movements: [B1, B2, b3], baseline: base, confirmedIds: ['7001'] });
+  assert.equal(r.error, null);
+  assert.equal(r.baseline.quantity, 36);
+  assert.deepEqual(r.baseline.incorporatedMovementIds, ['7000', '7001']);
+  const after = reconcileTicker({ ticker: T, movements: [B1, B2, b3], position: { qty: 36 }, baseline: r.baseline });
+  assert.deepEqual(after.pendingIds, ['7002'], 'a compra de 20/08 continua pendente');
+});
+
+test('confirmação parcial fora de ordem é recusada: não pula uma pendência anterior', () => {
+  const b3 = buy('7002', '2026-08-20', 4, 40);
+  const base = { asOfDate: '2026-08-05', quantity: 21, totalCost: 899.85, incorporatedMovementIds: ['7000'], provenance: 'USER_CONFIRMED' };
+  const r = applyConfirmedBaseline({ ticker: T, movements: [B1, B2, b3], baseline: base, confirmedIds: ['7002'] });
+  assert.equal(r.error, 'CONFIRMATION_NOT_IN_DATE_ORDER');
+  assert.equal(r.baseline, base, 'base inalterada');
+});
+
+test('lançamento marcado como pendente de reconciliação do app não entra no cálculo da proposta', () => {
+  const base = { asOfDate: '2026-08-05', quantity: 21, totalCost: 899.85, incorporatedMovementIds: ['7000'], provenance: 'USER_CONFIRMED' };
+  const pend = buy('7003', '2026-08-14', 15, 42.33, { reconciliationStatus: 'PENDING_RECONCILIATION' });
+  const r = reconcileTicker({ ticker: T, movements: [B1, pend], position: { qty: 21 }, baseline: base });
+  assert.equal(r.status, 'INCOMPLETE_HISTORY');
+  assert.equal(r.reason, 'SOURCE_PENDING_RECONCILIATION');
+  assert.deepEqual(r.unresolvedIds, ['7003']);
+  assert.equal(r.proposed, null);
+});
