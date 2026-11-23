@@ -30193,6 +30193,7 @@ function reportsTab(){
           <button class="${reportsPeriod()==='all'?'on':''}" onclick="setReportsPeriod('all')">Todos</button>
         </div><button class="btn bp reports-export-cta" onclick="const d=document.getElementById('reports-export-details');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}">Exportar</button></div>
       </div>
+    <details class="reports-details reports-export-details" id="reports-export-details"><summary>Exportar relatórios <span>CSV, JSON e PDF conforme cada relatório</span></summary>${reportExportContext(data)}<div class="reports-grid reports-export-grid">${exportCards}</div></details>
       <div class="reports-kpis reports-premium-kpis">
         <div class="reports-kpi"><div class="label">Patrimônio atual</div><div class="value">${fmt(data.portfolio.tC)}</div><div class="sub">Estimativa pelos ativos cadastrados</div></div>
         <div class="reports-kpi"><div class="label">Total aplicado</div><div class="value">${fmt(data.portfolio.tI)}</div><div class="sub">Base consolidada da carteira</div></div>
@@ -30255,7 +30256,6 @@ function reportsTab(){
     </details>
     <details class="reports-details reports-fiscal-details"><summary>IRPF auxiliar e custo de aquisição <span>Leitura orientativa · sem apuração definitiva</span></summary>${v254FiscalPanel()}</details>
     <details class="reports-details"><summary>Histórico e detalhes <span>dados completos da carteira</span></summary><div class="reports-details-body"><p>Use as exportações para consultar posições, proventos, renda fixa, patrimônio e auditoria em formato estruturado.</p><div class="reports-secondary-kpis"><div class="reports-kpi"><div class="label">Ativos</div><div class="value">${data.assetsCount}</div><div class="sub">${data.fixedCount} título(s) de renda fixa</div></div><div class="reports-kpi"><div class="label">Renda Fixa</div><div class="value">${fmt(fixed.totalCurrent)}</div><div class="sub">Valor atual oficial</div></div><div class="reports-kpi"><div class="label">Alertas de auditoria</div><div class="value">${data.auditCount}</div><div class="sub">Somente para conferência</div></div></div></div></details>
-    <details class="reports-details reports-export-details" id="reports-export-details"><summary>Exportar relatórios <span>CSV, JSON e PDF conforme cada relatório</span></summary>${reportExportContext(data)}<div class="reports-grid reports-export-grid">${exportCards}</div></details>
     ${experimentalEntry}
     <div class="reports-footnote">Exportações são somente para consulta e não substituem o Backup e restauração.</div>
   </div>`;
@@ -30724,27 +30724,33 @@ function desktopTabs(){
       <div class="side-brand-text"><div class="side-brand-name">Carteira</div><div class="side-brand-sub"><span class="side-avatar" aria-hidden="true">PS</span>Paulo Sérgio</div></div>
     </div>
     <button class="portfolio-search-trigger" type="button" onclick="portfolioSearchOpen()" aria-label="Buscar na carteira" title="Buscar na carteira (Ctrl+K)"><span aria-hidden="true">⌕</span><span>Buscar na carteira</span><kbd>Ctrl K</kbd></button>
-    ${navItem('dashboard','Resumo','📊',S.tab==='dashboard')}
-    ${navItem('ativos','Ativos','💼',isAtivos,(S.assets||[]).length)}
-    ${navItem('aportes','Lançamentos','💰',S.tab==='aportes',(S.aportes||[]).length)}
-    ${navItem('dividendos','Dividendos','📅',S.tab==='dividendos',(S.proventos||[]).length)}
-    ${navItem('analise','Análise','📊',S.tab==='analise')}
-    ${navItem('settings','Configurações','⚙️',S.tab==='settings')}
-    <details class="nav-more" open>
-      <summary class="nav-more-summary">Planejar e acompanhar</summary>
-      ${navItem('ia','Insights','💡',S.tab==='ia')}
-      ${navItem('metas','Metas','🎯',S.tab==='metas')}
+    <div class="nav-group" data-nav-group="principal">
+      <div class="nav-group-label" aria-hidden="true">Principal</div>
+      ${navItem('dashboard','Resumo','📊',S.tab==='dashboard')}
+      ${navItem('ativos','Ativos','💼',isAtivos,(S.assets||[]).length)}
+      ${navItem('aportes','Lançamentos','💰',S.tab==='aportes',(S.aportes||[]).length)}
+      ${navItem('dividendos','Dividendos','📅',S.tab==='dividendos',(S.proventos||[]).length)}
+      ${navItem('relatorios','Relatórios','📑',S.tab==='relatorios')}
+    </div>
+    <div class="nav-group" data-nav-group="planejamento">
+      <div class="nav-group-label" aria-hidden="true">Análise e planejamento</div>
       ${navItem('patrimonio','Patrimônio','◈',S.tab==='patrimonio')}
       ${navItem('rentabilidade','Rentabilidade','📈',S.tab==='rentabilidade')}
-      ${navItem('renda-fixa','Renda Fixa','🧾',S.tab==='renda-fixa')}
       ${navItem('ajudar','Rebalancear','⚖️',S.tab==='ajudar')}
-    </details>
-    <details class="nav-more nav-advanced"${['confiabilidade','importacao'].includes(S.tab)||REPORT_TABS.some(t=>t[0]===S.tab)?' open':''}>
-      <summary class="nav-more-summary">Avançado</summary>
-      ${navItem('importacao','Importar dados','⇅',S.tab==='importacao')}
+      ${navItem('renda-fixa','Renda Fixa','🧾',S.tab==='renda-fixa')}
+      ${navItem('metas','Metas','🎯',S.tab==='metas')}
+      ${navItem('analise','Análise','📊',S.tab==='analise')}
+    </div>
+    <div class="nav-group" data-nav-group="mais">
+      <div class="nav-group-label" aria-hidden="true">Mais</div>
+      ${navItem('ia','Insights','💡',S.tab==='ia')}
+      ${navItem('corporate-eventos','Eventos societários','⚙️',S.tab==='corporate-eventos')}
+      ${navItem('irpf','IRPF','🧾',S.tab==='irpf')}
+      ${navItem('auditoria','Auditoria','🔎',S.tab==='auditoria')}
       ${navItem('confiabilidade','Confiabilidade','🛡️',S.tab==='confiabilidade')}
-      ${navTabGroup('Relatórios',REPORT_TABS,'desktop')}
-    </details>
+      ${navItem('importacao','Importar dados','⇅',S.tab==='importacao')}
+      ${navItem('settings','Configurações','⚙️',S.tab==='settings')}
+    </div>
     <div class="side-utilities" aria-label="Preferências da carteira">
       ${hideValuesToggleButton('sidebar')}
       <button class="tab side-theme side-utility" onclick="toggleTheme()" aria-label="Alternar entre tema escuro e claro" title="Alternar tema"><span class="fp-toggle-icon" aria-hidden="true">${fpIcon('theme')}</span> Tema</button>
@@ -41552,6 +41558,8 @@ html[data-theme="light"] #ativosAccordion details.ag{background:#fff}
 .tabs-desktop .nav-more-summary::after{content:"▾";margin-left:auto;transition:transform .15s}
 .tabs-desktop .nav-more:not([open]) .nav-more-summary::after{transform:rotate(-90deg)}
 .tabs-desktop .nav-more-summary:hover,.tabs-desktop .nav-more-summary:focus-visible{background:var(--surface-2,var(--surface));color:var(--text)}
+.tabs-desktop .nav-group{margin-top:10px}
+.tabs-desktop .nav-group-label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text);padding:6px 10px 4px}
 
 
 html[data-theme="light"] .aporte-kind.renda-fixa{color:#1d4ed8 !important}

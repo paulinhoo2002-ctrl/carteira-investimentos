@@ -173,7 +173,8 @@ test('V19 - Auditoria recolhe listas longas sem perder nenhum alerta do DOM e ab
 
 test('V19 - Sidebar mostra o rótulo completo "Confiabilidade" sem corte', async () => {
   await withPage(1366, 'dark', async page => {
-    await page.evaluate(() => { document.querySelector('.nav-advanced').open = true; });
+    // SM189.72: o grupo "Avançado" foi substituído por grupos fixos; o rótulo continua no menu.
+    await page.evaluate(() => { const advanced = document.querySelector('.nav-advanced'); if (advanced) advanced.open = true; });
     const info = await page.evaluate(() => {
       const button = [...document.querySelectorAll('nav .tab')].find(item => item.getAttribute('aria-label') === 'Confiabilidade');
       const label = button?.querySelector('span:not(.side-nav-icon)');
