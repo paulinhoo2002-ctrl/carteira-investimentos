@@ -116,8 +116,11 @@ for (const viewport of viewports) {
       assert.equal(await dividendModes.locator('.div-dividend-moreviews').evaluate(details => details.open), true,
         `modos adicionais não abriram pelo teclado em ${viewport.label}`);
       await page.locator('.div-dividend-moreviews-body').getByRole('button', { name: 'Revisão', exact: true }).click();
-      assert.equal(await dividendModes.locator('.div-dividend-moreviews-body .div-premium-tab.on').innerText(), 'Revisão',
-        `modo Revisão não selecionado em ${viewport.label}`);
+      // SM189.72-B7: ao escolher um modo adicional o menu fecha e o resumo indica o modo ativo.
+      assert.equal(await dividendModes.locator('.div-dividend-moreviews').evaluate(details => details.open), false,
+        `menu Mais modos deveria fechar após escolher Revisão em ${viewport.label}`);
+      assert.equal(await dividendModes.locator('.div-dividend-moreviews-meta').innerText(), 'Revisão',
+        `modo Revisão não identificado no resumo em ${viewport.label}`);
       assert.equal(await page.locator('.prov-review-shell .prov-review-title strong').innerText(), 'Revisão',
         `conteúdo de Revisão não renderizado em ${viewport.label}`);
       assert.equal(await pageOverflow(), 0, `pageOverflow em dividendos ${viewport.label}`);
