@@ -30713,6 +30713,7 @@ function fpTopPayers(rows){
   }).join('');
   return `<section class="fp-top-payers" aria-label="Top ativos">${head}<ol class="fp-payers">${items}</ol><button type="button" class="fp-link" onclick="setDividendViewMode('asset')">Ver todos os ativos</button></section>`;
 }
+if(!window.__moreViewsBound){window.__moreViewsBound=true;document.addEventListener('click',e=>{if(!e.target.isConnected)return;document.querySelectorAll('.div-dividend-moreviews[open]').forEach(d=>{if(!d.contains(e.target)){d.open=false;window.__moreViewsKeep=false;}});});document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;window.__moreViewsKeep=false;document.querySelectorAll('.div-dividend-moreviews[open]').forEach(d=>{d.open=false;const sm=d.querySelector('summary');if(sm)sm.focus();});});}
 function navGroupRemember(name,open){window.__navGroupOpen=window.__navGroupOpen||{};window.__navGroupOpen[name]=!!open;}
 function desktopTabs(){
   const sideLu=S.lastUpdate?S.lastUpdate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—';
@@ -37872,7 +37873,7 @@ const topAssetsSection=dividendCompactSectionHeader('asset','Top ativos',dividen
     :overviewBody;
   const overviewHeaderActions=`<div class="div-premium-canon-actions">${mode==='overview'?canonDividendYearChips(rows):''}<button type="button" class="btn bp" onclick="tgD()">+ Registrar provento</button><button type="button" class="btn bgh" onclick="exportBackup()">Exportar</button></div>`;
   const kpisHtml=dividendExecutiveKpis();
-  const modeNavigation=`<nav class="div-premium-tabs" aria-label="Modos de Dividendos">${tabs.map(([id,label])=>`<button type="button" class="div-premium-tab ${mode===id?'on':''}" aria-current="${mode===id?'page':'false'}" onclick="setDividendViewMode('${id}')">${label}</button>`).join('')}<details class="div-dividend-moreviews"${extraViewsOpen ? ' open' : ''}><summary class="div-dividend-moreviews-summary"><span>Mais</span><span class="div-dividend-moreviews-meta">${extraViewsOpen ? 'aberto' : 'modos'}</span></summary><div class="div-dividend-moreviews-body">${extraViews.map(([id,label])=>`<button type="button" class="div-premium-tab ${mode===id?'on':''}" onclick="setDividendViewMode('${id}')">${label}</button>`).join('')}</div></details></nav>`;
+  const modeNavigation=`<nav class="div-premium-tabs" aria-label="Modos de Dividendos">${tabs.map(([id,label])=>`<button type="button" class="div-premium-tab ${mode===id?'on':''}" aria-current="${mode===id?'page':'false'}" onclick="setDividendViewMode('${id}')">${label}</button>`).join('')}<details class="div-dividend-moreviews"${window.__moreViewsKeep&&extraViewsOpen?' open':''}><summary class="div-dividend-moreviews-summary" onclick="window.__moreViewsKeep=!this.parentElement.open"><span>Mais</span><span class="div-dividend-moreviews-meta">${extraViewsOpen ? esc(extraViews.find(v => v[0] === mode)[1]) : 'modos'}</span></summary><div class="div-dividend-moreviews-body">${extraViews.map(([id,label])=>`<button type="button" class="div-premium-tab ${mode===id?'on':''}" onclick="window.__moreViewsKeep=true;setDividendViewMode('${id}')">${label}</button>`).join('')}</div></details></nav>`;
     const mobileHeaderActions=`<div class="div-premium-canon-actions fp-mobile-actions"><button type="button" class="btn bp" onclick="tgD()">+ Provento</button><button type="button" class="btn bgh" onclick="exportBackup()">Exportar</button></div>`;
     return `<main class="div-premium premium-dividends-3 div-exec-overview fp-dividends" aria-labelledby="dividends-page-title">
       <div class="div-premium-hero">
@@ -41584,6 +41585,12 @@ html[data-theme="light"] #ativosAccordion details.ag{background:#fff}
 .tabs-desktop .nav-group>summary::after{content:"▾";margin-left:auto;transition:transform .15s}
 .tabs-desktop .nav-group:not([open])>summary::after{transform:rotate(-90deg)}
 .tabs-desktop .nav-group>summary:focus-visible{outline:2px solid var(--focus,#60a5fa);outline-offset:-2px;border-radius:6px}
+.premium-dividends-3 .div-premium-tabs{flex-wrap:wrap!important;overflow:visible!important}
+.premium-dividends-3 .div-dividend-moreviews{position:relative;border:0;background:transparent;width:auto;overflow:visible}
+.premium-dividends-3 .div-dividend-moreviews>summary{min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);display:flex;align-items:center;gap:8px;cursor:pointer}
+.premium-dividends-3 .div-dividend-moreviews>.div-dividend-moreviews-body{display:none}
+.premium-dividends-3 .div-dividend-moreviews[open]>.div-dividend-moreviews-body{display:grid;position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:180px;padding:8px;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.2)}
+.premium-dividends-3 .div-dividend-moreviews-body .div-premium-tab{width:100%;min-height:44px;text-align:left}
 @media (min-width:1181px){.shell-main{margin-left:216px!important}}
 .shell-main .wrap,.shell-main .wrap:has(.premium-dashboard),.shell-main .wrap:has(.div-premium),.shell-main .wrap:has(.rent-premium),.shell-main .wrap:has(.patrimony-premium),.shell-main:has(.canon-dashboard) .wrap{max-width:1240px!important;width:100%;margin-left:auto;margin-right:auto}
 
