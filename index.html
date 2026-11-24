@@ -43015,6 +43015,14 @@ html body #ativosAccordion .accordion-header:hover{background:var(--fp-subtle)}
     html body #ativosAccordion .accordion-header>div:nth-child(5){grid-column:3;grid-row:2}
     html body #ativosAccordion .accordion-header>div:nth-child(6){grid-column:1/4;grid-row:3}
     html body #ativosAccordion .accordion-header>.acc-toggle{grid-column:4;grid-row:1;width:40px;height:40px}
+    html body #ativosAccordion .accordion-header .acc-metric-value{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-size:12px}
+  }
+  @media (max-width:360px){
+    html body #ativosAccordion .accordion-header{grid-template-columns:repeat(2,minmax(0,1fr)) 40px}
+    html body #ativosAccordion .accordion-header>div:nth-child(3){grid-column:1;grid-row:2}
+    html body #ativosAccordion .accordion-header>div:nth-child(4){grid-column:2;grid-row:2}
+    html body #ativosAccordion .accordion-header>div:nth-child(5){grid-column:1;grid-row:3}
+    html body #ativosAccordion .accordion-header>div:nth-child(6){grid-column:2;grid-row:3}
   }
 html body #ativosAccordion .acc-icon{background:var(--fp-subtle);border:1px solid var(--fp-border);box-shadow:none;border-radius:10px}
 html body #ativosAccordion .acc-name{font-size:var(--fp-fs-h3);font-weight:600;letter-spacing:-.01em;color:var(--fp-text)}
