@@ -8062,7 +8062,7 @@ html[data-theme="light"] .acc-metric-goal-gap.below{color:#1d4ed8}
 .aporte-premium .aporte-summary-columns{gap:9px;margin-bottom:9px}
 .aporte-premium .aporte-summary-layout{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:9px;align-items:start}
 .aporte-premium .aporte-summary-layout > .aporte-summary-columns{grid-template-columns:1fr;margin:0}
-.aporte-premium .ap-toolbar .btn.bp{background:var(--success)!important;color:#04120b!important;box-shadow:none!important}
+.aporte-premium .ap-toolbar .btn.bp{background:var(--fp-accent)!important;color:var(--fp-on-accent)!important;box-shadow:none!important}
 .aporte-premium .ap-toolbar .btn.bp:hover{filter:brightness(1.06)}
 .aporte-premium .aporte-monthly-chart .sh{align-items:center}
 .aporte-chart-caption{font-size:9px;color:var(--muted);white-space:nowrap}
@@ -8155,7 +8155,7 @@ html[data-theme="light"] .acc-metric-goal-gap.below{color:#1d4ed8}
   .dashboard-master-secondary .dashboard-home-actions{grid-column:span 2}
 }
 .rebalance-shell .rebalance-title{font-size:24px;line-height:1.05;color:var(--text)}
-.rebalance-shell .rebalance-form .btn.bp{background:var(--success)!important;color:#04120b!important;box-shadow:none!important}
+.rebalance-shell .rebalance-form .btn.bp{background:var(--fp-accent)!important;color:var(--fp-on-accent)!important;box-shadow:none!important}
 @media(max-width:767px){.rebalance-shell .rebalance-title{font-size:21px}}
 </style>
 
@@ -8427,7 +8427,7 @@ html[data-theme="light"] .acc-metric-goal-gap.below{color:#1d4ed8}
 .metas-shell .metas-kpi-card{min-width:0;min-height:66px;padding:9px 11px}
 .metas-shell .metas-kpi-value{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:visible;text-overflow:clip}
 .metas-shell .metas-kpi-sub{white-space:nowrap;overflow:visible;text-overflow:clip}
-.metas-shell .btn.bp{background:var(--success)!important;color:#04120b!important;box-shadow:none!important}
+.metas-shell .btn.bp{background:var(--fp-accent)!important;color:var(--fp-on-accent)!important;box-shadow:none!important}
 html[data-theme="light"] .metas-shell .btn.bp{color:#fff!important}
 .metas-shell .dbf{background:var(--success)!important}
 .metas-shell .metas-goal-section [style*="color:var(--primary)"]{color:var(--success)!important}
@@ -8567,7 +8567,7 @@ html[data-theme="light"] .metas-shell .btn.bp{color:#fff!important}
 .metas-shell .metas-kpi-card{min-width:0;min-height:66px;padding:9px 11px}
 .metas-shell .metas-kpi-value{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:visible;text-overflow:clip}
 .metas-shell .metas-kpi-sub{white-space:nowrap;overflow:visible;text-overflow:clip}
-.metas-shell .btn.bp{background:var(--success)!important;color:#04120b!important;box-shadow:none!important}
+.metas-shell .btn.bp{background:var(--fp-accent)!important;color:var(--fp-on-accent)!important;box-shadow:none!important}
 html[data-theme="light"] .metas-shell .btn.bp{color:#fff!important}
 .metas-shell .dbf{background:var(--success)!important}
 .metas-shell .metas-goal-section [style*="color:var(--primary)"]{color:var(--success)!important}
@@ -35942,8 +35942,8 @@ function apTab(){
       </div>`;
   const aporteControls=`<div class="ap-toolbar aporte-control-toolbar">
         <div class="aporte-search">
-          <span style="color:var(--muted)">🔎</span>
-          <input id="aporte-premium-search" value="${esc(S.apSearch||'')}" oninput="setAporteSearch(this.value)" placeholder="Buscar ticker, nome, tipo, setor, data, observação ou valor" aria-label="Buscar aportes por ticker, nome, tipo, setor, data, observação ou valor" spellcheck="false" autocomplete="off">
+          <svg class="aporte-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false" style="color:var(--muted);flex:0 0 auto"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg>
+          <input id="aporte-premium-search" value="${esc(S.apSearch||'')}" oninput="setAporteSearch(this.value)" placeholder="Buscar ticker, nome ou valor" aria-label="Buscar aportes por ticker, nome, tipo, setor, data, observação ou valor" spellcheck="false" autocomplete="off">
           ${q?`<button class="btn bgh" style="padding:4px 8px;font-size:12px" onclick="clearAporteSearch()">Limpar</button>`:''}
         </div>
         ${movementSummary?`<div class="aporte-count-cards" aria-label="Quantidade de movimentações por tipo no filtro atual">
@@ -40266,8 +40266,8 @@ function mobileBottomNav(){
     <button class="${S.tab==='dashboard'?'act':''}" onclick="go('dashboard')"${S.tab==='dashboard'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('dashboard')}</span><span>Resumo</span></button>
     <button class="${S.tab==='ativos'?'act':''}" onclick="go('ativos')"${S.tab==='ativos'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('ativos')}</span><span>Ativos</span></button>
     <button class="${S.tab==='dividendos'?'act':''}" onclick="go('dividendos')"${S.tab==='dividendos'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('dividendos')}</span><span>Dividendos</span></button>
-    <button class="${S.tab==='renda-fixa'?'act':''}" onclick="go('renda-fixa')"${S.tab==='renda-fixa'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('renda-fixa')}</span><span>Renda Fixa</span></button>
-    <button class="${['aportes','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?'act':''}" onclick="mobileMenuOpen()" aria-label="Abrir navegação complementar" aria-controls="investMenuDrawer" aria-expanded="${S.mobileMenuOpen?'true':'false'}"${['aportes','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?' aria-current="page"':''}><span class="ni">☰</span><span>Mais</span></button>
+    <button class="${S.tab==='aportes'?'act':''}" onclick="go('aportes')"${S.tab==='aportes'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('aportes')}</span><span>Lançamentos</span></button>
+    <button class="${['renda-fixa','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?'act':''}" onclick="mobileMenuOpen()" aria-label="Abrir navegação complementar" aria-controls="investMenuDrawer" aria-expanded="${S.mobileMenuOpen?'true':'false'}"${['aportes','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?' aria-current="page"':''}><span class="ni">☰</span><span>Mais</span></button>
   </nav>`;
 }
 function mobileMenuDrawer(){
@@ -40284,6 +40284,7 @@ function mobileMenuDrawer(){
         <button onclick="mobileMenuClose();go('analise')"${S.tab==='analise'?' aria-current="page"':''}>${fpNavLabel('analise','Análise')}</button>
         <button onclick="mobileMenuClose();go('rentabilidade')"${S.tab==='rentabilidade'?' aria-current="page"':''}>${fpNavLabel('rentabilidade','Rentab.')}</button>
         <button onclick="mobileMenuClose();go('metas')"${S.tab==='metas'?' aria-current="page"':''}>${fpNavLabel('metas','Metas')}</button>
+        <button onclick="mobileMenuClose();go('renda-fixa')"${S.tab==='renda-fixa'?' aria-current="page"':''}>${fpNavLabel('renda-fixa','Renda Fixa')}</button>
         <button onclick="mobileMenuClose();go('ajudar')"${S.tab==='ajudar'?' aria-current="page"':''}>${fpNavLabel('ajudar','Rebalancear')}</button>
         <button onclick="mobileMenuClose();go('auditoria')"${S.tab==='auditoria'?' aria-current="page"':''}>${fpNavLabel('auditoria','Auditoria')}</button>
         <button onclick="mobileMenuClose();go('confiabilidade')"${S.tab==='confiabilidade'?' aria-current="page"':''}>${fpNavLabel('confiabilidade','Confiabilidade')}</button>
