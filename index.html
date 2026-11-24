@@ -508,6 +508,7 @@ html[data-theme="light"] .dashboard-history-disclosure-body{background:var(--sur
 .analysis-pill.danger{color:#f87171;border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
 .analysis-pill.muted{color:var(--muted);border-color:var(--border);background:var(--panel)}
 .analysis-pill.signal{font-size:9px;padding:3px 7px}
+.analysis-pill.analysis-count-pill{white-space:nowrap;overflow-wrap:normal}
 .analysis-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .analysis-summary-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;min-height:72px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .analysis-summary-card .analysis-summary-kicker{font-size:10px;color:var(--muted);line-height:1.2}
@@ -2712,8 +2713,8 @@ html[data-theme="light"] .reports-executive-summary-head p,html[data-theme="ligh
 .reports-premium-shell .reports-filter button{min-height:44px}
 .reports-premium-shell .reports-filter button{border:0;border-radius:9px;background:transparent;color:#8fa2ba}
 .reports-premium-shell .reports-filter button.on{background:rgba(16,185,129,.16);color:#86efac;box-shadow:inset 0 0 0 1px rgba(16,185,129,.24)}
-.reports-premium-shell .btn.reports-export-cta{border-color:rgba(16,185,129,.45)!important;background:#047857!important;color:#fff!important;box-shadow:none!important}
-.reports-premium-shell .btn.reports-export-cta:hover{background:#065f46!important}
+.reports-premium-shell .btn.reports-export-cta{border-color:var(--fp-accent)!important;background:var(--fp-accent)!important;color:var(--fp-on-accent)!important;box-shadow:none!important}
+.reports-premium-shell .btn.reports-export-cta:hover{filter:brightness(1.06)}
 .reports-premium-shell .reports-panel{padding:13px 14px;background:#0a121f}
 .reports-premium-shell .reports-panel-head{margin-bottom:10px}
 .reports-premium-shell .reports-premium-main-grid{grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr)}
@@ -8754,12 +8755,17 @@ summary:focus-visible,
 .shell .import-center-step,.shell .import-review-card{
   border-color:var(--v83-border);
 }
-.shell .asset-premium-card-action.primary,
-.shell .import-center-actions .bp{
+.shell .asset-premium-card-action.primary{
   background:var(--v83-accent)!important;
   border-color:var(--v83-accent)!important;
   color:#062018!important;
   box-shadow:0 7px 18px rgba(24,217,148,.14)!important;
+}
+.shell .import-center-actions .bp{
+  background:var(--fp-accent)!important;
+  border-color:var(--fp-accent)!important;
+  color:var(--fp-on-accent)!important;
+  box-shadow:none!important;
 }
 .shell .import-center-step.on{background:var(--v83-accent-soft);color:var(--v83-accent)}
 .shell .premium-settings-badge.ok{color:var(--v83-accent);background:var(--v83-accent-soft);border-color:rgba(24,217,148,.28)}
@@ -19224,7 +19230,14 @@ function openQuickMovement(kind='compra'){
     }
   }
   S.quickMovementOpen=true;
+  const __qmReturn=document.activeElement;
   render();
+  // Foco entra no diálogo ao abrir e volta ao gatilho ao fechar (SM189.78G, teclado).
+  window.__qmReturnFocus=__qmReturn && __qmReturn!==document.body ? __qmReturn : null;
+  const __qmTrig=__qmReturn && __qmReturn.closest ? __qmReturn.closest('[onclick]') : null;
+  window.__qmReturnKey=__qmTrig ? __qmTrig.getAttribute('onclick') : null;
+  const __qmFirst=document.querySelector('.quick-movement-modal button:not([disabled]), .quick-movement-modal input:not([disabled]), .quick-movement-modal select:not([disabled]), .quick-movement-modal textarea:not([disabled])');
+  if(__qmFirst && typeof __qmFirst.focus==='function') __qmFirst.focus({preventScroll:true});
   // M878/M903: snapshot diferido do draft (350ms) — cobre prefills pós-render; listener
   // de input marca edição do usuário e bloqueia tanto o ESC quanto a re-captura tardia.
   if(typeof window!=='undefined' && typeof document!=='undefined'){
@@ -19248,6 +19261,12 @@ function closeQuickMovement(){
     S.rfMovementEditor=null;
     render();
   });
+  let __rf=window.__qmReturnFocus;
+  const __rKey=window.__qmReturnKey;
+  window.__qmReturnFocus=null;
+  window.__qmReturnKey=null;
+  if(!(__rf && __rf.isConnected) && __rKey) __rf=[...document.querySelectorAll('[onclick]')].find(el=>el.getAttribute('onclick')===__rKey)||null;
+  if(__rf && typeof __rf.focus==='function') __rf.focus({preventScroll:true});
 }
 function rfExistingAssetOptionsHtml(){
   const rfAssets=(S.assets||[]).filter(isRendaFixaAsset);
@@ -24237,7 +24256,7 @@ function irpfTabPremium(){
       <div class="irpf-head">
         <div style="min-width:0">
           <div class="irpf-badge ds-badge ds-badge--info">Relatório auxiliar de IRPF</div>
-          <div class="irpf-title irpf-title--report" role="heading" aria-level="1">Relatório IRPF ${year}</div>
+          <h1 class="irpf-title irpf-title--report">Relatório IRPF ${year}</h1>
           <div class="irpf-sub">Ferramenta de conferência para bens, proventos e renda fixa. Use como apoio e valide sempre com os informes oficiais da corretora e documentos fiscais.</div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
             <span class="irpf-badge ds-badge ${summary.alerts ? 'warn ds-badge--warning':'ok ds-badge--positive'}">${summary.alerts} alerta${summary.alerts===1?'':'s'}</span>
@@ -25516,7 +25535,7 @@ function dataTrustDetailedTab(){
   const assetRows=rows.length?rows.slice(0,80).map(asset=>{const raw=asset.raw||{};const sourceAsOf=raw.sourceAsOf||raw.source_as_of;const financialAsOf=raw.financialAsOf||raw.financial_as_of;const freshnessDate=asset.freshness?.timestamp?`${dataTrustFreshnessFieldLabel(asset.freshness.field)}: ${dataTrustDate(asset.freshness.timestamp)}`:'Data de atualização desconhecida';return `<div class="data-trust-row"><div><strong>${esc(asset.label)}</strong><small>${esc(asset.type||'Classe não informada')} · ${esc(asset.quoteSource||'Fonte desconhecida')}</small><span class="data-trust-source-date">Confiança do valor: ${esc(dataTrustStatusLabel(asset.confidence||'UNKNOWN'))}</span><span class="data-trust-source-date">${esc(freshnessDate)}</span><span class="data-trust-source-date" data-trust-source-as-of>Data da fonte: ${esc(sourceAsOf?dataTrustDate(sourceAsOf):'Não informada')}</span><span class="data-trust-source-date" data-trust-financial-as-of>Data financeira: ${esc(financialAsOf?dataTrustDate(financialAsOf):'Não informada')}</span></div><div>${dataTrustPill(asset.freshness?.status||'UNKNOWN')}</div></div>`;}).join(''):`<div class="data-trust-empty" role="status">Nenhuma posição corresponde aos filtros atuais. Isso não altera os dados da carteira.</div>`;
   const reconciliations=model.reconciliations||{};
   return `<main class="data-trust-page" aria-labelledby="data-trust-title">
-    <header class="data-trust-hero"><div><div class="data-trust-kicker">Centro operacional</div><h1 id="data-trust-title">Confiabilidade da carteira</h1><p class="data-trust-lede">Leitura factual de atualização, origem, cobertura e reconciliação. Esta área não corrige dados, não calcula recomendação e não executa ações financeiras.</p></div><div class="data-trust-actions"><a class="data-trust-link" href="#data-trust-positions">Ver posições</a><a class="data-trust-link" href="#data-trust-reconciliation">Ver reconciliações</a></div></header>
+    <header class="data-trust-hero"><div><div class="data-trust-kicker">Centro operacional</div><h2 id="data-trust-title">Confiabilidade da carteira</h2><p class="data-trust-lede">Leitura factual de atualização, origem, cobertura e reconciliação. Esta área não corrige dados, não calcula recomendação e não executa ações financeiras.</p></div><div class="data-trust-actions"><a class="data-trust-link" href="#data-trust-positions">Ver posições</a><a class="data-trust-link" href="#data-trust-reconciliation">Ver reconciliações</a></div></header>
     <section class="data-trust-grid" aria-label="Resumo operacional"><div class="data-trust-card"><span class="data-trust-card-label">Posições</span><strong class="data-trust-card-value">${summary.assetCount||0}</strong><span class="data-trust-card-note">estado carregado em memória</span></div><div class="data-trust-card"><span class="data-trust-card-label">Cotações atuais</span><strong class="data-trust-card-value">${summary.currentQuoteCount||0}</strong><span class="data-trust-card-note">${summary.staleQuoteCount||0} desatualizadas · ${summary.unknownQuoteCount||0} desconhecidas</span></div><div class="data-trust-card"><span class="data-trust-card-label">Provenance</span><strong class="data-trust-card-value">${summary.provenanceCount||0}/${summary.assetCount||0}</strong><span class="data-trust-card-note">${summary.noProvenanceCount||0} sem metadata de origem</span></div><div class="data-trust-card"><span class="data-trust-card-label">Cloud sync</span><strong class="data-trust-card-value">${esc(dataTrustStatusLabel(cloud.status))}</strong><span class="data-trust-card-note">snapshot recebido: ${cloud.snapshotReceived?'sim':'não'} · aplicado: ${cloud.applied?'sim':'não'}</span></div></section>
     <section class="data-trust-panel" aria-labelledby="data-trust-market-title" style="margin-top:12px"><h2 id="data-trust-market-title">Saúde das fontes de mercado</h2><div class="data-trust-status"><i class="data-trust-dot ${dataTrustTone((model.marketData?.errorCount||0)?'ERROR':(model.marketData?.staleCount||0)?'STALE':'OK')}" aria-hidden="true"></i><div><strong>${model.marketData?.freshCount||0} atualizadas · ${model.marketData?.staleCount||0} desatualizadas · ${model.marketData?.unknownCount||0} desconhecidas</strong><span>${model.marketData?.fallbackCount||0} usando fallback · ${model.marketData?.lastKnownGoodCount||0} preservando última cotação válida · falhas não são convertidas em zero.</span></div></div></section>
     <div class="data-trust-layout"><section class="data-trust-panel" aria-labelledby="data-trust-status-title"><h2 id="data-trust-status-title">Estado operacional</h2><div class="data-trust-status"><i class="data-trust-dot ${dataTrustTone(issueStatus)}" aria-hidden="true"></i><div><strong>${esc(dataTrustStatusLabel(issueStatus))}</strong><span>${esc(issueText)}</span></div></div><div class="data-trust-status"><i class="data-trust-dot ${dataTrustTone(cloud.status)}" aria-hidden="true"></i><div><strong>Cloud sync · ${esc(dataTrustStatusLabel(cloud.status))}</strong><span>Autenticação pronta: ${cloud.authReady?'sim':'não'} · backend acessível: ${cloud.backendReachable?'sim':'não'} · snapshot aplicado: ${cloud.applied?'sim':'não'}.</span></div></div><h3>Reconciliações disponíveis</h3><div id="data-trust-reconciliation">${dataTrustReconciliationRow('Patrimônio',reconciliations.patrimony)}${dataTrustReconciliationRow('Renda Fixa',reconciliations.fixedIncome)}${dataTrustReconciliationRow('Dividendos realizados',reconciliations.dividends)}${dataTrustReconciliationRow('Movimentações ↔ Timeline',reconciliations.transactions)}${dataTrustReconciliationRow('Timeline ↔ Detalhe do Ativo',reconciliations.timeline)}</div><div class="data-trust-nav"><a class="data-trust-link" href="#" onclick="go('ativos');return false">Ativos</a><a class="data-trust-link" href="#" onclick="go('relatorios');return false">Relatórios</a><a class="data-trust-link" href="#" onclick="go('dividendos');return false">Dividendos</a><a class="data-trust-link" href="#" onclick="go('aportes');return false">Movimentações</a></div></section>
@@ -25653,7 +25672,7 @@ function dataQualityTab(){
     <section class="data-quality-hero">
       <div class="data-quality-head">
         <div>
-          <div class="data-quality-title wave-b-heading" role="heading" aria-level="1">${waveBIcon('readonly')}<span>Auditoria</span></div>
+          <h1 class="data-quality-title wave-b-heading">${waveBIcon('readonly')}<span>Auditoria</span></h1>
           <div class="data-quality-sub">Rastreabilidade e integridade dos dados da carteira. Revise registros que podem comprometer relatórios e calculos. Nenhuma correcao e feita automaticamente.</div>
         </div>
         <div class="data-quality-actions">
@@ -27381,7 +27400,7 @@ function assetAnalysisBlock(rowsInput){
     <div class="asset-premium-hero">
       <div class="asset-premium-hero-head">
         <div style="min-width:0"><div class="asset-premium-title">Análise de Ativos</div><div class="asset-premium-sub">Leitura rápida de desempenho, concentração e revisão.</div></div>
-        <div class="analysis-pill">${rows.length} analisados</div>
+        <div class="analysis-pill analysis-count-pill">${rows.length} analisados</div>
       </div>
       ${incomplete.length?'<p class="asset-analysis-status" role="status">Há dados incompletos; algumas comparações podem ser parciais.</p>':''}
     </div>
@@ -40178,7 +40197,7 @@ function iaTab(){
   return `<div class="ai-shell ai-hub-shell">
     <div class="ai-head">
       <div class="ai-head-copy">
-        <div class="ai-title" role="heading" aria-level="1">Insights da carteira</div>
+        <h1 class="ai-title">Insights da carteira</h1>
         <div class="ai-subtitle">O que merece atenção agora e por quê. Leitura determinística, explicável e sem recomendação automática.</div>
       </div>
       <button class="btn bp ai-cta" onclick="getAI()" ${S.aiStatus==='loading'?'disabled':''}>Atualizar insights</button>
@@ -41731,7 +41750,7 @@ html[data-theme="light"] .assets-premium-shell .type-acao.asset-type{color:#1e40
 html[data-theme="light"] .assets-premium-shell .type-fii.asset-type{color:#5b21b6!important}
 html[data-theme="light"] .assets-premium-shell .asset-detail-link{color:#047857!important}
 html[data-theme="light"] .asset-insight-value.am{color:#854d0e!important}
-html[data-theme="light"] .import-center-actions label.btn.bp{color:#fff!important;background:#137333!important;border-color:#137333!important}
+html[data-theme="light"] .import-center-actions label.btn.bp{color:var(--fp-on-accent)!important;background:var(--fp-accent)!important;border-color:var(--fp-accent)!important}
 html[data-theme="light"] .dashboard-page-heading h1{background:#f8fafc;border-radius:6px;padding:2px 5px}
 /* V274: the fiscal analysis surface uses dark-theme literals; restore readable semantic roles on its light cards. */
 html[data-theme="light"] .reports-premium-shell .v254-fiscal-grid article,
@@ -43006,7 +43025,7 @@ html body #ativosAccordion table.ag-table thead th[aria-sort="ascending"],html b
    V16 — Títulos de página, Lançamentos premium e telas restantes
    ========================================================================== */
 /* Um único estilo de título de página (antes: 16 a 38px, peso 900). */
-html body .wrap :is(h1.st,.page-heading,.patrimonio-title,.premium-rf-title,.rebalance-title,.ai-title,.premium-settings-title,.reports-title,.irpf-title,.data-quality-title,.import-center-title,.dashboard-page-heading h1,.fp-page-head h1,.div-premium-title,.data-trust-v294>header h1,.data-trust-v294 h1){font-size:var(--fp-fs-h1);line-height:1.15;font-weight:700;letter-spacing:-.025em;color:var(--fp-text);background:transparent;text-transform:none;margin:0}
+html body .wrap :is(h1.st,.page-heading,.patrimonio-title,.premium-rf-title,.rebalance-title,.ai-title,.premium-settings-title,.reports-title,.irpf-title,.data-quality-title,.import-center-title,.dashboard-page-heading h1,.fp-page-head h1,.div-premium-title,.data-trust-v294>header h1,.data-trust-v294 h1,.data-trust-v294 h2#data-trust-title){font-size:var(--fp-fs-h1);line-height:1.15;font-weight:700;letter-spacing:-.025em;color:var(--fp-text);background:transparent;text-transform:none;margin:0}
 html body .wrap :is(.page-heading,.patrimonio-title,.rebalance-title,.reports-title,.data-quality-title,.irpf-title){display:flex;align-items:center;gap:var(--fp-s2)}
 html body .wrap :is(.mu,.page-sub,.patrimonio-sub,.rebalance-sub,.reports-sub){color:var(--fp-text-2)}
 /* ---------- Lançamentos (rota aportes) ---------- */
@@ -43547,6 +43566,7 @@ html body .quick-movement-modal .quick-movement-preview-label{font-size:11px;let
 .rent-realized-grid dt{font-size:11px;color:var(--muted,#8192aa)}
 .rent-realized-grid dd{margin:2px 0 0;font-size:15px;font-weight:800}
 .rent-note{display:block;font-size:11px;color:var(--muted,#8192aa);margin:2px 0 0}
+html body dd.rent-note{font-size:11px;font-weight:400;line-height:1.4}
 .rent-realized-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:12px}
 .rent-realized-list li{display:flex;justify-content:space-between;gap:8px}
 .rent-realized-note{font-size:11px;color:var(--muted,#8192aa);margin:6px 0 0}
@@ -43648,6 +43668,9 @@ html body .reports-premium-shell select.reports-period-select{display:none}
   html body .data-quality-card-label{min-width:0;white-space:normal;overflow-wrap:anywhere}
   html body .data-quality-chip{max-width:100%;white-space:normal}
 }
+/* SM189.78G: títulos principais reais (h1) mantêm o layout anterior: sem margem padrão do navegador. */
+html body .wrap h1.ai-title,html body .wrap h1.irpf-title,html body .wrap h1.data-quality-title{margin:0}
+html body .wrap h2#data-trust-title{margin:0}
 </style>
 </body>
 </html>
