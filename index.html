@@ -9493,6 +9493,13 @@ try{
 function cloneData(v){ return JSON.parse(JSON.stringify(v ?? null)); }
 const DEFAULT_RUNTIME_STATE=cloneData(S);
 function isLocalTestMode(){ return !!window.__LOCAL_TEST_MODE__; }
+// SM189.77K: adaptador de persistência isolado de teste. Só existe com isLocalTestMode() e com flag injetada
+// pelo harness via addInitScript (não por URL). Usa chave própria, nunca a chave de produção.
+function isLocalTestStorageHarness(){ return isLocalTestMode() && window.__LOCAL_TEST_STORAGE_HARNESS__===true; }
+function localStorageKeyForState(){ return isLocalTestStorageHarness() ? STOR+'__localtest' : STOR; }
+function localTestHarnessHasSavedState(){
+  try{ return isLocalTestStorageHarness() && localStorage.getItem(localStorageKeyForState())!==null; }catch(e){ return false; }
+}
 function isLocalTestReadOnlyMode(){ return isLocalTestMode() && window.__LOCAL_TEST_READ_ONLY__===true; }
 function applyLocalReadonlyControlState(root){
   if(!isLocalTestReadOnlyMode() || !root?.querySelectorAll) return;
@@ -10099,7 +10106,8 @@ function restoreFinancialImportState(snapshot){
       if(snapshot[key].present) S[key]=snapshot[key].value;
       else delete S[key];
     });
-    S._financialWriteQuarantined=true;
+    // SM189.77L: após falha recuperável de gravação, o snapshot restaurado já coincide com o último estado persistido.
+    if(!persistenceFailure || !RECOVERABLE_SAVE_FAILURES.has(persistenceFailure.kind)) S._financialWriteQuarantined=true;
     return true;
   }catch(e){
     S._financialWriteQuarantined=true;
@@ -10122,6 +10130,43 @@ function confirmLedgerImport(sourceLabel='importação') {
     'Deseja continuar?'
   ].join('\n'));
 }
+// SM189.77L: falha de gravação é classificada. STORAGE_WRITE e SERIALIZATION são recuperáveis por nova
+// tentativa validada (sem quarentena de sessão). PROTECTED e OTHER continuam bloqueando gravações até recarregar.
+// persistenceFailure fica fora de S e nunca é serializado.
+let persistenceFailure=null;
+const RECOVERABLE_SAVE_FAILURES=new Set(['STORAGE_WRITE','SERIALIZATION']);
+// SM189.77M: estado de gravação separado em duas camadas. LOCAL = dispositivo; CLOUD = nuvem.
+// CLOUD_SYNC_CONFIRMED só quando a nuvem está disponível e nada ficou pendente; nunca a partir de gravação local apenas.
+function saveSyncStatus(){
+  if(persistenceFailure) return {local:'LOCAL_SAVE_FAILED',cloud:'NOT_SYNCED',message:'Não foi possível salvar. O último estado válido foi preservado. Verifique a falha antes de continuar.'};
+  if(FB.pendingCloudSave===true) return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_SYNC_PENDING',message:'Salvo neste dispositivo. Sincronização na nuvem pendente.'};
+  if(!FB.user || !FB.cloudLoaded) return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_NOT_AVAILABLE',message:'Salvo neste dispositivo.'};
+  if(FB.lastCloudError==null && FB.syncInFlight!==true) return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_SYNC_CONFIRMED',message:'Dados salvos e sincronizados.'};
+  return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_SYNC_PENDING',message:'Salvo neste dispositivo. Sincronização na nuvem pendente.'};
+}
+function saveFailureKind(error){
+  if(error?.__saveFailureKind) return error.__saveFailureKind;
+  return /PROTECTED_/.test(String(error?.message||'')) ? 'PROTECTED' : 'OTHER';
+}
+function serializeStateChecked(){
+  let serialized;
+  try{ serialized=PersistenceCore.serializeStoredState(S, normalizeGoals); }
+  catch(error){ error.__saveFailureKind='SERIALIZATION'; throw error; }
+  JSON.parse(serialized); // validação: o estado serializado precisa ser reidratável antes de tocar no armazenamento
+  return serialized;
+}
+function writeStoredStateChecked(key, value){
+  try{ localStorage.setItem(key, value); }
+  catch(error){ error.__saveFailureKind='STORAGE_WRITE'; throw error; }
+  let readBack=null;
+  try{ readBack=localStorage.getItem(key); }
+  catch(error){ error.__saveFailureKind='STORAGE_WRITE'; throw error; }
+  if(readBack!==value){
+    const error=new Error('STORAGE_READBACK_MISMATCH');
+    error.__saveFailureKind='STORAGE_WRITE';
+    throw error;
+  }
+}
 function save(){
   if(!isLocalTestMode() && FB.accountMode!=='REAL') return false;
   if(S?._financialWriteQuarantined===true){
@@ -10138,6 +10183,8 @@ function save(){
     if(typeof isV250OfflineCachedSession==='function' && isV250OfflineCachedSession() && !protectedLocalRecoveryWrite) return false;
     if(isLocalTestMode()){
       syncWalletFromState();
+      if(isLocalTestStorageHarness()) writeStoredStateChecked(localStorageKeyForState(), serializeStateChecked());
+      persistenceFailure=null;
       return true;
     }
     const expectedAuthorityVersion=String(globalThis.__EXPECTED_AUTHORITY_RUNTIME_VERSION__||'');
@@ -10150,7 +10197,7 @@ function save(){
     if(S._rmpTrace) console.log('[rmP] save() chamado');
     syncWalletFromState();
     if(protectedLocalRecoveryWrite && !window.ProtectedLocalCloudAuthority) throw new Error('PROTECTED_AUTHORITY_RUNTIME_REQUIRED');
-    const serializedState=PersistenceCore.serializeStoredState(S, normalizeGoals);
+    const serializedState=serializeStateChecked();
     if(protectedLocalRecoveryWrite && window.ProtectedLocalCloudAuthority){
       const localState=PersistenceCore.buildStoredState?PersistenceCore.buildStoredState(S,normalizeGoals):S;
       let baseCloudFingerprint=String(options.baseCloudFingerprint||FB.lastCloudAuthorityFingerprint||'');
@@ -10163,16 +10210,32 @@ function save(){
         operationId:options.operationId||`protected-local-${Date.now()}`,
         reason:options.reason||'PROTECTED_LOCAL_ONLY_WRITE'
       });
-      localStorage.setItem(STOR, serializedState);
+      writeStoredStateChecked(STOR, serializedState);
       localStorage.setItem('civ5_authority',JSON.stringify(marker));
     }else{
-      localStorage.setItem(STOR, serializedState);
+      writeStoredStateChecked(STOR, serializedState);
     }
-    if(options.queueCloud!==false) queueCloudSave();
+    persistenceFailure=null; // gravação validada e relida: a falha anterior (se houve) está resolvida
+    if(options.queueCloud!==false){
+      try{ queueCloudSave(); }
+      catch(cloudError){
+        // SM189.77M: gravação local concluída; a nuvem não confirmou. Fica marcado como pendente, nunca como sincronizado.
+        FB.pendingCloudSave=true;
+        debugError('queueCloudSave erro:',cloudError);
+        toast('Salvo neste dispositivo. Sincronização na nuvem pendente.','#fbbf24');
+      }
+    }
     return true;
   }catch(e){
     try{ FB.lastLocalSaveError={name:String(e?.name||'Error'),message:String(e?.message||e).slice(0,240)}; }catch(ignore){}
-    debugError('save erro:',e); toast('⚠️ Erro ao salvar dados localmente.','#f87171');
+    const kind=saveFailureKind(e);
+    persistenceFailure={kind,message:String(e?.message||e).slice(0,160),at:Date.now()};
+    // Bloqueio de sessão só para falhas não recuperáveis (proteção ou erro desconhecido), com mensagem explícita.
+    if(!RECOVERABLE_SAVE_FAILURES.has(kind)){ try{ S._financialWriteQuarantined=true; }catch(quarantineError){} }
+    debugError('save erro:',e);
+    toast(RECOVERABLE_SAVE_FAILURES.has(kind)
+      ? '⚠️ Erro ao salvar dados localmente. Alterações NÃO salvas: nova tentativa validada na próxima alteração.'
+      : '⚠️ Erro ao salvar dados localmente. Gravações bloqueadas nesta sessão: recarregue e confira o estado.','#f87171');
   }
   return false;
 }
@@ -10562,8 +10625,8 @@ function syncHideValuesPreference(){
   }catch(e){}
 }
 function load(){
-  if(isLocalTestMode()) return;
-  const stateRead=safeGetLocalStorageItem(STOR, 'load leitura storage');
+  if(isLocalTestMode() && !isLocalTestStorageHarness()) return;
+  const stateRead=safeGetLocalStorageItem(localStorageKeyForState(), 'load leitura storage');
   if(stateRead.ok){
     try{
       const d=PersistenceCore.parseStoredState(stateRead.value);
@@ -15393,7 +15456,8 @@ function parseB3PositionWorkbook(wb, fileName=''){
         addIgnored(sheetName,'sem quantidade');
         return;
       }
-      if(currentValue<=0 && unitPrice>0 && qty>0) currentValue=qty*unitPrice;
+      // SM189.77J: preço de aquisição não é cotação. Só renda fixa deriva valor do preço; renda variável sem valor de mercado fica desconhecida.
+      if(isRF && currentValue<=0 && unitPrice>0 && qty>0) currentValue=qty*unitPrice;
       let price=unitPrice>0 ? unitPrice : (currentValue>0 && qty>0 ? currentValue/qty : 0);
       if(isRF && currentValue>0 && qty>0) price=currentValue/qty;
       if(price<=0){
@@ -15411,6 +15475,7 @@ function parseB3PositionWorkbook(wb, fileName=''){
         price,
         value:totalValue,
         currentValue:totalValue,
+        marketValue:currentValue>0 ? currentValue : null,
         unitPrice:unitPrice>0 ? unitPrice : price,
         type:tipo,
         sector:setor,
@@ -15962,9 +16027,11 @@ function applyB3ImportedPositions(items, importDate){
       const preservedSector=old.sector||sector;
       const preservedQuoteSource=old.quoteSource||'importado';
       const previousCurrent=Number(old.current_price)||0;
+      // SM189.77J: renda variável só recebe cotação de valor de mercado validado; sem ele preserva a cotação anterior válida.
+      const importedMarket=Number(it.marketValue)>0 && qty>0 ? Number(it.marketValue)/qty : 0;
       const nextCurrentPrice=isRF
         ? (totalValue>0 && qty>0 ? totalValue/qty : previousCurrent || currentPrice)
-        : currentPrice;
+        : (importedMarket>0 ? importedMarket : old.current_price);
       const candidate={
         ...old,
         ticker:old.ticker||ticker,
@@ -15976,7 +16043,7 @@ function applyB3ImportedPositions(items, importDate){
         avg_price:preservedAvg>0 ? preservedAvg : currentPrice,
         current_price:nextCurrentPrice,
         value:totalValue,
-        current_value:totalValue,
+        current_value:isRF ? totalValue : (importedMarket>0 ? Number(it.marketValue) : old.current_value),
         dy:Number(old.dy)||0,
         ideal_pct:Number(old.ideal_pct)||0,
         fixed_current_value:isRF ? totalValue : old.fixed_current_value,
@@ -15988,7 +16055,7 @@ function applyB3ImportedPositions(items, importDate){
         fixed_indexer:isRF ? (old.fixed_indexer||it.fixed_indexer||it.indexer||'') : old.fixed_indexer,
         fixed_source:importedSource,
         updated_at:now,
-        quoteSource:preservedQuoteSource,
+        quoteSource:(!isRF && Number(it.marketValue)>0) ? 'B3_MARKET' : preservedQuoteSource,
         quoteUpdatedAt:old.quoteUpdatedAt||now,
         source:importedSource,
         institution:old.institution||it.institution||old.broker||'',
@@ -16012,9 +16079,9 @@ function applyB3ImportedPositions(items, importDate){
         sector,
         qty,
         avg_price:currentPrice,
-        current_price:currentPrice,
+        current_price:isRF ? currentPrice : (Number(it.marketValue)>0 && qty>0 ? Number(it.marketValue)/qty : undefined),
         value:totalValue,
-        current_value:totalValue,
+        current_value:isRF ? totalValue : (Number(it.marketValue)>0 ? Number(it.marketValue) : undefined),
         dy:0,
         ideal_pct:0,
         fixed_initial_value:isRF ? totalValue : undefined,
@@ -16026,7 +16093,7 @@ function applyB3ImportedPositions(items, importDate){
         fixed_indexer:isRF ? (it.fixed_indexer||it.indexer||'') : undefined,
         fixed_source:importedSource,
         updated_at:now,
-        quoteSource:'importado',
+        quoteSource:(!isRF && Number(it.marketValue)>0) ? 'B3_MARKET' : 'importado',
         quoteUpdatedAt:now,
         source:importedSource,
         institution:it.institution||'',
@@ -20118,6 +20185,18 @@ function assetAppliedValue(a){
 function assetCurrentValue(a){
   return FinanceCore.assetCurrentValue(a);
 }
+// SM189.77I: avaliação conhecida de renda variável. Posição zerada é zero conhecido; posição positiva
+// sem cotação válida (current_price > 0) é DESCONHECIDA, nunca zero nem custo. Renda fixa segue o motor RF.
+// SM189.77K: origens de cotação/avaliação de mercado com proveniência comprovada.
+const MARKET_QUOTE_SOURCES=new Set(['yahoo','manual','B3_MARKET']);
+function assetMarketValueKnown(a){
+  if(isRendaFixaAsset(a)) return Number.isFinite(assetCurrentValue(a));
+  const qty=Number(a?.qty);
+  if(!Number.isFinite(qty)) return false;
+  if(qty===0) return true;
+  const price=Number(a?.current_price);
+  return Number.isFinite(price) && price>0;
+}
 function assetCurrentValueForDisplay(a){
   const v=assetCurrentValue(a);
   return Number.isFinite(v) ? v : null;
@@ -21092,7 +21171,14 @@ function assetAppliedBaseInformed(a){
 }
 function cx(){
   const tI=S.assets.reduce((s,a)=>s+assetAppliedValue(a),0);
-  const tC=S.assets.reduce((s,a)=>s+assetCurrentValue(a),0);
+  // SM189.77I: totais de valor e resultado usam apenas posições avaliadas; resultado compara base equivalente.
+  const evaluatedAssets=S.assets.filter(a=>assetMarketValueKnown(a));
+  const unevaluatedAssets=S.assets.filter(a=>!assetMarketValueKnown(a));
+  const tC=evaluatedAssets.reduce((s,a)=>s+assetCurrentValue(a),0);
+  const tIEvaluated=evaluatedAssets.reduce((s,a)=>s+assetAppliedValue(a),0);
+  const unevaluatedCost=unevaluatedAssets.reduce((s,a)=>s+assetAppliedValue(a),0);
+  const valuationComplete=unevaluatedAssets.length===0;
+  const valuationStatus=S.assets.length===0 ? 'NO_POSITIONS' : valuationComplete ? 'COMPLETE' : (evaluatedAssets.length===0 ? 'UNAVAILABLE' : 'PARTIAL');
   const appliedComplete=S.assets.every(a=>{
     if(isRendaFixaAsset(a)){
       const state=rfValues(a).appliedState?.state;
@@ -21102,13 +21188,13 @@ function cx(){
     const qty=Number(a?.qty);
     return numeric(a?.qty)&&(qty===0||numeric(a?.avg_price));
   });
-  const tG=tC-tI,tGP=tI>0?(tG/tI)*100:0;
-  const mD=S.assets.reduce((s,a)=>{
+  const tG=tC-tIEvaluated,tGP=tIEvaluated>0?(tG/tIEvaluated)*100:0;
+  const mD=evaluatedAssets.reduce((s,a)=>{
     const cur=assetCurrentValue(a);
     return s + (Number.isFinite(cur) ? (cur*(Number(a.dy)||0)/100)/12 : 0);
   },0);
   const aD=mD*12,avgDY=tC>0?(aD/tC)*100:0;
-  return{tI,tC,tG,tGP,mD,aD,avgDY,appliedComplete};
+  return{tI,tC,tG,tGP,mD,aD,avgDY,appliedComplete,valuationStatus,valuationComplete,evaluatedCount:evaluatedAssets.length,unevaluatedCount:unevaluatedAssets.length,unevaluatedCost,tIEvaluated};
 }
 function proventoStats(){
   const {rows, summary}=proventoHistoricoOficial();
@@ -22951,7 +23037,9 @@ function irpfBuildYearReport(year){
         cost:p.cost,
         avg,
         current,
-        marketValue: current>0 ? p.qty*current : p.cost,
+        // SM189.77L: custo fiscal (cost) é separado da avaliação de mercado; sem cotação válida o valor fica indisponível (null), nunca igual ao custo.
+        marketValue: current>0 ? p.qty*current : null,
+        marketValueKnown: current>0,
         note: bucket==='FII'
           ? 'Ficha Bens e Direitos'
           : bucket==='ETF'
@@ -23088,7 +23176,7 @@ function irpfSummaryMetrics(report, year){
 function irpfAssetsByCategory(report){
   const rows=report.positions.map(p=>({
     ...p,
-    referenceValue:Number(p.marketValue)||0,
+    referenceValue:p.marketValueKnown ? Number(p.marketValue) : null,
     acquisitionValue:Number(p.cost)||0,
     note:p.note || (irpfIsRfPosition(p) ? 'IRPF usa custo de aquisição como base principal.' : 'IRPF normalmente usa custo de aquisição, não valor de mercado.')
   }));
@@ -23154,7 +23242,7 @@ function irpfRendaFixaRows(report){
         type:assetRfSubtype(p),
         issuer:String(p.fixed_issuer||p.issuer||'').trim()||'—',
         applied:Number(p.cost)||0,
-        current:Number(p.marketValue)||0,
+        current:p.marketValueKnown ? Number(p.marketValue) : null,
         average:Number(p.avg)||0,
         app,
         due,
@@ -23202,7 +23290,7 @@ function irpfCsvBuild(report, year){
       p.qty,
       p.avg,
       p.cost,
-      p.marketValue,
+      p.marketValueKnown ? p.marketValue : 'Indisponível',
       p.note
     ].map(v=>typeof v==='number'?fmt(v):String(v||'')).map(irpfCsvEscape).join(';'));
   });
@@ -23281,7 +23369,7 @@ function irpfExportPdf(){
         <td>${fmt(p.cost)}</td>
         <td>${fmt(p.avg)}</td>
         <td>${p.current>0?fmt(p.current):'—'}</td>
-        <td>${fmt(p.marketValue)}</td>
+        <td>${p.marketValueKnown ? fmt(p.marketValue) : '—'}</td>
       </tr>`).join('');
     return `
         <h3>${esc(bucketLabels[bucket] || bucket)}</h3>
@@ -23460,7 +23548,7 @@ function irpfConferenceMarkup(report){
   const bucketPositions=report.bucketOrder.map(bucket=>({
     bucket,
     count:(report.positionsByBucket[bucket]||[]).length,
-    value:(report.positionsByBucket[bucket]||[]).reduce((s,p)=>s+Number(p.marketValue||0),0),
+    value:(report.positionsByBucket[bucket]||[]).some(p=>!p.marketValueKnown) ? null : (report.positionsByBucket[bucket]||[]).reduce((s,p)=>s+Number(p.marketValue||0),0),
   }));
   const items=[
     {label:'Bens e Direitos', value:`${report.positions.length} posições · ${fmt(report.totals.yearEndCost)}`, hint:'use os saldos em 31/12 para conferir a ficha patrimonial'},
@@ -23473,7 +23561,7 @@ function irpfConferenceMarkup(report){
     <tr>
       <td style="font-weight:700;color:#e2eaf6">${esc(b.bucket)}</td>
       <td>${b.count}</td>
-      <td>${fmt(b.value)}</td>
+      <td>${b.value===null ? 'Cotação indisponível' : fmt(b.value)}</td>
     </tr>`).join('');
   const checklist=[
     taxDue>0 ? 'Gerar DARF do mês/ano apurado antes de declarar.' : 'Conferir se houve mês com imposto devido e sem pagamento.',
@@ -23524,7 +23612,7 @@ function irpfFinalSummaryText(report){
   const taxDue=Math.max(0, Number(report.totals.tax)||0);
   const posCount=report.positions.length;
   const provCount=report.provents.length;
-  const totalMarket=report.positions.reduce((s,p)=>s+Number(p.marketValue||0),0);
+  const totalMarket=report.positions.some(p=>!p.marketValueKnown) ? null : report.positions.reduce((s,p)=>s+Number(p.marketValue||0),0);
   const buckets=report.bucketOrder.map(bucket=>{
     const data=report.totalsByBucket[bucket]||{};
     const label={ 'Ações':'Ações', 'FII':'FIIs', 'ETF':'ETFs', 'BDR':'BDRs', 'Renda Fixa':'Renda Fixa' }[bucket] || bucket;
@@ -23535,7 +23623,7 @@ Resumo para conferência da declaração
 
 1) Posições em 31/12
 - ${posCount} posições apuradas
-- Valor de mercado estimado: ${fmt(totalMarket)}
+- Valor de mercado estimado: ${totalMarket===null ? 'indisponível (cotação ausente em uma ou mais posições)' : fmt(totalMarket)}
 - Custo de aquisição em 31/12: ${fmt(report.totals.yearEndCost)}
 
 2) Proventos do ano
@@ -23637,7 +23725,7 @@ function irpfTabLegacy(){
               <td>${fmt(p.cost)}</td>
               <td>${fmt(p.avg)}</td>
               <td>${p.current>0?fmt(p.current):'—'}</td>
-              <td>${fmt(p.marketValue)}</td>
+              <td>${p.marketValueKnown ? fmt(p.marketValue) : '—'}</td>
               <td class="mu">${noteDisplay(p.note)}</td>
             </tr>`).join('')}
           </tbody>
@@ -23716,7 +23804,7 @@ function irpfTabLegacy(){
         <td>${fmt(p.cost)}</td>
         <td>${fmt(p.avg)}</td>
         <td>${p.current>0?fmt(p.current):'—'}</td>
-        <td>${fmt(p.marketValue)}</td>
+        <td>${p.marketValueKnown ? fmt(p.marketValue) : '—'}</td>
         <td class="mu">${noteDisplay(p.note)}</td>
       </tr>`).join('');
     return `<details class="sec" style="margin-top:12px">
@@ -23900,9 +23988,10 @@ function irpfTabPremium(){
   const proventos=irpfProventoSummary(report);
   const rfRows=irpfRendaFixaRows(report);
   const alerts=irpfAlertItems(report);
-  const totalCurrent=report.positions.reduce((sum,p)=>sum+Number(p.marketValue||0),0);
-  const gain=totalCurrent-Number(summary.applied||0);
-  const gainPct=summary.applied>0 ? (gain/summary.applied*100) : 0;
+  const marketUnknownCount=report.positions.filter(p=>!p.marketValueKnown).length;
+  const totalCurrent=marketUnknownCount ? null : report.positions.reduce((sum,p)=>sum+Number(p.marketValue||0),0);
+  const gain=totalCurrent===null ? null : totalCurrent-Number(summary.applied||0);
+  const gainPct=gain!==null && summary.applied>0 ? (gain/summary.applied*100) : 0;
   const proventoOthers=Math.max(0, Number(summary.provents||0)-Number(summary.dividends||0)-Number(summary.jcp||0)-Number(summary.fii||0));
   const rfAlertRows=rfRows.filter(r=>Array.isArray(r.alerts)&&r.alerts.length).length;
   const rfMissingCurrent=rfRows.filter(r=>Array.isArray(r.alerts)&&r.alerts.includes('Sem valor atual')).length;
@@ -23921,7 +24010,7 @@ function irpfTabPremium(){
     </details>`;
   const summaryCards=[
     {tone:'info', label:'Total aplicado em ativos', value:fmt(summary.applied||0), note:'Custo de aquisição consolidado'},
-    {tone:gain>=0?'ok':'warn', label:'Patrimônio estimado', value:fmt(totalCurrent), note:`Diferença de ${gain>=0?'+':''}${fmt(gain)} (${fmtP(gainPct)})`},
+    {tone:gain===null?'info':(gain>=0?'ok':'warn'), label:'Patrimônio estimado', value:totalCurrent===null?'Indisponível':fmt(totalCurrent), note:gain===null?`Cotação ausente em ${marketUnknownCount} posição(ões); custo não é valor de mercado`:`Diferença de ${gain>=0?'+':''}${fmt(gain)} (${fmtP(gainPct)})`},
     {tone:'info', label:'Total de proventos', value:fmt(summary.provents||0), note:'Dividendos, JCP e FIIs recebidos no ano'},
     {tone:'ok', label:'Dividendos', value:fmt(summary.dividends||0), note:'Rendimentos isentos tradicionais'},
     {tone:'warn', label:'JCP', value:fmt(summary.jcp||0), note:'Tributação exclusiva na fonte'},
@@ -23937,13 +24026,14 @@ function irpfTabPremium(){
   const bucketCards=report.bucketOrder.map(bucket=>{
     const rows=(assets.buckets[bucket]||[]);
     const applied=rows.reduce((sum,p)=>sum+Number(p.cost||0),0);
+    const marketKnown=rows.every(p=>p.marketValueKnown);
     const market=rows.reduce((sum,p)=>sum+Number(p.marketValue||0),0);
     const label=bucketLabels[bucket]||bucket;
     return `
       <div class="irpf-summary-card muted ds-kpi">
         <div class="analysis-summary-kicker ds-kpi__label">${esc(label)}</div>
         <div class="analysis-summary-value ds-kpi__value">${rows.length}</div>
-        <div class="analysis-summary-sub ds-kpi__context">Custo ${fmt(applied)} · ref. ${fmt(market)}</div>
+        <div class="analysis-summary-sub ds-kpi__context">Custo ${fmt(applied)} · ref. ${marketKnown ? fmt(market) : 'indisponível'}</div>
       </div>`;
   }).join('');
   const positionRows=report.positions.map(p=>`
@@ -23954,7 +24044,7 @@ function irpfTabPremium(){
       <td class="irpf-right">${Number(p.qty||0).toLocaleString('pt-BR',{maximumFractionDigits:8})}</td>
       <td class="irpf-right">${fmt(Number(p.avg)||0)}</td>
       <td class="irpf-right">${fmt(Number(p.cost)||0)}</td>
-      <td class="irpf-right">${Number(p.marketValue)>0?fmt(Number(p.marketValue)||0):'—'}</td>
+      <td class="irpf-right">${p.marketValueKnown?fmt(Number(p.marketValue)||0):'—'}</td>
       <td class="irpf-muted">${esc(p.note||'IRPF usa custo de aquisição como referência principal.')}</td>
     </tr>`).join('');
   const positionMobile=report.positions.map(p=>`
@@ -24022,7 +24112,7 @@ function irpfTabPremium(){
       <td>${esc(r.type||'—')}</td>
       <td>${esc(r.issuer||'—')}</td>
       <td class="irpf-right">${fmt(Number(r.applied)||0)}</td>
-      <td class="irpf-right">${fmt(Number(r.current)||0)}</td>
+      <td class="irpf-right">${r.current>0 ? fmt(Number(r.current)) : '—'}</td>
       <td class="irpf-right">${esc(r.app||'—')}</td>
       <td class="irpf-right">${esc(r.due||'—')}</td>
       <td>${esc((r.alerts||[]).join(' · ')||'—')}</td>
@@ -27782,6 +27872,14 @@ function readRenderCycleReportCache(key, factory){
   renderCycleReportCache.set(key, value);
   return value;
 }
+// SM189.77F: sem registro e cobertura incompleta é "sem histórico comprovado", nunca R$ 0,00 (UNKNOWN != ZERO).
+function reportsIncomeKpi(data){
+  const cov=Number(data.income?.completeMonthCount)||0;
+  const records=Number(data.proventosCount)||0;
+  if(!records && cov<12) return {value:'—', state:'Sem histórico comprovado'};
+  if(!records) return {value:fmt(0), state:'Zero conhecido: cobertura completa'};
+  return {value:fmt(data.incomePeriodTotal), state: cov>=12 ? 'Confirmado' : 'Registrado · cobertura parcial'};
+}
 function reportsSnapshot(){
   return readRenderCycleReportCache('reportsSnapshot', ()=>{
     const portfolio=cx();
@@ -30199,10 +30297,10 @@ function reportsTab(){
       </div>
     <details class="reports-details reports-export-details" id="reports-export-details"><summary>Exportar relatórios <span>CSV, JSON e PDF conforme cada relatório</span></summary>${reportExportContext(data)}<div class="reports-grid reports-export-grid">${exportCards}</div></details>
       <div class="reports-kpis reports-premium-kpis">
-        <div class="reports-kpi"><div class="label">Patrimônio atual</div><div class="value">${fmt(data.portfolio.tC)}</div><div class="sub">Estimativa pelos ativos cadastrados</div></div>
+        <div class="reports-kpi"><div class="label">Valor das posições</div><div class="value">${data.portfolio.valuationStatus==='UNAVAILABLE' ? '—' : fmt(data.portfolio.tC)}</div><div class="sub">${data.portfolio.valuationStatus==='UNAVAILABLE' ? 'Cotação indisponível' : data.portfolio.valuationStatus==='PARTIAL' ? `Avaliação parcial: ${data.portfolio.unevaluatedCount} sem cotação` : 'Caixa não controlado pelo app'}</div></div>
         <div class="reports-kpi"><div class="label">Total aplicado</div><div class="value">${fmt(data.portfolio.tI)}</div><div class="sub">Base consolidada da carteira</div></div>
         <div class="reports-kpi reports-kpi-${resultTone}"><div class="label">Resultado</div><div class="value">${fmt(data.portfolio.tG)}</div><div class="sub">Rentabilidade ${reportsPercentText(data.portfolio)} sobre o aplicado</div></div>
-        <div class="reports-kpi"><div class="label">Proventos no período</div><div class="value">${fmt(data.incomePeriodTotal)}</div><div class="sub">Média 12M: ${passiveIncomeValue(income.monthlyAvg)} · cobertura ${income.completeMonthCount??0}/12</div></div>
+        <div class="reports-kpi"><div class="label">Proventos no período</div><div class="value">${reportsIncomeKpi(data).value}</div><div class="sub">${reportsIncomeKpi(data).state} · Média 12M: ${passiveIncomeValue(income.monthlyAvg)} · cobertura ${income.completeMonthCount??0}/12</div></div>
       </div>
     </section>
     <details class="reports-details reports-data-overview"><summary>Conferência e qualidade <span>Resumo factual, cobertura, reconciliações e fontes</span></summary>
@@ -30251,8 +30349,8 @@ function reportsTab(){
     </section></details>
     <details class="reports-details reports-activity-details"><summary>Renda e movimentações <span>Recebimentos, renda fixa e eventos</span></summary>
     <section class="reports-premium-secondary-grid">
-      <article class="reports-panel"><div class="reports-panel-head"><div><h2>Movimentações do período</h2><p>Fluxo registrado, sem confundir venda ou resgate com aporte.</p></div><span class="reports-badge">${data.aportesCount+data.proventosCount} registros</span></div><div class="reports-stat-list"><div><span>Compras</span><strong>${movementCounts.compras||0}</strong></div><div><span>Vendas</span><strong>${movementCounts.vendas||0}</strong></div><div><span>Aplicações RF</span><strong>${movementCounts.rendaFixa||0}</strong></div><div><span>Proventos</span><strong>${movementCounts.proventos||0}</strong></div></div><a class="reports-inline-link" href="#" onclick="go('aportes');return false">Conferir movimentações</a></article>
-      <article class="reports-panel"><div class="reports-panel-head"><div><h2>Renda e proventos</h2><p>Resumo dos recebimentos registrados.</p></div><span class="reports-badge reports-badge-ok">${data.incomePeriodTotal>0?'Com dados':'Sem dados'}</span></div><div class="reports-stat-list"><div><span>Recebido no período</span><strong>${fmt(data.incomePeriodTotal)}</strong></div><div><span>Média mensal 12M</span><strong>${passiveIncomeValue(income.monthlyAvg)} · cobertura ${income.completeMonthCount??0}/12</strong></div><div><span>Meta mensal</span><strong>${income.target>0?fmt(income.target):'—'}</strong></div></div><a class="reports-inline-link" href="#" onclick="go('dividendos');return false">Ver Dividendos</a></article>
+      <article class="reports-panel"><div class="reports-panel-head"><div><h2>Movimentações do período</h2><p>Fluxo registrado, sem confundir venda ou resgate com aporte.</p></div><span class="reports-badge">${data.aportesCount+data.proventosCount} registros</span></div><div class="reports-stat-list"><div><span>Compras</span><strong>${movementCounts.compras||0}</strong></div><div><span>Vendas</span><strong>${movementCounts.vendas||0}</strong></div><div><span>Aplicações RF</span><strong>${movementCounts.rendaFixa||0}</strong></div><div><span>Proventos</span><strong>${movementCounts.proventos||0}</strong></div></div><p class="reports-footnote">${data.aportesCount+data.proventosCount-data.pendingReconciliationCount} confirmados · ${data.pendingReconciliationCount} ${data.pendingReconciliationCount===1?'pendente':'pendentes'} de conciliação (fora dos totais acima)</p><a class="reports-inline-link" href="#" onclick="go('aportes');return false">Conferir movimentações</a></article>
+      <article class="reports-panel"><div class="reports-panel-head"><div><h2>Renda e proventos</h2><p>Resumo dos recebimentos registrados.</p></div><span class="reports-badge reports-badge-ok">${reportsIncomeKpi(data).state}</span></div><div class="reports-stat-list"><div><span>Recebido no período</span><strong>${reportsIncomeKpi(data).value}</strong></div><div><span>Média mensal 12M</span><strong>${passiveIncomeValue(income.monthlyAvg)} · cobertura ${income.completeMonthCount??0}/12</strong></div><div><span>Meta mensal</span><strong>${income.target>0?fmt(income.target):'—'}</strong></div></div><a class="reports-inline-link" href="#" onclick="go('dividendos');return false">Ver Dividendos</a></article>
       <article class="reports-panel"><div class="reports-panel-head"><div><h2>Renda Fixa</h2><p>Resumo da avaliação oficial.</p></div><span class="reports-badge">${fixed.assets?.length||0} posições</span></div><div class="reports-stat-list"><div><span>Valor atual</span><strong>${fmt(fixed.totalCurrent)}</strong></div><div><span>Total aplicado</span><strong>${fmt(fixed.totalApplied)}</strong></div><div><span>Resultado</span><strong class="reports-${reportsSignedTone(fixed.totalProfit)}">${fmt(fixed.totalProfit)}</strong></div></div><div class="reports-next-maturity">Próximo vencimento <strong>${nextFixed?esc(nextFixed.ticker||'Título RF'):'—'}</strong><small>${nextFixed?.due?nextFixed.due.toLocaleDateString('pt-BR'):'Nenhum vencimento futuro registrado.'}</small></div><a class="reports-inline-link" href="#" onclick="go('renda-fixa');return false">Ver Renda Fixa</a></article>
       <article class="reports-panel reports-audit-panel"><div class="reports-panel-head"><div><h2>Qualidade dos dados</h2><p>Conferência sem alterar registros.</p></div><span class="reports-badge reports-badge-${auditTone}">${data.auditCount?'Atenção':'Tudo certo'}</span></div><div class="reports-audit-count">${data.auditCount}<span>alertas para conferência</span></div><a class="reports-inline-link" href="#" onclick="go('auditoria');return false">Abrir Auditoria</a></article>
     </section>
@@ -33090,7 +33188,7 @@ function waveBIcon(name){
 function dashboardMetricCard(icon,label,value,note,tone='#edf3ff',glow='rgba(96,165,250,.12)',tip='',dataState=''){
   const tipAttr=tip?` title="${esc(tip)}"`:'';
   const testidMap={
-  'Patrimônio atual':'patrimonio-atual',
+  'Valor das posições':'patrimonio-atual',
   'Total investido':'total-investido',
   'Valor investido':'valor-investido',
   'Resultado geral':'resultado-geral',
@@ -33302,14 +33400,17 @@ function portfolioAllocationSnapshot(){
   const rows=(S.assets||[]).map((asset,index)=>{
     const isRF=isRendaFixaAsset(asset);
     const rawValue=asset?.current_value ?? asset?.currentValue ?? asset?.marketValue;
-    const explicitValue=rawValue===null||rawValue===undefined||rawValue==='' ? null : Number.isFinite(Number(rawValue)) ? Number(rawValue) : null;
+    const rawExplicit=rawValue===null||rawValue===undefined||rawValue==='' ? null : Number.isFinite(Number(rawValue)) ? Number(rawValue) : null;
+    // SM189.77K: valor explícito de renda variável só vale como mercado com origem comprovada (quoteSource).
+    // Igualdade com o custo não prova origem; ausência de origem não apaga o dado, apenas não o promove a avaliação.
+    const explicitValue=!isRF && !MARKET_QUOTE_SOURCES.has(String(asset?.quoteSource||'')) ? null : rawExplicit;
     const explicitAuthoritativeCurrent=isRF ? rfValues(asset).hasExplicitCurrent : explicitValue!==null;
     const resolvedValue=isRF
       ? (explicitAuthoritativeCurrent ? assetCurrentValue(asset) : null)
       : assetCurrentValue(asset);
     const value=isRF
       ? (Number.isFinite(resolvedValue) && explicitAuthoritativeCurrent ? resolvedValue : null)
-      : (explicitValue!==null ? explicitValue : (Number.isFinite(resolvedValue)&&(resolvedValue>0 || explicitAuthoritativeCurrent) ? resolvedValue : null));
+      : (explicitValue!==null ? explicitValue : (Number.isFinite(resolvedValue)&&(resolvedValue>0 || explicitAuthoritativeCurrent || Number(asset?.qty)===0) ? resolvedValue : null));
     const valueStatus=value===null ? 'UNKNOWN' : value===0 ? 'LEGITIMATE_ZERO' : 'AVAILABLE';
     return {
       id:String(asset?.id||`asset-${index+1}`),
@@ -33488,17 +33589,79 @@ function reconMovementsOf(ticker){
   const code = cleanAssetCode(ticker || '');
   return (S.aportes || []).filter(m => cleanAssetCode(m?.ticker || '') === code);
 }
-function reconAssetState(asset){
+// SM189.74 (visibilidade): contadores derivados do próprio motor. Não há segunda fonte de verdade.
+function reconEvaluateAsset(asset, aportes){
   const eng = reconEngine();
   const ticker = cleanAssetCode(asset?.ticker || '');
   if (!eng || !ticker) return { status: 'UNKNOWN', reason: 'ENGINE_UNAVAILABLE', ticker, incorporatedIds: [], pendingIds: [], unresolvedIds: [] };
   const parsed = window.PositionBaseline.parseBaseline(asset.reconciliationBaseline);
   const qty = Number(asset.qty);
+  const movements = (aportes || []).filter(m => cleanAssetCode(m?.ticker || '') === ticker);
   return {
-    ...eng.reconcileTicker({ ticker, movements: reconMovementsOf(ticker), position: Number.isFinite(qty) ? { qty } : null, baseline: parsed.ok ? parsed.baseline : null }),
+    ...eng.reconcileTicker({ ticker, movements, position: Number.isFinite(qty) ? { qty } : null, baseline: parsed.ok ? parsed.baseline : null }),
     baselineError: parsed.ok ? null : parsed.reason,
   };
 }
+function reconAssetState(asset){ return reconEvaluateAsset(asset, S.aportes); }
+// Conta estados de um conjunto de posições. "Sem conciliação necessária" = sem lançamentos (UNKNOWN do motor).
+function reconCountStates(assets, aportes){
+  const counts = { total: 0, pending: 0, confirmed: 0, incomplete: 0, divergent: 0, notRequired: 0 };
+  for (const asset of assets || []) {
+    const s = reconEvaluateAsset(asset, aportes);
+    counts.total += 1;
+    if (s.status === 'PENDING_RECONCILIATION') counts.pending += 1;
+    else if (s.status === 'CONSISTENT') counts.confirmed += 1;
+    else if (s.status === 'INCOMPLETE_HISTORY') counts.incomplete += 1;
+    else if (s.status === 'DIVERGENT') counts.divergent += 1;
+    else counts.notRequired += 1;
+  }
+  return counts;
+}
+function reconNum(n){ return S.hideValues ? '•••' : String(n); }
+function reconCountsText(counts){
+  const parts = [];
+  if (counts.pending) parts.push(`${reconNum(counts.pending)} pendente${counts.pending === 1 ? '' : 's'}`);
+  if (counts.incomplete) parts.push(`${reconNum(counts.incomplete)} com histórico incompleto`);
+  if (counts.divergent) parts.push(`${reconNum(counts.divergent)} divergente${counts.divergent === 1 ? '' : 's'}`);
+  if (counts.confirmed) parts.push(`${reconNum(counts.confirmed)} confirmada${counts.confirmed === 1 ? '' : 's'}`);
+  return parts;
+}
+// Contador no cabeçalho do grupo, visível mesmo com o grupo recolhido.
+function reconGroupCounterHtml(assets){
+  const counts = reconCountStates(assets, S.aportes);
+  const parts = reconCountsText(counts);
+  if (!parts.length) return '';
+  const attention = counts.pending + counts.incomplete + counts.divergent;
+  const cls = attention ? 'recon-group-count recon-group-attention' : 'recon-group-count';
+  return `<span class="${cls}">${esc(parts.join(' · '))}</span>`;
+}
+// Resumo por carteira: totais derivados do motor para a carteira ativa e para as demais.
+function reconPortfolioSummaryHtml(){
+  const wallets = Array.isArray(S.wallets) && S.wallets.length ? S.wallets : null;
+  const rows = wallets
+    ? wallets.map(w => {
+        const active = String(w.id) === String(S.activeWalletId);
+        const assets = active ? (S.assets || []) : (Array.isArray(w.assets) ? w.assets : []);
+        const aportes = active ? (S.aportes || []) : (Array.isArray(w.aportes) ? w.aportes : []);
+        return { name: String(w.name || w.id || 'Carteira'), active, counts: reconCountStates(assets, aportes) };
+      })
+    : [{ name: 'Carteira', active: true, counts: reconCountStates(S.assets || [], S.aportes || []) }];
+  if (!rows.some(r => r.counts.total > 0)) return '';
+  const items = rows.map(r => {
+    const c = r.counts;
+    return `<li class="recon-wallet-row${r.active ? ' is-active' : ''}"><strong>${esc(r.name)}${r.active ? ' <span class="recon-wallet-active">(ativa)</span>' : ''}</strong>`
+      + `<span>${esc(reconNum(c.total))} ${c.total === 1 ? 'posição' : 'posições'}</span>`
+      + `<span>${esc(reconNum(c.pending))} pendente${c.pending === 1 ? '' : 's'}</span>`
+      + `<span>${esc(reconNum(c.confirmed))} confirmada${c.confirmed === 1 ? '' : 's'}</span>`
+      + `<span>${esc(reconNum(c.incomplete))} histórico incompleto</span>`
+      + `<span>${esc(reconNum(c.notRequired))} sem conciliação necessária</span>`
+      + `</li>`;
+  }).join('');
+  const totals = rows.reduce((t, r) => ({ pending: t.pending + r.counts.pending, confirmed: t.confirmed + r.counts.confirmed, incomplete: t.incomplete + r.counts.incomplete }), { pending: 0, confirmed: 0, incomplete: 0 });
+  const head = [`${reconNum(totals.pending)} pendente${totals.pending === 1 ? "" : "s"}`, `${reconNum(totals.confirmed)} confirmada${totals.confirmed === 1 ? "" : "s"}`, `${reconNum(totals.incomplete)} com histórico incompleto`].join(" · ");
+  return `<details class="recon-summary"><summary class="recon-summary-head"><span>Conciliação por carteira</span> <span class="recon-summary-totals">${esc(head)}</span></summary><ul class="recon-wallets">${items}</ul><p class="recon-summary-note">Estados calculados pelo motor de conciliação. Pendência não é erro confirmado; nenhuma posição é alterada automaticamente.</p></details>`;
+}
+
 // Estado de conciliação de um lançamento: incorporado, pendente, não verificável ou sem posição vinculada.
 function reconMovementBadgeHtml(movement){
   const code = cleanAssetCode(movement?.ticker || '');
@@ -33564,6 +33727,13 @@ function reconPreviewModel(asset, movements, draft){
   const pendingIds = movements.map(m => String(m.id)).filter(id => !finalBaseline.incorporatedMovementIds.includes(id));
   return { baseline: finalBaseline, proposed, pendingIds, applied: applied.changed ? applied.applied : [] };
 }
+function reconPendingSalesHtml(asset){
+  const code = cleanAssetCode(asset.ticker || '');
+  const sales = reconMovementsOf(code).filter(m => String(m.operation || m.op || '').trim().toLowerCase() === 'venda' && isReconciliationPendingMovement(m));
+  if (!sales.length) return '';
+  const items = sales.map(m => `<li><button type="button" class="btn bp recon-sale-review" data-sale-id="${esc(String(m.id))}" onclick="openSaleResolution(this.dataset.saleId)">Revisar venda de ${esc(String(m.qty))} em ${esc(String(m.date || '—'))}</button></li>`).join('');
+  return `<section class="recon-pending-sales" aria-labelledby="recon-pending-sales-title"><h3 id="recon-pending-sales-title">Vendas pendentes</h3><ul class="recon-sale-list">${items}</ul></section>`;
+}
 function reconDialogHtml(asset, movements, draft){
   const ticker = esc(cleanAssetCode(asset.ticker || ''));
   const sorted = reconSortMovements(movements);
@@ -33586,6 +33756,7 @@ function reconDialogHtml(asset, movements, draft){
     <section aria-labelledby="recon-moves"><h3 id="recon-moves">Movimentações</h3>
       <div class="recon-table-wrap"><table class="recon-table"><thead><tr><th scope="col">Data</th><th scope="col">Operação</th><th scope="col">Qtd.</th><th scope="col">Total</th><th scope="col">Incluída</th><th scope="col">Aplicar</th></tr></thead><tbody>${rows}</tbody></table></div>
     </section>
+    ${reconPendingSalesHtml(asset)}
     <section aria-labelledby="recon-preview-title"><h3 id="recon-preview-title">Revisão</h3><div id="recon-preview" aria-live="polite">${reconPreviewHtml(asset, movements, draft)}</div></section>
     <label class="recon-ack"><input type="checkbox" id="recon-ack" ${draft.confirmAck ? 'checked' : ''} onchange="reconToggle('ack','',this.checked)"> Confirmo que a posição atual corresponde às movimentações marcadas como incluídas.</label>
     <p class="recon-note">${isLocalTestMode() ? 'Ambiente de teste local: a confirmação grava somente aqui.' : 'Confirmação de conciliação indisponível neste ambiente nesta etapa.'}</p>
@@ -33657,6 +33828,193 @@ function reconConfirm(){
   closeReconciliationDialog();
   render();
   toast('Base conciliada. Posição atualizada.');
+}
+// ---- SM189.76: resolução explícita de venda pendente e criação controlada de posição ----
+// Escrita somente em ambiente de teste local nesta etapa (isLocalTestMode). Sem confirmação em massa.
+function reconWalletName(){
+  const w = Array.isArray(S.wallets) ? S.wallets.find(x => String(x.id) === String(S.activeWalletId)) : null;
+  return String((w && w.name) || 'Carteira ativa');
+}
+function reconMoney(value){ return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : fmt(Number(value)); }
+function reconSaleActionHtml(row){
+  if (!row || row.sourceType !== 'aporte' || row.kind !== 'venda' || !row.reconciliationStatus) return '';
+  return `<button type="button" class="btn bp recon-sale-review" data-sale-id="${esc(String(row.id))}" onclick="openSaleResolution(this.dataset.saleId)">Revisar venda</button>`;
+}
+function reconCreatePositionActionHtml(row){
+  if (!row || row.sourceType !== 'aporte' || row.kind !== 'compra') return '';
+  const code = cleanAssetCode(row.ticker || '');
+  if (!code || (S.assets || []).some(a => cleanAssetCode(a.ticker || '') === code)) return '';
+  return `<button type="button" class="btn bgh recon-create-btn" data-ticker="${esc(code)}" onclick="openCreatePosition(this.dataset.ticker)">Criar posição</button>`;
+}
+function reconSaleView(saleId){
+  const sale = (S.aportes || []).find(a => String(a.id) === String(saleId));
+  if (!sale) return { error: 'Venda não encontrada.' };
+  const code = cleanAssetCode(sale.ticker || '');
+  const idx = (S.assets || []).findIndex(a => cleanAssetCode(a.ticker || '') === code);
+  if (idx < 0) return { error: 'Não há posição para este ativo.', sale, code };
+  const asset = S.assets[idx];
+  const baseline = reconBaselineOf(asset);
+  const eng = reconEngine();
+  if (!eng) return { error: 'Motor de conciliação indisponível.', sale, code };
+  const result = eng.resolvePendingSale({ ticker: code, movements: reconMovementsOf(code), baseline, saleId: String(sale.id) });
+  return { sale, code, idx, asset, baseline, result };
+}
+function openSaleResolution(saleId){
+  const view = reconSaleView(saleId);
+  window.__saleDraft = { saleId: String(saleId), assetId: view.asset ? view.asset.id : null, expected: view.asset ? { qty: Number(view.asset.qty), avg: Number(view.asset.avg_price) } : null, ack: false };
+  let dlg = document.getElementById('recon-dialog');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recon-dialog'; dlg.className = 'recon-dialog'; document.body.appendChild(dlg); }
+  dlg.innerHTML = reconSaleDialogHtml(view);
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function reconSaleDialogHtml(view){
+  if (view.error) return `<form method="dialog" class="recon-form" onsubmit="return false"><header class="recon-head"><h2>Revisar venda</h2></header><p class="recon-error">${esc(view.error)}</p><div class="recon-actions"><button type="button" class="btn bgh" onclick="closeReconciliationDialog()">Fechar</button></div></form>`;
+  const { sale, code, asset, baseline, result: r } = view;
+  const row = (label, value) => `<dt>${esc(label)}</dt><dd>${value}</dd>`;
+  const feesText = r && r.ok ? (r.feesKnown ? reconMoney(r.fees) : 'não informadas') : '—';
+  const error = r && !r.ok ? `<p class="recon-error" role="alert">${esc(RECON_SALE_ERROR_TEXT[r.error] || 'Venda não pode ser resolvida agora.')}</p>` : '';
+  const kv = r && r.ok ? `<dl class="recon-kv">`
+    + row('Ativo', esc(code))
+    + row('Carteira', esc(reconWalletName()))
+    + row('Data', esc(String(sale.date || '—')))
+    + row('Quantidade vendida', esc(String(r.soldQty)))
+    + row('Preço de venda', reconMoney(sale.price))
+    + row('Taxas conhecidas', esc(feesText))
+    + row('Quantidade anterior', esc(String(r.before.qty)))
+    + row('Quantidade projetada', esc(String(r.after.qty)))
+    + row('Custo médio anterior', reconMoney(r.before.avg_exact))
+    + row('Custo baixado', reconMoney(r.soldCost))
+    + row('Custo remanescente', reconMoney(r.after.cost))
+    + row('Resultado realizado', r.feesKnown ? reconMoney(r.realized) : `${reconMoney(r.realized)} (sem taxas)`)
+    + `</dl>` : '';
+  const canConfirm = !!(r && r.ok);
+  return `<form method="dialog" class="recon-form" onsubmit="return false">
+    <header class="recon-head"><h2>Revisar venda · ${esc(code)}</h2><span class="recon-status">Pendente de conciliação</span></header>
+    <p class="recon-reason">Venda não altera a posição antes desta confirmação. Confira o impacto abaixo.</p>
+    ${error}${kv}
+    <label class="recon-ack"><input type="checkbox" id="recon-sale-ack" onchange="saleResolutionAck(this.checked)"> Confirmo esta venda com o impacto mostrado. Não há confirmação em massa.</label>
+    <p class="recon-note">${isLocalTestMode() ? 'Ambiente de teste local: a confirmação grava somente aqui.' : 'Confirmação indisponível neste ambiente nesta etapa.'}</p>
+    <div class="recon-actions"><button type="button" class="btn bgh" onclick="closeReconciliationDialog()">Cancelar</button>
+      <button type="button" class="btn bp" id="recon-sale-confirm" data-ok="${canConfirm ? '1' : '0'}" onclick="confirmSaleResolution()" disabled>Confirmar venda</button></div>
+  </form>`;
+}
+const RECON_SALE_ERROR_TEXT = {
+  NO_BASELINE: 'Confirme primeiro a base de conciliação do ativo. Sem ela, a venda não altera a posição.',
+  EARLIER_OPERATION_PENDING: 'Há operação anterior à venda ainda não conciliada. Resolva-a primeiro, na ordem das datas.',
+  SALE_EXCEEDS_AVAILABLE: 'Quantidade vendida maior que a quantidade disponível. Nenhuma baixa foi feita.',
+  SALE_ALREADY_RESOLVED: 'Esta venda já foi resolvida. Nenhuma nova baixa será feita.',
+  SALE_NOT_PENDING: 'Esta venda não está pendente de conciliação.',
+  MOVEMENT_FIELDS_UNKNOWN: 'A venda tem quantidade, preço ou data desconhecidos.',
+  NOT_A_SALE: 'O lançamento selecionado não é uma venda.',
+  SALE_NOT_FOUND: 'Venda não encontrada.',
+};
+function saleResolutionAck(checked){
+  if (window.__saleDraft) window.__saleDraft.ack = !!checked;
+  const btn = document.getElementById('recon-sale-confirm');
+  if (btn) btn.disabled = !(checked && isLocalTestMode() && btn.dataset.ok !== '0');
+}
+function confirmSaleResolution(){
+  const d = window.__saleDraft; if (!d) return;
+  if (!isLocalTestMode()) { toast('Confirmação indisponível neste ambiente.'); return; }
+  if (!d.ack) { toast('Confirme a venda antes de gravar.'); return; }
+  const view = reconSaleView(d.saleId);
+  if (view.error || !view.result || !view.result.ok) { toast(view.error || RECON_SALE_ERROR_TEXT[(view.result || {}).error] || 'Venda não pode ser resolvida.'); return; }
+  const asset = (S.assets || []).find(a => String(a.id) === String(d.assetId));
+  if (!asset || Math.abs(Number(asset.qty) - d.expected.qty) > 1e-9 || Math.abs(Number(asset.avg_price) - d.expected.avg) > 1e-9) {
+    toast('A posição mudou desde a revisão. Abra a venda novamente.'); return;
+  }
+  const snapshot = snapshotFinancialImportState(['assets', 'aportes']);
+  if (!snapshot) { toast('Não foi possível registrar a venda.'); return; }
+  const r = view.result;
+  S.assets = S.assets.map(a => (String(a.id) === String(asset.id)
+    ? { ...a, qty: r.after.qty, avg_price: r.after.avg_exact, reconciliationBaseline: r.baseline }
+    : a));
+  S.aportes = S.aportes.map(a => {
+    if (String(a.id) !== String(d.saleId)) return a;
+    const { reconciliationStatus, ...rest } = a;
+    return rest;
+  });
+  if (!persistFinancialImportState(snapshot)) { toast('Venda não gravada. Nenhuma alteração foi mantida.'); return; }
+  closeReconciliationDialog();
+  window.__saleDraft = null;
+  render();
+  toast('Venda conciliada. Posição atualizada.');
+}
+// Criação controlada de posição a partir de compras comprovadas (somente com confirmação explícita de histórico completo).
+function openCreatePosition(ticker){
+  const code = cleanAssetCode(ticker || '');
+  const movements = reconSortMovements(reconMovementsOf(code));
+  const eng = reconEngine();
+  window.__createDraft = { ticker: code, expected: movements.map(m => String(m.id)), confirmed: false };
+  let dlg = document.getElementById('recon-dialog');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recon-dialog'; dlg.className = 'recon-dialog'; document.body.appendChild(dlg); }
+  let body;
+  if (!eng) body = '<p class="recon-error">Motor de conciliação indisponível.</p>';
+  else {
+    const r = eng.createPositionFromHistory({ ticker: code, walletId: null, movements, existingAssets: S.assets || [], confirmedComplete: true });
+    const err = r.ok ? '' : `<p class="recon-error" role="alert">${esc(RECON_CREATE_ERROR_TEXT[r.error] || 'Posição não pode ser criada agora.')}</p>`;
+    const rows = movements.map(m => `<tr><td>${esc(String(m.date || '—'))}</td><td>${esc(String(m.operation || 'compra'))}</td><td>${esc(String(m.qty ?? '—'))}</td><td>${reconMoney(m.price)}</td></tr>`).join('');
+    const kv = r.ok ? `<dl class="recon-kv"><dt>Ativo</dt><dd>${esc(code)}</dd><dt>Carteira</dt><dd>${esc(reconWalletName())}</dd>`
+      + `<dt>Quantidade</dt><dd>${esc(String(r.asset.qty))}</dd><dt>Custo total</dt><dd>${reconMoney(r.asset.reconciliationBaseline.totalCost)}</dd>`
+      + `<dt>Preço médio</dt><dd>${reconMoney(r.asset.avg_exact)}</dd><dt>Cotação</dt><dd>Indisponível. Sem cotação, o valor de mercado não é mostrado.</dd></dl>` : '';
+    body = `${err}<div class="recon-table-wrap"><table class="recon-table"><thead><tr><th scope="col">Data</th><th scope="col">Operação</th><th scope="col">Qtd.</th><th scope="col">Preço</th></tr></thead><tbody>${rows}</tbody></table></div>${kv}`
+      + `<label class="recon-ack"><input type="checkbox" id="recon-create-ack" onchange="createPositionAck(this.checked)"> Confirmo que estes lançamentos são todo o histórico deste ativo nesta carteira.</label>`;
+    window.__createDraft.ok = r.ok;
+  }
+  dlg.innerHTML = `<form method="dialog" class="recon-form" onsubmit="return false"><header class="recon-head"><h2>Criar posição · ${esc(code)}</h2></header>${body}
+    <p class="recon-note">${isLocalTestMode() ? 'Ambiente de teste local: a criação grava somente aqui.' : 'Criação indisponível neste ambiente nesta etapa.'}</p>
+    <div class="recon-actions"><button type="button" class="btn bgh" onclick="closeReconciliationDialog()">Cancelar</button>
+    <button type="button" class="btn bp" id="recon-create-confirm" onclick="confirmCreatePosition()" disabled>Criar posição</button></div></form>`;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+const RECON_CREATE_ERROR_TEXT = {
+  HISTORY_NOT_CONFIRMED: 'Confirme que este é o histórico completo.',
+  ASSET_ALREADY_EXISTS: 'Já existe posição para este ativo nesta carteira.',
+  HISTORY_HAS_SALES: 'O histórico tem vendas. Resolva-as pela revisão de venda, não pela criação.',
+  MOVEMENT_FIELDS_UNKNOWN: 'Algum lançamento tem quantidade, preço ou data desconhecidos. Nada foi criado.',
+  SOURCE_PENDING_RECONCILIATION: 'Há lançamento pendente de reconciliação.',
+  NO_MOVEMENTS: 'Não há lançamentos para este ativo.',
+};
+function createPositionAck(checked){
+  if (window.__createDraft) window.__createDraft.confirmed = !!checked;
+  const btn = document.getElementById('recon-create-confirm');
+  if (btn) btn.disabled = !(checked && isLocalTestMode() && window.__createDraft && window.__createDraft.ok);
+}
+function confirmCreatePosition(){
+  const d = window.__createDraft; if (!d || !d.confirmed) { toast('Confirme o histórico antes de criar.'); return; }
+  if (!isLocalTestMode()) { toast('Criação indisponível neste ambiente.'); return; }
+  const movements = reconSortMovements(reconMovementsOf(d.ticker));
+  const current = movements.map(m => String(m.id));
+  if (current.length !== d.expected.length || current.some((id, i) => id !== d.expected[i])) { toast('O histórico mudou desde a revisão. Abra novamente.'); return; }
+  const eng = reconEngine();
+  const r = eng.createPositionFromHistory({ ticker: d.ticker, walletId: null, movements, existingAssets: S.assets || [], confirmedComplete: true });
+  if (!r.ok) { toast(RECON_CREATE_ERROR_TEXT[r.error] || 'Posição não criada.'); return; }
+  const snapshot = snapshotFinancialImportState(['assets']);
+  if (!snapshot) { toast('Não foi possível criar a posição.'); return; }
+  const first = movements[0];
+  const asset = {
+    id: Date.now() + Math.floor(Math.random() * 999999),
+    ticker: r.asset.ticker,
+    name: r.asset.ticker,
+    type: normalizeType(first.type || 'Ação', 'Ação'),
+    sector: String(first.sector || '').trim(),
+    qty: r.asset.qty,
+    avg_price: r.asset.avg_exact,
+    current_price: null,
+    quoteSource: 'indisponivel',
+    quoteUpdatedAt: '',
+    dy: 0,
+    dySource: 'manual',
+    source: 'manual',
+    avg_manual: false,
+    reconciliationBaseline: r.asset.reconciliationBaseline,
+  };
+  S.assets = [...(S.assets || []), asset];
+  if (!persistFinancialImportState(snapshot)) { toast('Posição não gravada. Nenhuma alteração foi mantida.'); return; }
+  closeReconciliationDialog();
+  window.__createDraft = null;
+  render();
+  toast('Posição criada a partir do histórico confirmado.');
 }
 function renderAssetRow(a, totalCart) {
   const m = assetMetrics(a);
@@ -34106,7 +34464,7 @@ function dashboardExecutiveKPIs(data, showTotalStatus=true){
 
   return `
     <div class="dashboard-executive-kpis${hasPackage2Cards?' package2-kpis':''}"${hasPackage2Cards?' data-package2="present"':''}>
-      ${dashboardMetricCard(dashboardMetricIcon('wallet'),'Patrimônio atual',patrimonyValue,patrimonyNote,'var(--fp-text)','transparent',`${patrimonyNote} · Data-base não uniforme`)}
+      ${dashboardMetricCard(dashboardMetricIcon('wallet'),'Valor das posições',patrimonyValue,patrimonyNote,'var(--fp-text)','transparent',`${patrimonyNote} · Data-base não uniforme`)}
       ${dashboardMetricCard(dashboardMetricIcon('target'),'Valor investido',investedValue,investedNote,'var(--fp-text)','transparent',investedPartial?'Parcial: soma apenas o capital aplicado informado; ativos sem base não entram.':'',investedPartial?'partial':'')}
       ${dashboardMetricCard(dashboardMetricIcon('cash'),'Recebido no mês',passiveIncomeValue(monthReceived),recent.coverage==='COMPLETE'?'Mês completo confirmado':recent.coverage==='PARTIAL'?'Recebimentos registrados · cobertura parcial':'Cobertura desconhecida','var(--fp-text)','transparent')}
       ${package2Cards}
@@ -34287,8 +34645,9 @@ function patrimonioTab(){
         </div>
       <div class="patrimonio-kpis">
         <div class="patrimonio-kpi patrimonio-kpi-main">
-          <div class="patrimonio-kpi-label">Patrimônio total</div>
+          <div class="patrimonio-kpi-label">Valor das posições</div>
           <div class="patrimonio-kpi-value">${currentKnown?fmt(tC):'—'}</div>
+          <div class="patrimonio-kpi-sub">Caixa não controlado pelo app; receitas de venda não entram aqui.</div>
           ${!currentKnown?`<div class="patrimonio-kpi-sub">${esc(data.availability.note)}</div>`:''}
         </div>
         <div class="patrimonio-kpi">
@@ -34901,7 +35260,7 @@ function ativos(){
       <div class="acc-info">
         <div class="acc-icon" style="background: ${type === 'Ação' ? 'rgba(59, 130, 246, 0.15)' : type === 'FII' ? 'rgba(139, 92, 246, 0.15)' : type === 'ETF' ? 'rgba(245, 197, 66, 0.15)' : type === 'Renda Fixa' ? 'rgba(16, 185, 129, 0.15)' : type === 'BDR' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(168, 85, 247, 0.15)'}; color: ${type === 'Ação' ? 'var(--info)' : type === 'FII' ? 'var(--ds-info)' : type === 'ETF' ? 'var(--warning)' : type === 'Renda Fixa' ? 'var(--success)' : type === 'BDR' ? 'var(--warning)' : 'var(--accent)'}">${icon}</div>
         <div>
-          <div class="acc-name">${esc(type)}</div>
+          <div class="acc-name">${esc(type)}</div>${reconGroupCounterHtml(typeAssets)}
           <div class="acc-sub">${type === 'Renda Fixa' ? `${typeCount} título${typeCount !== 1 ? 's' : ''}` : `${typeCount} ativo${typeCount !== 1 ? 's' : ''}`}${typeTotalValue == null || S.hideValues ? '' : ` • ${fmt(typeTotalValue)}`}${typeWeight == null || S.hideValues ? '' : ` • ${typeWeight.toFixed(1).replace('.',',')}% da carteira`} ${reviewFilterActive ? ' · filtrados' : ''}</div>
         </div>
       </div>
@@ -35042,7 +35401,7 @@ function ativos(){
     ${reviewBanner}
     ${coverageNote}
     ${assetsFilterEmpty ? assetsFilterEmptyMessage : ''}
-    <div id="ativosAccordion">${accordionHtml}</div>
+    ${reconPortfolioSummaryHtml()}<div id="ativosAccordion">${accordionHtml}</div>
     ${panelHtml}
     ${modals}
   </section>`;
@@ -35244,7 +35603,7 @@ function aporteHistoryCard(row){
       <div class="aporte-history-title"><span class="aporte-kind ${esc(row.kind)}">${esc(row.label)}</span><span class="aporte-history-ticker">${esc(row.ticker)}</span>${row.sourceType==='aporte'&&typeof reconMovementBadgeHtml==='function'?reconMovementBadgeHtml(row):''}</div>
       ${name?`<div class="aporte-history-name">${esc(name)}</div>`:''}
       ${row.note?`<div class="aporte-history-note">${esc(row.note)}</div>`:''}
-      ${row.reconciliationStatus?'<div class="aporte-history-note" role="status" aria-label="Pendente de reconciliação">PENDENTE DE RECONCILIAÇÃO · não altera posição, custo médio ou patrimônio.</div>':''}
+      ${row.reconciliationStatus?'<div class="aporte-history-note" role="status" aria-label="Pendente de reconciliação">PENDENTE DE RECONCILIAÇÃO · não altera posição, custo médio ou patrimônio.</div>':''}${typeof reconSaleActionHtml==='function'?reconSaleActionHtml(row):''}${typeof reconCreatePositionActionHtml==='function'?reconCreatePositionActionHtml(row):''}
     </div>
     <div class="aporte-history-meta"><div class="aporte-history-meta-label">Classe e setor</div><div class="aporte-history-meta-value">${esc(detail)}</div></div>
     <div class="aporte-history-meta"><div class="aporte-history-meta-label">Quantidade</div><div class="aporte-history-meta-value">${esc(quantity)}</div></div>
@@ -35392,9 +35751,11 @@ function apTab(){
   const compras=S.aportes.filter(a=>!isReserveRow(a) && !isNeutralMovement(a) && (a.operation||a.op||'compra')!=='venda').reduce((s,a)=>s+Math.abs(a.qty)*a.price,0);
   const vendas=S.aportes.filter(a=>!isReserveRow(a) && !isNeutralMovement(a) && (a.operation||a.op||'compra')==='venda').reduce((s,a)=>s+Math.abs(a.qty)*a.price,0);
   const liquido=compras-vendas;
-  const valorAtualCarteira=S.assets.reduce((s,a)=>s+assetCurrentValue(a),0);
-  const resultadoAcumulado=valorAtualCarteira-liquido;
-  const resultadoPct=liquido>0 ? (resultadoAcumulado/liquido)*100 : null;
+  // SM189.77J: valor só das posições avaliadas; resultado acumulado somente com avaliação completa (sem perda fabricada).
+  const avaliacaoCarteira=cx();
+  const valorAtualCarteira=avaliacaoCarteira.tC;
+  const resultadoAcumulado=avaliacaoCarteira.valuationComplete ? valorAtualCarteira-liquido : null;
+  const resultadoPct=resultadoAcumulado!==null && liquido>0 ? (resultadoAcumulado/liquido)*100 : null;
   const q=String(S.apSearch||'').trim().toLowerCase();
   const categoryFilter=String(S.aportesFilter||'todos');
   const filtered=S.aportes.filter(a=>{
@@ -36176,14 +36537,16 @@ function allocationActualByType(){
     const value=assetCurrentValue(a);
     map[type]=(map[type]||0)+value;
   });
-  return { total, map };
+  // SM189.77K: universo avaliado explícito; percentuais valem somente para posições avaliadas.
+  const unvaluedCount = S.assets.filter(a => !assetMarketValueKnown(a)).length;
+  return { total, map, unvaluedCount, valuationComplete: unvaluedCount === 0 };
 }
 function allocationGoalLegend(items){
   return items.map((it,idx)=>`<div class="pli"><span class="pd" style="background:${ALLOC_COLORS[idx%ALLOC_COLORS.length]}"></span>${esc(it.type)} ${Number(it.pct)||0}%</div>`).join('');
 }
 function allocationGoalModal(){
   const items=allocationGoalItems();
-  const {total,map}=allocationActualByType();
+  const {total,map,unvaluedCount}=allocationActualByType();
   const available=ALLOC_CHOICES.filter(t=>!items.some(it=>it.type===t)).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
   const totalTarget=items.reduce((s,it)=>s+Number(it.pct||0),0);
   const chart = items.length
@@ -36208,7 +36571,7 @@ function allocationGoalModal(){
         <span style="width:10px;height:10px;border-radius:3px;background:${color};flex:none"></span>
         <div style="min-width:0">
           <div style="font-weight:700;color:#e2eaf6;font-size:13px;line-height:1.1">${esc(it.type)}</div>
-          <div class="mu" style="font-size:12px;line-height:1.35">${total>0 ? `Atual: ${actualPct.toFixed(1).replace('.',',')}% · Diferença: ${diff>=0?'+':''}${diff.toFixed(1).replace('.',',')}%` : 'Sem posições para comparar ainda'}</div>
+          <div class="mu" style="font-size:12px;line-height:1.35">${total>0 ? `${unvaluedCount>0 ? `Avaliação parcial: ${unvaluedCount} posição(ões) sem cotação · percentuais só das avaliadas · ` : ''}Atual: ${actualPct.toFixed(1).replace('.',',')}% · Diferença: ${diff>=0?'+':''}${diff.toFixed(1).replace('.',',')}%` : 'Sem posições para comparar ainda'}</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:5px;justify-content:flex-end">
@@ -38908,6 +39271,70 @@ function v252PerformanceIntelligence(){
   </section>`;
 }
 
+// ---- SM189.77B: resultado realizado, não realizado e total na Rentabilidade (somente com cobertura) ----
+const RENT_REALIZED_REASON = {
+  HISTORY_NOT_COMPLETE: 'histórico anterior à base não comprovado',
+  MOVEMENT_FIELDS_UNKNOWN: 'lançamento com dado desconhecido',
+  SALE_PENDING_RECONCILIATION: 'venda pendente de conciliação',
+  SALE_EXCEEDS_HISTORY: 'venda acima do histórico conhecido',
+};
+function rentRealizedAnalysis(){
+  const eng = globalThis.PositionReconciliation;
+  if (!eng) return null;
+  const codes = [...new Set([
+    ...(S.assets || []).map(a => cleanAssetCode(a.ticker || '')),
+    ...(S.aportes || []).map(m => cleanAssetCode(m.ticker || '')),
+  ].filter(Boolean))];
+  const perTicker = codes.map(code => {
+    const asset = (S.assets || []).find(a => cleanAssetCode(a.ticker || '') === code) || null;
+    const coverage = asset && asset.reconciliationBaseline && asset.reconciliationBaseline.coverage ? asset.reconciliationBaseline.coverage : null;
+    const r = eng.realizedFromHistory({ ticker: code, movements: reconMovementsOf(code), coverage });
+    return { code, asset, r };
+  });
+  // Resultado realizado: soma apenas de históricos confirmados. Nenhum ticker é contado duas vezes.
+  const unknownRealized = perTicker.filter(x => x.r.status !== 'CONFIRMED');
+  // Sem nenhum ativo ou operação carregado, não há evidência de histórico completo: o realizado fica indisponível, não zero.
+  const realizedTotal = (unknownRealized.length || perTicker.length === 0) ? null : perTicker.reduce((s, x) => s + x.r.realizedTotal, 0);
+  const sales = perTicker.flatMap(x => x.r.sales.map(sale => ({ ...sale, code: x.code }))).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const feesUnknown = sales.some(s => !s.feesKnown);
+  // Resultado não realizado: somente posições com cotação conhecida. Quantidade zero vale zero conhecido.
+  let unrealized = 0;
+  let unpriced = 0;
+  for (const x of perTicker) {
+    const a = x.asset;
+    if (!a) continue;
+    const qty = Number(a.qty);
+    if (!Number.isFinite(qty)) { unpriced += 1; continue; }
+    if (qty === 0) continue;
+    const cp = Number(a.current_price);
+    const avg = Number(a.avg_price);
+    if (a.current_price === null || a.current_price === undefined || !Number.isFinite(cp) || cp <= 0 || !Number.isFinite(avg)) { unpriced += 1; continue; }
+    unrealized += qty * cp - qty * avg;
+  }
+  const unrealizedKnown = unpriced === 0;
+  const totalKnown = realizedTotal !== null && unrealizedKnown;
+  return { perTicker, realizedTotal, unknownRealized, sales, feesUnknown, unrealized: unrealizedKnown ? unrealized : null, unpriced, total: totalKnown ? realizedTotal + unrealized : null };
+}
+function rentRealizedSectionHtml(){
+  const a = rentRealizedAnalysis();
+  if (!a) return '';
+  const reasons = a.perTicker.length === 0 ? ['sem histórico de operações carregado'] : a.unknownRealized.map(x => `${x.code}: ${RENT_REALIZED_REASON[x.r.reason] || 'indisponível'}`);
+  const realizedValue = a.realizedTotal === null ? 'Indisponível' : `${reconMoney(a.realizedTotal)}${a.feesUnknown ? ' · antes de taxas' : ''}`;
+  const realizedNote = a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;
+  const unrealizedValue = a.unrealized === null ? 'Indisponível' : reconMoney(a.unrealized);
+  const unrealizedNote = a.unpriced ? `${a.unpriced} posição${a.unpriced === 1 ? '' : 'ões'} sem cotação válida; não somada` : 'Somente posições com cotação conhecida';
+  const totalValue = a.total === null ? 'Indisponível' : reconMoney(a.total);
+  const totalNote = a.total === null ? 'Cobertura incompleta: realizado ou cotação ausente' : 'Realizado + não realizado, com cobertura completa';
+  const rows = a.sales.slice(0, 5).map(s => `<li><span>${esc(String(s.date || '—'))} · ${esc(s.code)} · ${esc(String(s.qty))} un.</span><strong>${reconMoney(s.realized)}${s.feesKnown ? '' : ' (antes de taxas)'}</strong></li>`).join('');
+  return `<section class="rent-realized" aria-labelledby="rent-realized-title"><h2 id="rent-realized-title">Resultado por venda</h2>`
+    + `<dl class="rent-realized-grid">`
+    + `<div><dt>Resultado realizado</dt><dd>${realizedValue}</dd><dd class="rent-note">${realizedNote}</dd></div>`
+    + `<div><dt>Resultado não realizado</dt><dd>${unrealizedValue}</dd><dd class="rent-note">${esc(unrealizedNote)}</dd></div>`
+    + `<div><dt>Resultado total</dt><dd>${totalValue}</dd><dd class="rent-note">${esc(totalNote)}</dd></div>`
+    + `</dl>`
+    + (rows ? `<ul class="rent-realized-list">${rows}</ul>` : '')
+    + `<p class="rent-realized-note">Resultado realizado é da venda, não é imposto devido. Caixa não controlado pelo app.</p></section>`;
+}
 function rentabilidadeTab(){
   const type=S.rentType||'all';
   const period=S.rentPeriod||'all';
@@ -39046,6 +39473,7 @@ function rentabilidadeTab(){
 
   return`<div class="rent-premium"><h1 class="page-heading">Rentabilidade</h1>
   <div class="page-sub">Resultado histórico por período, com base e cobertura explícitas.</div>
+  ${rentRealizedSectionHtml()}
   <section class="card al dash-card rent-card rent-primary-result ${certifiedHistory?'rent-primary-result--available':'rent-primary-result--unavailable'}" aria-label="Resultado de rentabilidade no período">
     <div class="rent-kpi-label">${esc(primaryResultCard.title)} · ${esc(periodLabel)}</div>
     <div class="rent-kpi-value" style="color:${primaryResultCard.color}">${primaryResultCard.value}</div>
@@ -40630,7 +41058,8 @@ if(isActiveWalletHostMode()){
     legacyApplicationRoot.hidden=true;
     legacyApplicationRoot.style.display='none';
   }
-  if(isLocalTestMode()){
+  // SM189.77K: no harness de persistência de teste, estado salvo tem precedência sobre a fixture (boot real = load()).
+  if(isLocalTestMode() && !localTestHarnessHasSavedState()){
     initializeLocalTestFixture();
   }else{
     load();
@@ -40647,7 +41076,8 @@ if(isActiveWalletHostMode()){
     debugError('falha ao montar a previa experimental da carteira ativa:',error);
   });
 }else if(isLocalTestMode()){
-  initializeLocalTestFixture();
+  // SM189.77K: com harness de persistência e estado salvo, o boot reidrata via load(); sem estado, usa a fixture.
+  if(localTestHarnessHasSavedState()) load(); else initializeLocalTestFixture();
   initEditProtection();
   // Process pending navigation from early go()
   if(window._pendingGo && window.goInternal){
@@ -40671,7 +41101,12 @@ if(isActiveWalletHostMode()){
   window.addEventListener('online',()=>{ if(FB.pendingCloudSave) queueCloudSave(); });
 }
 if(!isActiveWalletHostMode()){
-  window.addEventListener('beforeunload',()=>{ save(); releaseEditProtection('beforeunload'); });
+  // SM189.77L: após falha de gravação, beforeunload não regrava estado não validado; avisa o usuário.
+  window.addEventListener('beforeunload',e=>{
+    if(persistenceFailure){ e.preventDefault(); e.returnValue=''; }
+    else save();
+    releaseEditProtection('beforeunload');
+  });
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault();
     PWA.prompt=e;
@@ -43085,6 +43520,30 @@ html body .quick-movement-modal .quick-movement-preview-label{font-size:11px;let
   html body .patrimonio-premium .patrimonio-kpi-main{grid-column:1/-1}
   html body .patrimonio-premium .patrimonio-kpi-value{font-size:15px}
 }
+/* SM189.74 (visibilidade): contador de pendências nos grupos e resumo por carteira. */
+.recon-group-count{display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:var(--text,#e5edf8);border-left:3px solid var(--muted,#8192aa);padding-left:6px}
+.recon-group-count.recon-group-attention{border-left-color:#d69e2e}
+.recon-summary{border:1px solid var(--border,#2a3b56);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel,#0b111d)}
+.recon-summary-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;cursor:pointer;min-height:44px;font-size:13px;font-weight:700}
+.recon-summary-totals{font-size:12px;font-weight:600;color:var(--muted,#8192aa)}
+.recon-summary[open]{padding-bottom:10px}
+.recon-wallets{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.recon-wallet-row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.recon-wallet-row strong{min-width:100%}
+.recon-wallet-active{font-weight:400;color:var(--muted,#8192aa)}
+.recon-summary-note{font-size:11px;color:var(--muted,#8192aa);margin:6px 0 0}
+/* SM189.77B: resultado por venda na Rentabilidade (compacto). */
+.rent-realized{border:1px solid var(--border,#2a3b56);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel,#0b111d)}
+.rent-realized h2{font-size:13px;margin:0 0 6px}
+.rent-realized-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}
+.rent-realized-grid dt{font-size:11px;color:var(--muted,#8192aa)}
+.rent-realized-grid dd{margin:2px 0 0;font-size:15px;font-weight:800}
+.rent-note{display:block;font-size:11px;color:var(--muted,#8192aa);margin:2px 0 0}
+.rent-realized-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:12px}
+.rent-realized-list li{display:flex;justify-content:space-between;gap:8px}
+.rent-realized-note{font-size:11px;color:var(--muted,#8192aa);margin:6px 0 0}
+/* SM189.76: ações de venda pendente e criação de posição, com alvo de toque de 44 px. */
+.recon-sale-review,.recon-create-btn{min-height:44px}
 /* SM189.74B: conciliação de posições (chip discreto e diálogo de revisão). */
 .recon-chip{display:inline-flex;align-items:center;min-height:28px;margin-left:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border,#2a3b56);background:transparent;color:var(--text,#e5edf8);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
 .recon-chip:focus-visible{outline:2px solid var(--primary,#2f9bff);outline-offset:2px}
