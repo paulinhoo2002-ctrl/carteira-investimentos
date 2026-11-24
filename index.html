@@ -4218,6 +4218,9 @@ html[data-theme="light"] .div-timeline-card{box-shadow:0 8px 22px rgba(15,23,42,
     padding:6px 2px;border-radius:10px;transition:color .15s ease;-webkit-tap-highlight-color:transparent;
   }
   #investBottomNav button .ni{font-size:18px;line-height:1;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+  #investBottomNav .ni svg{display:block;width:20px;height:20px;margin:0 auto}
+  html body .dashboard-executive-kpis .premium-metric-value{white-space:nowrap;overflow:visible;text-overflow:clip}
+  @media (max-width:360px){html body .dashboard-executive-kpis{grid-template-columns:minmax(0,1fr)!important}}
   #investBottomNav button.act,#investBottomNav button:hover{color:#818cf8}
   #investBottomNav button.act .ni{transform:scale(1.2)}
   #investBottomNav .nav-center{margin-top:-16px}
@@ -30749,6 +30752,7 @@ const FP_ICON_PATHS={
   aportes:'<path d="M10 3v14M5 8l5-5 5 5"/><path d="M4 17h12"/>',
   dividendos:'<rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/><path d="M7 12h2M11 12h2"/>',
   analise:'<path d="M4 17V9M10 17V4M16 17v-6"/>',
+  menu:'<path d="M3 5h14M3 10h14M3 15h14"/>',
   settings:'<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
   ia:'<path d="M10 2.5a5 5 0 0 0-3 9c.7.6 1 1.2 1 2h4c0-.8.3-1.4 1-2a5 5 0 0 0-3-9z"/><path d="M8 16h4M9 18h2"/>',
   metas:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.5"/><circle cx="10" cy="10" r=".8"/>',
@@ -30912,8 +30916,8 @@ function app(){
    <div class="shell-main">
    <div class="hdr" role="banner">
     <div class="hdr-logo">
-      <div class="hdr-icon">📈</div>
-      <div><div class="hdr-title">Carteira de Investimentos</div><div class="hdr-sub">${isLocalTestMode() ? `TESTE LOCAL${isLocalTestReadOnlyMode()?' · SOMENTE LEITURA':''} · dados sintéticos em memória` : `Dados locais + Google/Firebase · ${cloudStatus()} · ${esc(activeWallet()?.name||'Carteira')} ${walletChip()}`}</div></div>
+      <div class="hdr-icon" aria-hidden="true">${fpIcon('brand')}</div>
+      <div><div class="hdr-title" title="Carteira de Investimentos">Carteira</div><div class="hdr-sub">${isLocalTestMode() ? `TESTE LOCAL${isLocalTestReadOnlyMode()?' · SOMENTE LEITURA':''} · dados sintéticos em memória` : `Dados locais + Google/Firebase · ${cloudStatus()} · ${esc(activeWallet()?.name||'Carteira')} ${walletChip()}`}</div></div>
     </div>
     <div class="hdr-right">
       ${authBox()}
@@ -40284,9 +40288,9 @@ function mobileBottomNav(){
   return `<nav id="investBottomNav" aria-label="Navegação principal da carteira">
     <button class="${S.tab==='dashboard'?'act':''}" onclick="go('dashboard')"${S.tab==='dashboard'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('dashboard')}</span><span>Resumo</span></button>
     <button class="${S.tab==='ativos'?'act':''}" onclick="go('ativos')"${S.tab==='ativos'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('ativos')}</span><span>Ativos</span></button>
+    <button class="${S.tab==='aportes'?'act':''}" onclick="go('aportes')"${S.tab==='aportes'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('aportes')}</span><span class="nav-lbl" data-short="Lanç.">Lançamentos</span></button>
     <button class="${S.tab==='dividendos'?'act':''}" onclick="go('dividendos')"${S.tab==='dividendos'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('dividendos')}</span><span>Dividendos</span></button>
-    <button class="${S.tab==='aportes'?'act':''}" onclick="go('aportes')"${S.tab==='aportes'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('aportes')}</span><span>Lançamentos</span></button>
-    <button class="${['renda-fixa','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?'act':''}" onclick="mobileMenuOpen()" aria-label="Abrir navegação complementar" aria-controls="investMenuDrawer" aria-expanded="${S.mobileMenuOpen?'true':'false'}"${['aportes','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?' aria-current="page"':''}><span class="ni">☰</span><span>Mais</span></button>
+    <button class="${['renda-fixa','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?'act':''}" onclick="mobileMenuOpen()" aria-label="Abrir navegação complementar" aria-controls="investMenuDrawer" aria-expanded="${S.mobileMenuOpen?'true':'false'}"${['patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('menu')}</span><span>Mais</span></button>
   </nav>`;
 }
 function mobileMenuDrawer(){
@@ -42580,6 +42584,9 @@ html body .wrap table td{font-variant-numeric:tabular-nums}
 
 /* ---------- Shell ---------- */
 html body .wrap{max-width:min(100%,1760px);margin-inline:auto}
+html body .hdr .hdr-icon{background:var(--fp-accent);color:var(--fp-on-accent);box-shadow:none}
+html body .hdr .hdr-icon svg{width:18px;height:18px}
+@media (max-width:360px){#investBottomNav .nav-lbl{font-size:0}#investBottomNav .nav-lbl::after{content:attr(data-short);font-size:11px;font-weight:700}}
 @media (min-width:1800px){html body .wrap{padding-inline:clamp(24px,2.5vw,56px)}}
 html body .tabs-desktop{background:var(--fp-sidebar);background-image:none;border-right:1px solid var(--fp-border);box-shadow:none}
 html body .tabs-desktop .side-brand{border-bottom-color:var(--fp-border)}
@@ -43464,6 +43471,7 @@ html body .premium-dividends-3 .div-mat-note{margin:var(--fp-s2) 0 0;font-size:v
 @media (max-width:767px){
   html body .fp-dashboard .dashboard-page-heading-meta{display:flex;flex-wrap:wrap;align-items:center;overflow:visible;padding:0}
   html body .fp-dashboard .dashboard-page-heading-meta .btn{order:1}
+  html body .fp-dashboard .dashboard-page-heading-meta .btn.bp{background:var(--fp-accent)!important;border-color:var(--fp-accent)!important;color:var(--fp-on-accent)!important}
   html body .fp-dashboard .dashboard-page-heading-meta .dashboard-alert-chip{order:2}
   html body .fp-dashboard .dashboard-page-heading-meta .canon-last-update{order:3;flex:1 1 100%;min-width:0;margin:0;padding:0;text-align:left;white-space:normal}
 }
