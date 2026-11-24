@@ -8942,7 +8942,7 @@ summary:focus-visible,
 .v258-monitoring-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.v258-monitoring-filters input,.v258-monitoring-filters select{min-height:44px;border:1px solid #29405c;border-radius:9px;background:#0b1626;color:#dbeafe;padding:0 9px;font:inherit;font-size:12px}.v258-monitoring-filters input{min-width:220px;flex:1}.v258-monitoring-button{min-height:44px;border:1px solid #29405c;border-radius:9px;background:#12243b;color:#dbeafe;padding:0 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.v258-monitoring-button:focus-visible,.v258-monitoring-filters input:focus-visible,.v258-monitoring-filters select:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 .v258-monitoring-note{color:#9cafc6;font-size:12px;line-height:1.4}.v258-monitoring-list{display:grid;gap:7px}.v258-monitoring-alert{display:grid;grid-template-columns:90px minmax(125px,1fr) minmax(220px,2fr) minmax(170px,1fr);gap:9px;align-items:start;padding:10px;border:1px solid rgba(148,163,184,.16);border-radius:11px;background:rgba(255,255,255,.025)}.v258-monitoring-alert strong{display:block;font-size:12px;overflow-wrap:anywhere}.v258-monitoring-alert small{display:block;margin-top:3px;color:#9cafc6;font-size:12px;line-height:1.4;overflow-wrap:anywhere}.v258-monitoring-badge{display:inline-flex;min-height:24px;align-items:center;justify-content:center;border-radius:999px;padding:0 7px;margin:0 3px 3px 0;border:1px solid rgba(148,163,184,.2);font-size:12px;font-weight:900;white-space:nowrap}.v258-monitoring-badge.new{color:#bfdbfe;background:rgba(96,165,250,.12)}.v258-monitoring-badge.changed{color:#fde68a;background:rgba(251,191,36,.1)}.v258-monitoring-badge.resolved{color:#bbf7d0;background:rgba(52,211,153,.1)}.v258-monitoring-badge.ongoing,.v258-monitoring-badge.informational{color:#cbd5e1;background:rgba(148,163,184,.08)}.v258-monitoring-empty{padding:22px 14px;text-align:center;border:1px dashed #29405c;border-radius:11px;color:#9cafc6;font-size:11px;line-height:1.5}
 @media(max-width:768px){.v258-monitoring-head{display:block}.v258-monitoring-readonly{margin-top:9px}.v258-monitoring-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.v258-monitoring-summary article:last-child{grid-column:1/-1}.v258-monitoring-alert{grid-template-columns:1fr;gap:6px}.v258-monitoring-filters{display:grid;grid-template-columns:1fr 1fr}.v258-monitoring-filters input,.v258-monitoring-button{grid-column:1/-1;width:100%}.v258-monitoring-filters select{min-width:0;width:100%}}
-</style>
+  </style>
 </head>
 <body>
 <div id="root"></div>
@@ -42439,6 +42439,10 @@ html[data-theme="light"] .tabs-desktop .tab .side-nav-count{color:#4c1d95;backgr
   #ativosAccordion table.ag-table th:nth-child(3),#ativosAccordion table.ag-table td:nth-child(3),
   #ativosAccordion table.ag-table th:nth-child(13),#ativosAccordion table.ag-table td:nth-child(13),
   #ativosAccordion table.ag-table th:nth-child(14),#ativosAccordion table.ag-table td:nth-child(14){display:table-cell !important}
+}
+/* SM189.78: container global premium (fim da folha, após a regra de largura 1240px). Somente largura em monitores grandes. */
+@media (min-width:1536px){
+  .shell-main .wrap,.shell-main .wrap:has(.premium-dashboard),.shell-main .wrap:has(.div-premium),.shell-main .wrap:has(.rent-premium),.shell-main .wrap:has(.patrimony-premium),.shell-main:has(.canon-dashboard) .wrap{max-width:1180px!important}
 }
 </style>
 <style id="fp-design-system">
