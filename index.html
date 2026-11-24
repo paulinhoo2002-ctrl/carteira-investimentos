@@ -43632,6 +43632,15 @@ html body .reports-premium-shell select.reports-period-select{display:none}
   html body .aporte-premium .aporte-filter-row::-webkit-scrollbar{display:none}
   html body .aporte-premium .aporte-filter-row>button{flex:0 0 auto}
 }
+/* SM189.78E: contenção de largura em mobile (≤640px). Evita que cartões e chips ultrapassem a tela; conteúdo e valores preservados. */
+@media (max-width:640px){
+  html body .v253-income-intelligence{max-width:100%;min-width:0;box-sizing:border-box}
+  html body .patrimonio-top-asset-bar-wrap{width:100%;max-width:100%;min-width:0}
+  html body .patrimonio-top-asset{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+  html body .analysis-pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  html body .v253-income-head .div-premium-status{max-width:100%;white-space:normal;min-width:0}
+  html body .sh .ds-badge{max-width:100%;white-space:normal;min-width:0;overflow-wrap:anywhere}
+}
 </style>
 </body>
 </html>
