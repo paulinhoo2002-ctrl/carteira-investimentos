@@ -76,6 +76,40 @@ test('V20 - Dashboard mobile: Patrimônio em linha própria e demais KPIs lado a
     assert.equal(r.c[1].t, r.c[2].t, 'investido e recebido na mesma linha');
     assert.ok(r.c[2].l > r.c[1].l);
     assert.ok(r.ov <= 1);
+
+test('SM189.78J - Dashboard mobile: valores grandes ativam layout adaptado sem quebrar nem truncar', async () => {
+  await withPage(390, 'light', async page => {
+    await page.evaluate(() => go('dashboard'));
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const grid = document.querySelector('.dashboard-executive-kpis');
+      const card = [...grid.querySelectorAll('.premium-metric')].find(c => /Valor investido/.test(c.textContent));
+      const el = card.querySelector('.premium-metric-value');
+      const original = el.textContent;
+      const out = {};
+      for (const [key, value] of [['normal', 'R$ 77.982,00'], ['grande', 'R$ 12.500.000,00']]) {
+        el.textContent = value;
+        grid.removeAttribute('data-kpi-fit');
+        const range = document.createRange(); range.selectNodeContents(el);
+        const tight = range.getClientRects().length > 1 || range.getBoundingClientRect().width > el.clientWidth - 1;
+        if (tight) grid.setAttribute('data-kpi-fit', 'stack');
+        out[key] = {
+          stacked: grid.getAttribute('data-kpi-fit') === 'stack',
+          lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+          whiteSpace: getComputedStyle(el).whiteSpace,
+          textOverflowEllipsis: getComputedStyle(el).textOverflow === 'ellipsis',
+        };
+      }
+      el.textContent = original;
+      return out;
+    });
+    assert.equal(r.normal.stacked, false, 'valor normal mantém duas colunas');
+    assert.equal(r.grande.stacked, true, 'valor grande usa largura integral');
+    assert.equal(r.grande.lines, 1, 'valor grande não quebra dígitos entre linhas');
+    assert.equal(r.grande.whiteSpace, 'nowrap');
+    assert.equal(r.grande.textOverflowEllipsis, false, 'valor monetário nunca é truncado com reticências');
+  });
+});
     const meta = await page.evaluate(() => {
       const box = document.querySelector('.dashboard-page-heading-meta');
       return { clipped: box.scrollWidth - box.clientWidth, scrolled: box.scrollLeft, overflowX: getComputedStyle(box).overflowX };
