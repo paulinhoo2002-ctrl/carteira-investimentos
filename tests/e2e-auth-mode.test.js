@@ -21,7 +21,8 @@ test('production keeps the normal Firebase authentication path', () => {
 
 test('local mode bypasses the access gate without initializing Firebase', () => {
   assert.match(source, /function shouldShowAccessGate\(\)\{\s*if\(isLocalTestMode\(\)\) return false;/);
-  assert.match(source, /\}else if\(isLocalTestMode\(\)\)\{\s*initializeLocalTestFixture\(\)/);
+  // SM189.77K: boot de teste usa a fixture quando não há estado salvo no harness de persistência; com estado salvo reidrata via load().
+  assert.match(source, /\}else if\(isLocalTestMode\(\)\)\{[\s\S]*?if\(localTestHarnessHasSavedState\(\)\) load\(\); else initializeLocalTestFixture\(\)/);
 });
 
 test('local mode uses the deterministic fixture and disables remote sync', () => {

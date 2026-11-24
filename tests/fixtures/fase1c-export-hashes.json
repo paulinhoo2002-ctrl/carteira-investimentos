@@ -12,48 +12,48 @@
    "length": 29862
   },
   "completo|complete|JSON": {
-   "sha": "56f8251f6c1052fc",
-   "length": 382783
+   "sha": "9421f83e87ab9202",
+   "length": 382965
   },
   "completo|assets|CSV": {
    "sha": "3e87b68e0d966a93",
    "length": 1333
   },
   "completo|assets|JSON": {
-   "sha": "1371a8132ae6d443",
-   "length": 330195
+   "sha": "28a647aaf31f6f22",
+   "length": 330377
   },
   "completo|proventos|CSV": {
    "sha": "0074f447c8b6af24",
    "length": 4470
   },
   "completo|proventos|JSON": {
-   "sha": "6c9b78364fd713af",
-   "length": 337241
+   "sha": "06b5430daf919553",
+   "length": 337423
   },
   "completo|fixed|CSV": {
    "sha": "fd6d1c6f6a7f3e68",
    "length": 492
   },
   "completo|fixed|JSON": {
-   "sha": "0ab96955d78197da",
-   "length": 327751
+   "sha": "8d5ce8fc72495406",
+   "length": 327933
   },
   "completo|patrimony|CSV": {
    "sha": "862e61f45fd5db6c",
    "length": 1733
   },
   "completo|patrimony|JSON": {
-   "sha": "7f3dca1192a8f80a",
-   "length": 330638
+   "sha": "a429160a7ce5612b",
+   "length": 330820
   },
   "completo|audit|CSV": {
    "sha": "46c80a182b758e1e",
    "length": 21645
   },
   "completo|audit|JSON": {
-   "sha": "db87140f6f11ca43",
-   "length": 365812
+   "sha": "619a581f5e980305",
+   "length": 365994
   },
   "completo|irpf|CSV": {
    "sha": "d5edcb54e20cdf64",
@@ -64,48 +64,48 @@
    "length": 34390
   },
   "parcial|complete|JSON": {
-   "sha": "7b0917bf3b44a641",
-   "length": 569850
+   "sha": "f1f669b0cc2ca6b8",
+   "length": 570033
   },
   "parcial|assets|CSV": {
    "sha": "64d10c575d0c9454",
    "length": 1918
   },
   "parcial|assets|JSON": {
-   "sha": "10f704936bddb45f",
-   "length": 510068
+   "sha": "431532321bf03b3e",
+   "length": 510251
   },
   "parcial|proventos|CSV": {
    "sha": "0074f447c8b6af24",
    "length": 4470
   },
   "parcial|proventos|JSON": {
-   "sha": "1b17f8e8bf51ff5d",
-   "length": 515456
+   "sha": "52a77aa77fc1ff87",
+   "length": 515639
   },
   "parcial|fixed|CSV": {
    "sha": "27f6c1da6c506de6",
    "length": 1391
   },
   "parcial|fixed|JSON": {
-   "sha": "696d0a8d9a7c8470",
-   "length": 508146
+   "sha": "5f752cb396b75144",
+   "length": 508329
   },
   "parcial|patrimony|CSV": {
    "sha": "35fa61f04be02759",
    "length": 1734
   },
   "parcial|patrimony|JSON": {
-   "sha": "28161b43676762b4",
-   "length": 508854
+   "sha": "83e4092fede38bd9",
+   "length": 509037
   },
   "parcial|audit|CSV": {
    "sha": "25aa6993ef2f802b",
    "length": 24686
   },
   "parcial|audit|JSON": {
-   "sha": "16790818c872dc54",
-   "length": 549040
+   "sha": "a19f11bf11796c91",
+   "length": 549223
   },
   "parcial|irpf|CSV": {
    "sha": "3b77d619da6ff46c",

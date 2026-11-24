@@ -187,6 +187,7 @@ test('Dashboard does not certify result when any applied basis is missing', () =
   const context = {
     S: { assets: [{ id: 'unknown-basis', type: 'Renda Fixa' }] },
     assetAppliedValue() { return 0; }, assetCurrentValue() { return 100; },
+    assetMarketValueKnown(asset) { return asset?.type === 'Renda Fixa' ? Number.isFinite(100) : true; },
     isRendaFixaAsset(asset) { return asset?.type === 'Renda Fixa'; },
     rfEconomicEvidenceForAsset() { return null; },
     rfValues() { return { hasExplicitApplied: false, appliedState: { state: 'missing' } }; },

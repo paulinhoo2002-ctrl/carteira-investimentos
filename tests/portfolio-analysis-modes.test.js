@@ -214,6 +214,12 @@ function makeAnalysisHarness(overrides = {}) {
     assetCurrentValue(row) {
       return Number(row?.current ?? row?.current_price ?? row?.value ?? 0) || 0;
     },
+    assetMarketValueKnown(row) {
+      // Espelha index.html: renda fixa segue o motor RF; renda variável exige cotação > 0 ou posição zerada.
+      if (String(row?.type || '').trim() === 'Renda Fixa') return Number.isFinite(Number(row?.current ?? row?.current_price ?? row?.value));
+      if (Number(row?.qty) === 0) return true;
+      return Number(row?.current ?? row?.current_price) > 0;
+    },
     proventoStats() {
       return typeof overrides.proventoStats === "function" ? overrides.proventoStats() : (overrides.proventoStats || {
         mes: 0,

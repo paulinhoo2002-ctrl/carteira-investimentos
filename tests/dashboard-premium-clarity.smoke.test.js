@@ -119,7 +119,7 @@ for (const viewport of viewports) {
       const findCard = label => snapshot.cards.find(card => card.label === label || card.label.startsWith(label + ' '));
 
       // 3. Patrimônio atual é unidade primária, visível e com valor.
-      const patrimony = findCard('Patrimônio atual');
+      const patrimony = findCard('Valor das posições');
       assert.ok(patrimony, `KPI primário "Patrimônio atual" precisa existir em ${viewport.label}`);
       assert.equal(patrimony.visible, true, `"Patrimônio atual" não está visível em ${viewport.label}`);
       assert.ok(patrimony.value.length > 0, `"Patrimônio atual" não tem valor em ${viewport.label}`);

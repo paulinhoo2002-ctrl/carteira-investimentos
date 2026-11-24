@@ -77,12 +77,12 @@ test('V19 - Dashboard: três KPIs protagonistas na ordem pedida, numa só superf
         greeting: /^(Bom dia|Boa tarde|Boa noite|Boa madrugada)/.test(document.querySelector('.dashboard-page-sub').textContent.trim()),
       };
     });
-    assert.match(info.labels[0], /Patrim[ôo]nio atual/);
+    assert.match(info.labels[0], /Valor das posições/);
     assert.match(info.labels[1], /(Total|Valor) investido/);
     assert.match(info.labels[2], /Recebido no m[êe]s/);
     assert.equal(info.containerBorder, '1px', 'KPIs numa única superfície');
     assert.deepEqual(info.cardBorders.map(width => width), ['0px', '0px', '0px'], 'cartões internos sem caixa própria');
-    assert.ok(info.heroLarger, 'Patrimônio atual é o valor protagonista');
+    assert.ok(info.heroLarger, 'Valor das posições é o valor protagonista');
     assert.ok(info.kpisBeforeAnalysis);
     assert.ok(info.greeting, 'saudação discreta no subtítulo');
   });

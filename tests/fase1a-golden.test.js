@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const { collectSnapshot, STABLE_ROUTES, DASHBOARD_LABELS, DIVIDEND_LABELS } = require('./helpers/fase1-snapshot');
-const { expectedRouteTokens } = require('./helpers/golden-token-changes');
+const { expectedRouteTokens, expectedPortfolio, expectedDashboardCard } = require('./helpers/golden-token-changes');
 
 const repo = path.join(__dirname, '..');
 const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fase1a-golden.json'), 'utf8'));
@@ -29,12 +29,12 @@ test('golden tem origem documentada (referência de produção, não a árvore a
 for (const state of ['rich', 'partial', 'noquotes', 'empty']) {
   test(`cx() (patrimônio, aplicado, resultado, rentabilidade) igual à referência — ${state}`, () => {
     assert.deepEqual(current[state].errors, []);
-    assert.deepEqual(current[state].portfolio, golden.expected[state].portfolio);
+    assert.deepEqual(current[state].portfolio, expectedPortfolio(golden, state));
   });
 
   test(`cartões comparáveis do Dashboard iguais à referência — ${state}`, () => {
     DASHBOARD_LABELS.forEach(label => {
-      assert.equal(current[state].dashboardCards[label], golden.expected[state].dashboardCards[label], `${label} (${state})`);
+      assert.equal(current[state].dashboardCards[label], expectedDashboardCard(golden, state, label), `${label} (${state})`);
     });
   });
 

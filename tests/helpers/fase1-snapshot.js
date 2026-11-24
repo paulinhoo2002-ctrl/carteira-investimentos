@@ -11,7 +11,7 @@ const { resolveChromePath } = require('./chrome-path');
 
 const FROZEN_NOW = '2026-11-08T15:00:00.000Z';
 const STABLE_ROUTES = ['ativos', 'aportes', 'analise', 'patrimonio', 'rentabilidade', 'renda-fixa', 'ajudar', 'relatorios', 'irpf', 'ia', 'confiabilidade'];
-const DASHBOARD_LABELS = ['Patrimônio atual', 'Recebido no mês', 'Resultado da posição'];
+const DASHBOARD_LABELS = ['Valor das posições', 'Recebido no mês', 'Resultado da posição'];
 const DIVIDEND_LABELS = ['Recebido este mês', 'Recebido nos últimos 12 meses', 'Média mensal', 'Último mês'];
 
 const STATES = {
@@ -29,7 +29,24 @@ const STATES = {
       render();
     }, syntheticRfTitles());
   },
-  noquotes: async page => { await applyRichFixture(page, new Date(FROZEN_NOW)); await page.evaluate(() => { S.quotes = {}; render(); }); },
+  // SM189.77M: ausência REAL de cotação para renda variável. Remove todas as fontes de preço/valor atual
+  // (S.quotes, current_price, current_value, fixed_current_value) e sincroniza a carteira ativa. Quantidade e
+  // custo de aquisição são preservados; preço de compra (avg_price) nunca é usado como cotação.
+  noquotes: async page => {
+    await applyRichFixture(page, new Date(FROZEN_NOW));
+    await page.evaluate(() => {
+      const stripQuote = asset => {
+        if (!asset || asset.type === 'Renda Fixa') return asset;
+        delete asset.current_price; delete asset.current_value; delete asset.fixed_current_value;
+        return asset;
+      };
+      S.quotes = {};
+      S.assets = S.assets.map(stripQuote);
+      const wallet = S.wallets && S.wallets[0];
+      if (wallet) wallet.assets = JSON.parse(JSON.stringify(S.assets));
+      render();
+    });
+  },
   empty: async page => {
     await applyRichFixture(page, new Date(FROZEN_NOW));
     await page.evaluate(() => {

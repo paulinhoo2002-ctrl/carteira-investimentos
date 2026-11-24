@@ -402,7 +402,7 @@ test('RELATÓRIOS: smoke - navegação UI real e conteúdo semântico', async ()
     const content = await page.locator('body').textContent();
     const requiredTerms = [
       'Relatórios',
-      'Patrimônio atual',
+      'Valor das posições',
       'Total aplicado',
       'Resultado',
       'Proventos',

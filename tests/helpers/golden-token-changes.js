@@ -36,4 +36,29 @@ function expectedRouteTokens(golden, state, route) {
   return applyTokenChanges(base, changes, key);
 }
 
-module.exports = { applyTokenChanges, expectedRouteTokens };
+// SM189.77M: valores escalares (cx() e cartões do Dashboard) declarados como diferença intencional.
+// Cada override declara state, section ('portfolio' | 'dashboardCards'), key e o valor esperado atual.
+// Sem override, o valor vem da referência (origin/main). Nada é aceito implicitamente.
+function scalarOverrides(golden, state, section) {
+  const out = [];
+  golden.intentionalDifferences.forEach(item => {
+    (item.valueOverrides || []).forEach(entry => {
+      if (entry.state === state && entry.section === section) out.push({ ...entry, id: item.id });
+    });
+  });
+  return out;
+}
+
+function expectedPortfolio(golden, state) {
+  const base = { ...golden.expected[state].portfolio };
+  scalarOverrides(golden, state, 'portfolio').forEach(entry => { base[entry.key] = entry.value; });
+  return base;
+}
+
+function expectedDashboardCard(golden, state, label) {
+  let value = golden.expected[state].dashboardCards[label];
+  scalarOverrides(golden, state, 'dashboardCards').forEach(entry => { if (entry.key === label) value = entry.value; });
+  return value;
+}
+
+module.exports = { applyTokenChanges, expectedRouteTokens, expectedPortfolio, expectedDashboardCard };

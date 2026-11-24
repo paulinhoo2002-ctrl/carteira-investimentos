@@ -63,7 +63,8 @@ for (const theme of ['dark', 'light']) {
           filters: [...document.querySelectorAll('.reports-filter button')].map(node => node.textContent.trim()),
           overflow: document.documentElement.scrollWidth > window.innerWidth,
         }));
-        assert.deepEqual(snapshot.labels.map(item => item.text), ['Patrimônio atual', 'Total aplicado', 'Resultado', 'Proventos no período']);
+        // SM189.77C: "Patrimônio atual" virou "Valor das posições" (só posições; caixa não controlado). 4 indicadores, identidade exata.
+        assert.deepEqual(snapshot.labels.map(item => item.text), ['Valor das posições', 'Total aplicado', 'Resultado', 'Proventos no período']);
         for (const label of snapshot.labels) assert.ok(parseFloat(label.fontSize) >= 11, `${label.text} abaixo de 11px`);
         assert.ok(snapshot.values.every(Boolean), 'KPI sem valor');
         assert.deepEqual(snapshot.filters, ['Mês atual', '3 meses', '6 meses', 'Ano atual', 'Últimos 12 meses', 'Todos']);

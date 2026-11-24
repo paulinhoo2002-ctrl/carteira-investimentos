@@ -191,3 +191,11 @@ test('lançamento marcado como pendente de reconciliação do app não entra no 
   assert.deepEqual(r.unresolvedIds, ['7003']);
   assert.equal(r.proposed, null);
 });
+
+test('datas de venda em dd/mm/aaaa são ordenadas como aaaa-mm-dd (confirmação parcial respeita a ordem)', () => {
+  const base = { asOfDate: '2026-08-05', quantity: 21, totalCost: 899.85, incorporatedMovementIds: ['7000'], provenance: 'USER_CONFIRMED' };
+  const venda = { id: '7009', ticker: T, operation: 'venda', date: '20/08/2026', qty: 5, price: 45 };
+  const compra = buy('7002', '2026-08-14', 15, 42.33);
+  const r = reconcileTicker({ ticker: T, movements: [venda, compra], position: { qty: 21 }, baseline: base });
+  assert.deepEqual(r.pendingIds, ['7002', '7009'], 'compra de 14/08 vem antes da venda de 20/08');
+});

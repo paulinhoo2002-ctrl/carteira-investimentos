@@ -89,6 +89,8 @@ test('editable synthetic save is ephemeral and does not write localStorage', () 
     S: {},
     isLocalTestReadOnlyMode: () => false,
     isLocalTestMode: () => true,
+    isLocalTestStorageHarness: () => false,
+    localStorageKeyForState: () => 'civ5',
     syncWalletFromState: () => { memorySyncs += 1; },
     localStorage: { setItem: () => { writes += 1; } },
     toast: () => {},

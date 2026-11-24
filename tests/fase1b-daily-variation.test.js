@@ -184,7 +184,7 @@ test('Preço atual válido continua no patrimônio mesmo com variação desconhe
     });
     assert.deepEqual(after, before);
     await page.waitForTimeout(250);
-    const patrimonio = await page.evaluate(() => [...document.querySelectorAll('.premium-metric')].find(el => el.querySelector('.premium-metric-label')?.textContent === 'Patrimônio atual')?.querySelector('.premium-metric-value').textContent);
+    const patrimonio = await page.evaluate(() => [...document.querySelectorAll('.premium-metric')].find(el => el.querySelector('.premium-metric-label')?.textContent === 'Valor das posições')?.querySelector('.premium-metric-value').textContent);
     assert.match(patrimonio, /82\.557,00/);
   });
 });

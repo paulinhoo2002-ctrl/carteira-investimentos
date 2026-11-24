@@ -107,7 +107,7 @@ test('D5: cotações ausentes preservam o capital conhecido e deixam valor atual
     assert.equal(byLabel['valor atual'].value, '—');
     assert.equal(byLabel['lucro/prejuízo'].value, '—');
     assert.equal(byLabel['rentabilidade'].value, '—');
-    const dash = await dashboardCard(page, 'Patrimônio atual');
+    const dash = await dashboardCard(page, 'Valor das posições');
     assert.equal(dash.value, '—');
     assert.match(dash.note, /indisponível|desconhecida/i);
   });
