@@ -43607,6 +43607,10 @@ html body .reports-premium-shell select.reports-period-select{display:none}
 /* SM189.78B: Ativos mobile premium — compactação vertical (≤640px). Somente layout; valores, rótulos e avisos preservados. */
 @media (max-width:640px){
   html body .assets-premium-shell .sh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  html body .assets-premium-shell .sh>div:last-child{flex:0 0 auto;width:auto;max-width:100%;margin-left:auto}
+  html body .assets-premium-shell details.recon-summary{margin:6px 0;padding:8px 10px}
+  html body .assets-premium-shell details.recon-summary>summary.recon-summary-head{min-height:44px;gap:2px 8px;font-size:12px}
+  html body .assets-premium-shell .recon-summary-note{margin:4px 0 0;font-size:10.5px;line-height:1.3}
   html body .assets-premium-shell .assets-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 6px}
   html body .assets-premium-shell .assets-kpi-card{padding:9px 10px;gap:2px}
   html body .assets-premium-shell .assets-kpi-card:nth-child(2){order:-1;grid-column:1/-1;padding:12px 14px}
@@ -43618,6 +43622,14 @@ html body .reports-premium-shell select.reports-period-select{display:none}
   html body .assets-premium-shell .assets-class-tabs::-webkit-scrollbar{display:none}
   html body .assets-premium-shell .assets-class-tabs>button{flex:0 0 auto}
   html body .assets-premium-shell .assets-filter-summary{min-height:0;height:auto;padding:0;margin:4px 0 0}
+}
+/* SM189.78C: Lançamentos mobile — compactação vertical (≤640px). Somente layout; contagens, filtros e ações preservados. */
+@media (max-width:640px){
+  html body .aporte-premium .aporte-count-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  html body .aporte-premium .aporte-count-card{padding:8px 9px;min-height:0}
+  html body .aporte-premium .aporte-filter-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}
+  html body .aporte-premium .aporte-filter-row::-webkit-scrollbar{display:none}
+  html body .aporte-premium .aporte-filter-row>button{flex:0 0 auto}
 }
 </style>
 </body>
