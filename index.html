@@ -30550,10 +30550,30 @@ function fitDashboardKpiLayout(root){
     });
   }catch(e){}
 }
+/* Cabeçalho de Ativos: começa em 3 colunas e só passa a 2 (e depois a 2 com linha inteira) quando um valor não cabe */
+function fitAssetAccordionHeaders(root){
+  try{
+    if(!root) return;
+    root.querySelectorAll('.assets-premium-shell .assets-kpi-grid').forEach(g=>{
+      g.removeAttribute('data-kpi-fit');
+      const tightK=()=>[...g.querySelectorAll('.assets-kpi-value')].some(v=>v.scrollWidth > v.clientWidth + 1);
+      if(!tightK()) return;
+      g.setAttribute('data-kpi-fit','two');
+      if(tightK()) g.setAttribute('data-kpi-fit','stack');
+    });
+    root.querySelectorAll('#ativosAccordion summary.accordion-header').forEach(h=>{
+      const tight=()=>[...h.querySelectorAll('.acc-metric-value')].some(v=>v.scrollWidth > v.clientWidth + 1);
+      h.removeAttribute('data-metric-fit');
+      if(!tight()) return;
+      h.setAttribute('data-metric-fit','two');
+      if(tight()) h.setAttribute('data-metric-fit','two-wide');
+    });
+  }catch(e){}
+}
 if(typeof window!=='undefined' && !window.__kpiFitBound){
   window.__kpiFitBound=true;
   let __kpiT=null;
-  window.addEventListener('resize',()=>{ clearTimeout(__kpiT); __kpiT=setTimeout(()=>fitDashboardKpiLayout(document.getElementById('root')),120); });
+  window.addEventListener('resize',()=>{ clearTimeout(__kpiT); __kpiT=setTimeout(()=>{ const r=document.getElementById('root'); fitDashboardKpiLayout(r); fitAssetAccordionHeaders(r); },120); });
 }
 function render(){
   const root=document.getElementById('root');
@@ -30569,6 +30589,7 @@ function render(){
     root.innerHTML=withRenderCycleReportCache(()=>app());
     applyLocalReadonlyControlState(root);
     fitDashboardKpiLayout(root);
+    fitAssetAccordionHeaders(root);
     bind();
     renderPortfolioSearch();
     maskSensitiveRenderedValues(root);
@@ -43017,12 +43038,34 @@ html body #ativosAccordion .accordion-header:hover{background:var(--fp-subtle)}
     html body #ativosAccordion .accordion-header>.acc-toggle{grid-column:4;grid-row:1;width:40px;height:40px}
     html body #ativosAccordion .accordion-header .acc-metric-value{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-size:12px}
   }
+  /* Ajuste por medição (fitAssetAccordionHeaders): só entra quando um valor não cabe na grade de 3 colunas */
+  @media (max-width:640px){
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"],
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]{position:relative;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"]>.acc-info,
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>.acc-info{grid-column:1/3;grid-row:1;padding-right:40px}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"]>.acc-toggle,
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>.acc-toggle{position:absolute;top:4px;right:4px;grid-column:auto;grid-row:auto;width:36px;height:36px}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"]>div:nth-child(3),
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>div:nth-child(3){grid-column:1;grid-row:2}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"]>div:nth-child(4),
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>div:nth-child(4){grid-column:2;grid-row:2}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"]>div:nth-child(5),
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>div:nth-child(5){grid-column:1;grid-row:3}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two"]>div:nth-child(6),
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>div:nth-child(6){grid-column:2;grid-row:3}
+    html body #ativosAccordion .accordion-header[data-metric-fit="two-wide"]>div:nth-child(6){grid-column:1/3;grid-row:4}
+  }
+  /* Card expandido (P1.2): o bloco de identificação quebra em linhas em vez de invadir a coluna de valores */
+  @media (max-width:640px){
+    html body #ativosAccordion .asset-premium-card-summary .asset-info{min-width:0}
+    html body #ativosAccordion .asset-premium-card-summary .asset-ticker{white-space:normal;max-width:none;overflow-wrap:anywhere}
+    html body #ativosAccordion .asset-premium-card-summary .recon-chip{white-space:normal;max-width:100%;height:auto}
+    html body #ativosAccordion .asset-premium-card-meta{min-width:0;overflow-wrap:anywhere}
+  }
   @media (max-width:360px){
-    html body #ativosAccordion .accordion-header{grid-template-columns:repeat(2,minmax(0,1fr)) 40px}
-    html body #ativosAccordion .accordion-header>div:nth-child(3){grid-column:1;grid-row:2}
-    html body #ativosAccordion .accordion-header>div:nth-child(4){grid-column:2;grid-row:2}
-    html body #ativosAccordion .accordion-header>div:nth-child(5){grid-column:1;grid-row:3}
-    html body #ativosAccordion .accordion-header>div:nth-child(6){grid-column:2;grid-row:3}
+    html body #ativosAccordion .asset-premium-card-summary{grid-template-columns:minmax(0,1fr)}
+    html body #ativosAccordion .asset-premium-card-meta{text-align:left}
   }
 html body #ativosAccordion .acc-icon{background:var(--fp-subtle);border:1px solid var(--fp-border);box-shadow:none;border-radius:10px}
 html body #ativosAccordion .acc-name{font-size:var(--fp-fs-h3);font-weight:600;letter-spacing:-.01em;color:var(--fp-text)}
@@ -43715,6 +43758,24 @@ html body .reports-premium-shell select.reports-period-select{display:none}
   html body .assets-premium-shell .assets-class-tabs>button{flex:0 0 auto}
   html body .assets-premium-shell .assets-filter-summary{min-height:0;height:auto;padding:0;margin:4px 0 0}
 }
+  /* Indicadores de Ativos: 3 colunas por padrão; 2 colunas quando um valor monetário não cabe (fitAssetAccordionHeaders) */
+  @media (max-width:640px){
+    html body .assets-premium-shell .assets-kpi-grid[data-kpi-fit="two"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    html body .assets-premium-shell .assets-kpi-grid[data-kpi-fit="stack"]{grid-template-columns:minmax(0,1fr)}
+  }
+  /* Unidade C: espaçamentos verticais acima da categoria (≤640px). Alvos de toque de 44px mantidos. */
+  @media (max-width:640px){
+    html body .assets-premium-shell .sh{margin-bottom:6px}
+    html body .assets-premium-shell .assets-kpi-grid{gap:4px;margin:0 0 4px}
+    html body .assets-premium-shell .assets-kpi-card{padding:7px 9px}
+    html body .assets-premium-shell .assets-kpi-card:nth-child(2){padding:9px 12px}
+    html body .assets-premium-shell .assets-kpi-card:nth-child(2) .assets-kpi-value{font-size:22px}
+    html body .assets-premium-shell .asset-inner-tabs{margin:0 0 4px;padding:0}
+    html body .assets-premium-shell .assets-class-tabs{margin:0 0 6px}
+    html body .assets-premium-shell .assets-premium-controls{margin:0 0 6px}
+    html body .assets-premium-shell .assets-filter-summary{margin:2px 0 0}
+    html body .assets-premium-shell details.recon-summary{margin:4px 0;padding:6px 10px}
+  }
 /* SM189.78C: Lançamentos mobile — compactação vertical (≤640px). Somente layout; contagens, filtros e ações preservados. */
 @media (max-width:640px){
   html body .aporte-premium .aporte-count-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
