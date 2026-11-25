@@ -290,15 +290,6 @@
      "$0,00"
     ]
    }
-  ],
-  "tokenChanges": [
-   {
-    "state": "noquotes",
-    "route": "rentabilidade",
-    "token": "$4.575,00",
-    "from": 1,
-    "to": 0
-   }
   ]
  }
  ],

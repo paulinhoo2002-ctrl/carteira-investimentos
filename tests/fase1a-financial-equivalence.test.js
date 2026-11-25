@@ -16,6 +16,7 @@ const { runGuard } = require('./helpers/financial-scope-guard');
 const { applyTokenChanges } = require('./helpers/golden-token-changes');
 const { applyRichFixture } = require('./helpers/fp-rich-fixture');
 const { applyV17Fixture } = require('./helpers/v17-fin-fixture');
+const { STATES: SNAPSHOT_STATES } = require('./helpers/fase1-snapshot');
 
 const repo = path.join(__dirname, '..');
 const chrome = require('./helpers/chrome-path').resolveChromePath();
@@ -25,7 +26,9 @@ const STABLE_ROUTES = ['ativos', 'aportes', 'analise', 'patrimonio', 'rentabilid
 const STATES = {
   rich: page => applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z')),
   partial: page => applyV17Fixture(page, new Date('2026-11-08T15:00:00.000Z')),
-  noquotes: async page => { await applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z')); await page.evaluate(() => { S.quotes = {}; render(); }); },
+  // Mesma definição de ausência real usada pelo golden (SM189.77M, tests/helpers/fase1-snapshot.js): remove
+  // também current_price/current_value. Antes só zerava S.quotes, e a referência viva não batia com o golden.
+  noquotes: SNAPSHOT_STATES.noquotes,
   empty: async page => {
     await applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z'));
     await page.evaluate(() => {
@@ -166,7 +169,13 @@ test('Fase 1 - guard financeiro: escopo de arquivos, linhas financeiras, motores
 
 for (const state of Object.keys(STATES)) {
   test(`Fase 1a - portfólio (cx) idêntico à main sem erros de página (${state})`, () => {
-    assert.deepEqual(v20[state].portfolio, main[state].portfolio);
+    // Referência = origin/main + diferenças declaradas (valueOverrides, SM189.77M), como no golden.
+    const declared = { ...main[state].portfolio };
+    const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fase1a-golden.json'), 'utf8'));
+    golden.intentionalDifferences.forEach(item => (item.valueOverrides || [])
+      .filter(entry => entry.state === state && entry.section === 'portfolio')
+      .forEach(entry => { declared[entry.key] = entry.value; }));
+    assert.deepEqual(v20[state].portfolio, declared);
     assert.deepEqual(v20[state].errors, []);
     assert.deepEqual(main[state].errors, []);
   });
