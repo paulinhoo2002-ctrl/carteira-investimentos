@@ -18,6 +18,86 @@
     "position-reconciliation.js": {
       "engineHash": true,
       "purpose": "Motor puro de conciliação e resultado realizado (SM189.74–77B). Motor fixado por hash."
+    },
+    "scripts/qa/complementary-chain.json": {
+      "purpose": "Lista da cadeia complementar test:complementar (SM189.79A.1). Sem linhas financeiras.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/run-complementary.js": {
+      "purpose": "Runner sequencial da cadeia complementar. Não toca cálculo financeiro.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-execution-approvals.json": {
+      "purpose": "Aprovações de execução por SHA-256 do runner fail-closed (SM189.79A.1). Dados de QA, sem linhas financeiras.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-execution-approve.js": {
+      "purpose": "Gerador de aprovações de execução (scan comportamental). Ferramenta de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-execution-policy.js": {
+      "purpose": "Política fail-closed de execução de testes. Ferramenta de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-inventory-decisions.json": {
+      "purpose": "Decisões versionadas de execução por arquivo de teste. Dados de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-inventory-run.js": {
+      "purpose": "Runner sequencial de testes fora da cadeia, com política fail-closed. Ferramenta de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-inventory.js": {
+      "purpose": "Inventário e classificação A–G dos testes. Ferramenta de QA, somente leitura do repositório.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
     }
   },
   "approvedEngineHashes": {
@@ -838,6 +918,48 @@
     {
       "file": "index.html",
       "text": "const {total,map}=allocationActualByType();"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalResult=Number(p.tG)||0;",
+      "commit": "27480c5",
+      "component": "dashboardHomeSummaryPanel",
+      "approvedBy": "owner (decisão 1)"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalPct=Number(p.tGP)||0;",
+      "commit": "27480c5",
+      "component": "dashboardHomeSummaryPanel",
+      "approvedBy": "owner (decisão 1)"
+    },
+    {
+      "file": "index.html",
+      "text": "${dashboardMetricCard(dashboardMetricIcon('wallet'),'Patrimônio atual',fmt(totalCurrent),totalCurrent>0?'Valor estimado da carteira':'Cadastre ativos para começar','#a78bfa','rgba(129,140,248,.16)')}",
+      "commit": "27480c5",
+      "component": "dashboardHomeSummaryPanel",
+      "approvedBy": "owner (decisão 1)"
+    },
+    {
+      "file": "index.html",
+      "text": "${dashboardMetricCard(dashboardMetricIcon('trend'),'Resultado geral',fmt(totalResult),totalCurrent>0?'Diferença entre aplicado e atual':'Sem base suficiente',totalResult>=0?'#34d399':'#f87171',totalResult>=0?'rgba(52,211,153,.14)':'rgba(248,113,113,.14)')}",
+      "commit": "27480c5",
+      "component": "dashboardHomeSummaryPanel",
+      "approvedBy": "owner (decisão 1)"
+    },
+    {
+      "file": "index.html",
+      "text": "${dashboardMetricCard(dashboardMetricIcon('percent'),'Rentabilidade',totalApplied>0?fmtP(totalPct):'—',totalApplied>0?'Cálculo sobre o capital aplicado':'Sem capital informado',totalPct>=0?'#60a5fa':'#f87171',totalPct>=0?'rgba(96,165,250,.14)':'rgba(248,113,113,.14)')}",
+      "commit": "27480c5",
+      "component": "dashboardHomeSummaryPanel",
+      "approvedBy": "owner (decisão 1)"
+    },
+    {
+      "file": "index.html",
+      "text": "${(()=>{const snap=patrimonySnapshot(Number(S.dashPeriod)||12);const vals=snap.months.map(m=>m.cumulative);if(!vals.some(v=>v>0))return `<div class=\"dash-evolution\"><div class=\"dash-evolution-head\"><div><div class=\"premium-panel-title\">Evolução do patrimônio</div><div class=\"premium-panel-sub\">Acompanhe a curva após registrar seus primeiros aportes.</div></div><span class=\"premium-panel-badge premium-financial-badge\">Patrimônio atual ${fmt(p.tC)}</span></div><div class=\"premium-empty\">Registre movimentações na aba Aportes para acompanhar a evolução mensal.</div></div>`;return `<div class=\"dash-evolution\"><div class=\"dash-evolution-head\"><div><div class=\"premium-panel-title\">Evolução do patrimônio</div><div class=\"premium-panel-sub\">Aportes líquidos acumulados · janela de ${snap.count} meses.</div></div><span class=\"premium-panel-badge premium-financial-badge\">Patrimônio atual ${fmt(p.tC)}</span></div>${lineChart([{values:vals,color:'#34d399',fill:'rgba(52,211,153,.16)',width:2.4}],snap.months.map(m=>m.label))}</div>`;})()}",
+      "commit": "27480c5",
+      "component": "dashboardHomeSummaryPanel",
+      "approvedBy": "owner (decisão 1)"
     }
   ],
   "approvedAssertionLoss": {}
