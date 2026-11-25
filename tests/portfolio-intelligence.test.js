@@ -40,7 +40,7 @@ test('concentracao e classe dominante sao fatos derivados e ordenados', () => {
   }));
   assert.deepEqual(Array.from(insights, item => item.id), ['concentration-dominant-class', 'concentration-top-asset']);
   assert.equal(insights[1].relatedRoute, 'ativos');
-  assert.match(insights[1].description, /21\.4%/);
+  assert.match(insights[1].description, /21,4%/);
 });
 
 test('RF vencida tem prioridade sobre janela futura e preserva dados de evidencia', () => {
