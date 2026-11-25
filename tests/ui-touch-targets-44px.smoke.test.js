@@ -14,23 +14,11 @@ function browserPath() {
   ].filter(Boolean).find(file => { try { fs.accessSync(file); return true; } catch { return false; } });
 }
 
+// Servidor oficial de teste: injeta o marcador de runtime QA (sem ele o app cai no gate de Firebase).
 async function startServer(root) {
-  const server = http.createServer(async (req, res) => {
-    try {
-      const pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
-      const file = path.normalize(path.join(root, pathname === '/' ? 'index.html' : pathname));
-      if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
-      const content = await fsp.readFile(file);
-      const type = path.extname(file) === '.js' ? 'text/javascript' : 'text/html';
-      res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` });
-      res.end(content);
-    } catch (error) {
-      res.writeHead(error.code === 'ENOENT' ? 404 : 500);
-      res.end();
-    }
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  return { server, url: `http://127.0.0.1:${server.address().port}/index.html?testMode=1` };
+  const { startLocalHttpServer } = require('./local-http-server');
+  const harness = await startLocalHttpServer(root);
+  return { server: harness.server, url: harness.url };
 }
 
 const viewports = [
@@ -74,6 +62,8 @@ for (const viewport of viewports) {
 
       await page.evaluate(() => go('ativos'));
       for (const item of await sizes(page, '.touch-target-utility')) assert.ok(item.height >= 44, `Ativos ${item.text} abaixo de 44px`);
+      // O item fica dentro de um acordeão fechado (compactação de Ativos): o foco exige expandi-lo, como um usuário de teclado faria.
+      await page.locator('.touch-target-utility').first().evaluate(el => { const d = el.closest('details'); if (d) d.open = true; });
       await page.locator('.touch-target-utility').first().focus();
       assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('touch-target-utility')), true);
 
@@ -82,8 +72,9 @@ for (const viewport of viewports) {
       const move = page.locator('.asset-action', { hasText: 'Movimentar' }).first();
       if (await move.count()) {
         await move.click();
-        const close = page.locator('button', { hasText: 'Fechar' }).last();
-        assert.ok(await close.count(), 'Fechar do editor RF ausente');
+        // Rótulo atual do editor de movimentação RF: 'Cancelar' (mesmo contrato de rf-movement-flow).
+        const close = page.locator('button', { hasText: /^Cancelar$/ }).last();
+        assert.ok(await close.count(), 'Cancelar do editor RF ausente');
         const closeBox = await close.boundingBox();
         assert.ok(closeBox && closeBox.height >= 44, `Fechar RF abaixo de 44px: ${closeBox?.height}`);
         await close.focus();
