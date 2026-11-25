@@ -39326,11 +39326,20 @@ function v248HistoricalPerformancePanel(){
 // Procedência de preço: só cotação de mercado comprovada no próprio ativo (fonte de mercado + status FRESH).
 // Autoridade cadastral, custo, "importado" ou "manual" não provam preço. Ausência de prova = desconhecido, nunca zero.
 // Teste local: cotação sintética registrada no store de cotações (QA_SYNTHETIC), nunca em produção.
-const V252_MARKET_QUOTE_SOURCES=new Set(['yahoo','brapi','b3_market']);
+// Procedência de preço para o resultado não realizado (contrato SM189.77K + validade SM189.79A.1):
+// - manual: valor informado pelo usuário, válido com preço > 0; não depende de S.quotes nem de status de busca;
+// - yahoo, brapi: cotação buscada, válida somente com quoteStatus FRESH (STALE/ERROR/UNKNOWN não valem);
+// - B3_MARKET: valor de mercado da importação, válido com preço > 0 e sem status de erro/desconhecido;
+// - importado, legado ou ausente: ambíguo, não é preço. Teste local: QA_SYNTHETIC só com __LOCAL_TEST_MODE__.
+// Usa sempre o preço do próprio ativo (current_price), o mesmo que é validado.
 function v252HasMarketQuoteProvenance(asset){
   const price=Number(asset?.current_price);
   if(!(price>0)) return false;
-  if(V252_MARKET_QUOTE_SOURCES.has(String(asset?.quoteSource||'').toLowerCase())&&String(asset?.quoteStatus||'')==='FRESH') return true;
+  const src=String(asset?.quoteSource||'').toLowerCase();
+  const status=String(asset?.quoteStatus??'');
+  if(src==='manual') return true;
+  if(src==='yahoo'||src==='brapi') return status==='FRESH';
+  if(src==='b3_market') return !['ERROR','UNKNOWN'].includes(status);
   const q=S.quotes?.[String(asset?.ticker||'').toUpperCase()];
   return window.__LOCAL_TEST_MODE__===true&&q?.source==='QA_SYNTHETIC'&&Number(q.price)===price;
 }
@@ -39343,26 +39352,34 @@ function v252CanonicalModel(){
       const values=rfValues(asset);
       return {
         invested:values?.applied!=null&&Number.isFinite(Number(values.applied)) ? Number(values.applied) : null,
-        current:values?.current!=null&&Number.isFinite(Number(values.current))&&values?.currentState?.state!=='missing' ? Number(values.current) : null
+        current:values?.current!=null&&Number.isFinite(Number(values.current))&&values?.currentState?.state!=='missing' ? Number(values.current) : null,
+        market:values?.current!=null&&Number.isFinite(Number(values.current))&&values?.currentState?.state!=='missing' ? Number(values.current) : null
       };
     }
-    const qty=Number(asset?.qty), avg=Number(asset?.avg_price);
+    const qty=Number(asset?.qty), avg=Number(asset?.avg_price), quote=Number(asset?.current_price);
     const hasQty=asset?.qty!=null&&String(asset.qty).trim()!==''&&Number.isFinite(qty);
     const hasAvg=asset?.avg_price!=null&&String(asset.avg_price).trim()!==''&&Number.isFinite(avg);
+    const hasQuote=asset?.current_price!=null&&String(asset.current_price).trim()!==''&&Number.isFinite(quote);
+    const invested=hasQty&&hasAvg ? assetAppliedValue(asset) : null;
     return {
-      invested:hasQty&&hasAvg ? assetAppliedValue(asset) : null,
-      current:hasQty&&v252HasMarketQuoteProvenance(asset) ? assetCurrentValue(asset) : null
+      invested,
+      current:hasQty&&hasQuote ? assetCurrentValue(asset) : null,
+      market:hasQty&&v252HasMarketQuoteProvenance(asset) ? assetCurrentValue(asset) : null
     };
   };
-  const assets=(Array.isArray(S.assets)?S.assets:[]).map(asset=>({
-    id:asset.id,ticker:asset.ticker,type:normalizeType(asset.type||metaTicker(asset.ticker).type||'Ação','Ação'),sector:asset.sector,
-    ...knownAssetValues(asset)
-  }));
+  const baseOf=asset=>({id:asset.id,ticker:asset.ticker,type:normalizeType(asset.type||metaTicker(asset.ticker).type||'Ação','Ação'),sector:asset.sector});
+  const known=(Array.isArray(S.assets)?S.assets:[]).map(asset=>({base:baseOf(asset),values:knownAssetValues(asset)}));
+  const assets=known.map(({base,values})=>({...base,invested:values.invested,current:values.current}));
   const runtime=window.__V76_RUNTIME__||{};
   const externalFlows=Array.isArray(runtime.flows?.flows)?runtime.flows.flows:[];
   const income=typeof rentabilityIncomeRows==='function'?rentabilityIncomeRows():[];
   const realized=(Array.isArray(S.aportes)?S.aportes:[]).filter(row=>!isReconciliationPendingMovement(row)&&/venda|resgate/i.test(String(row.operationType||row.operation||row.op||''))).map(row=>({result:row.realizedResult??row.result??row.profit}));
   const model=engine.buildPerformanceIntelligence({assets,externalFlows,income,realized});
+  // Resultado não realizado: base de procedência própria (patrimônio e cobertura gerais não mudam).
+  const marketAssets=known.map(({base,values})=>({...base,invested:values.invested,current:values.market}));
+  const unrealizedModel=engine.buildPerformanceIntelligence({assets:marketAssets,externalFlows:[],income:[],realized:[]});
+  model.portfolio.unrealizedResult=unrealizedModel.portfolio.unrealizedResult;
+  model.unrealized={result:unrealizedModel.portfolio.unrealizedResult,rows:unrealizedModel.rows,coverage:unrealizedModel.coverage};
   return model;
 }
 function v252PerformanceIntelligence(){
@@ -39376,20 +39393,17 @@ function v252PerformanceIntelligence(){
   const benchmark=engine.compareBenchmark({portfolioReturn:currentHistory?.value==null?null:Number(currentHistory.value)*100,benchmarkReturn:Number(data?.currentBench),portfolioCoverage:history.coverage,benchmarkCoverage});
   // Empty portfolio contract: STATUS=NO_POSITIONS, NUMERIC_RESULT=0, DISPLAY=Sem posições
   const isEmptyPortfolio=(Array.isArray(S.assets)?S.assets:[]).length===0;
-  const metric=(value, formatter=fmt)=>{
-    if(isEmptyPortfolio) return formatter(0);
-    return value===null||value===undefined||!Number.isFinite(Number(value))?'Indisponível':formatter(Number(value));
-  };
-  const coverageLabel=isEmptyPortfolio?'Sem posições':(model.coverage==='FULL_COVERAGE'?'Cobertura completa':model.coverage==='PARTIAL_COVERAGE'?'Cobertura parcial':'UNKNOWN · sem base suficiente');
+  const metric=(value, formatter=fmt)=>value===null||value===undefined||!Number.isFinite(Number(value))?'Indisponível':formatter(Number(value));
+  const coverageLabel=model.coverage==='FULL_COVERAGE'?'Cobertura completa':model.coverage==='PARTIAL_COVERAGE'?'Cobertura parcial':'UNKNOWN · sem base suficiente';
   const classRows=model.byClass.filter(row=>row.complete>0).sort((a,b)=>b.current-a.current).slice(0,5).map(row=>`<tr><td>${esc(row.name)}</td><td>${fmt(row.current)}</td><td>${row.returnPct==null?'Indisponível':fmtP(row.returnPct)}</td><td>${esc(row.status)}</td></tr>`).join('');
   const benchmarkText=benchmark.status==='PASS'?`${benchmark.value>=0?'+':''}${fmtP(benchmark.value)} vs ${esc(S.rentBench||'CDI')}`:'Indisponível · janela ou cobertura desalinhada';
   return `<section class="card v252-intelligence-panel" aria-label="Inteligência de patrimônio e performance">
     <div class="sh"><div><div class="st">Inteligência de patrimônio</div><div class="mu">Leitura derivada patrimônio, fluxos e resultado sem alterar a carteira.</div></div><span class="ds-badge ${isEmptyPortfolio?'muted':model.coverage==='FULL_COVERAGE'?'ok':model.coverage==='PARTIAL_COVERAGE'?'warning':'muted'}">${esc(coverageLabel)}</span></div>
     <div class="rent-summary-preview">
-      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Patrimônio atual</div><div class="rent-summary-chip-value">${metric(model.portfolio.currentPatrimony)}</div><div class="rent-summary-chip-sub">${isEmptyPortfolio?'Sem posições':'Somente posições com valor conhecido'}</div></div>
-      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Resultado não realizado</div><div class="rent-summary-chip-value">${metric(model.portfolio.unrealizedResult,assetSignedMoneyText)}</div><div class="rent-summary-chip-sub">${isEmptyPortfolio?'Sem posições':'Atual menos custo conhecido'}</div></div>
-      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Aportes líquidos</div><div class="rent-summary-chip-value">${metric(model.cashFlow.netContributions)}</div><div class="rent-summary-chip-sub">${isEmptyPortfolio?'Sem posições':'Aportes externos menos retiradas'}</div></div>
-      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Proventos pagos</div><div class="rent-summary-chip-value">${metric(model.income.paid)}</div><div class="rent-summary-chip-sub">${isEmptyPortfolio?'Sem posições':'Anunciados e projetados ficam fora'}</div></div>
+      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Patrimônio atual</div><div class="rent-summary-chip-value">${metric(model.portfolio.currentPatrimony)}</div><div class="rent-summary-chip-sub">Somente posições com valor conhecido</div></div>
+      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Resultado não realizado</div><div class="rent-summary-chip-value">${isEmptyPortfolio?assetSignedMoneyText(0):metric(model.portfolio.unrealizedResult,assetSignedMoneyText)}</div><div class="rent-summary-chip-sub">${isEmptyPortfolio?'Sem posições':'Atual menos custo conhecido'}</div></div>
+      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Aportes líquidos</div><div class="rent-summary-chip-value">${metric(model.cashFlow.netContributions)}</div><div class="rent-summary-chip-sub">Aportes externos menos retiradas</div></div>
+      <div class="rent-summary-chip"><div class="rent-summary-chip-label">Proventos pagos</div><div class="rent-summary-chip-value">${metric(model.income.paid)}</div><div class="rent-summary-chip-sub">Anunciados e projetados ficam fora</div></div>
     </div>
     <div class="rent-analysis-note-list" style="margin-top:12px">
       <div><span>Benchmark alinhado</span><strong>${benchmarkText}</strong></div>
@@ -39430,7 +39444,7 @@ function rentRealizedAnalysis(){
   const empty = codes.length === 0;
   const canonicalModel = empty ? null : v252CanonicalModel();
   const unrealized = empty ? 0 : (canonicalModel ? canonicalModel.portfolio.unrealizedResult : null);
-  const unpriced = empty ? 0 : (canonicalModel ? canonicalModel.rows.filter(r => r.status !== 'PASS').length : perTicker.length);
+  const unpriced = empty ? 0 : (canonicalModel ? canonicalModel.unrealized.rows.filter(r => r.status !== 'PASS').length : perTicker.length);
   return { perTicker, realizedTotal, unknownRealized, sales, feesUnknown, unrealized, unpriced, empty, total: (realizedTotal !== null && unrealized !== null) ? realizedTotal + unrealized : null };
 }
 function rentRealizedSectionHtml(){
