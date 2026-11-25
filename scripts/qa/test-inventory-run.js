@@ -15,11 +15,15 @@ const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
 const tIdx = process.argv.indexOf('--timeout-ms');
 const timeout = tIdx > -1 ? Number(process.argv[tIdx + 1]) : 240000;
 
-const BLOCK_NAME = /prod|live|manual-test|hosted|real-rules|preview-auth|firebase-rules|emulator/i;
+// Decisões por arquivo, tomadas por inspeção do comportamento efetivo (ver test-inventory-decisions.json).
+// Sem decisão, o arquivo roda por padrão: palavras como "firebase" ou "product" não bloqueiam mais.
+const DECISIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-inventory-decisions.json'), 'utf8'));
 
 function blocked(item) {
-  if (item.EXTERNAL_SIGNALS.some(s => s === 'firebase' || s === 'google-api' || s === 'market-data-network' || s === 'external-url')) return 'sinal de rede/Firebase/produção no código';
-  if (BLOCK_NAME.test(item.PATH)) return 'nome indica produção, QA ao vivo ou credenciais';
+  const d = DECISIONS[item.PATH];
+  if (!d) return null;
+  if (d.RUN_POLICY === 'blocked') return { status: 'BLOCKED_ENVIRONMENT', reason: d.JUSTIFICATION };
+  if (d.RUN_POLICY === 'probe-manual') return { status: 'PROBE_MANUAL_NOT_GATE', reason: d.JUSTIFICATION };
   return null;
 }
 
@@ -46,12 +50,15 @@ function runOne(file) {
 
 function main() {
   const inv = build();
-  const targets = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && (!only || i.PATH === only));
+  // --skip-from <resultados.json>: não repete arquivos já registrados em execução anterior.
+  const skipIdx = process.argv.indexOf('--skip-from');
+  const prior = skipIdx > -1 ? JSON.parse(fs.readFileSync(process.argv[skipIdx + 1], 'utf8')).byFile : {};
+  const targets = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && !prior[i.PATH] && (!only || i.PATH === only));
   const res = { generatedAt: new Date().toISOString(), byFile: {} };
   for (const item of targets) {
     const why = blocked(item);
     if (why) {
-      res.byFile[item.PATH] = { status: 'BLOCKED_ENVIRONMENT', reason: why };
+      res.byFile[item.PATH] = why;
       continue;
     }
     res.byFile[item.PATH] = runOne(item.PATH);
