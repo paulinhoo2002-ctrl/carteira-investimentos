@@ -42,9 +42,9 @@ function extractGoalsSnippet() {
 function extractDashboardConsultiveCardSnippet() {
   const html = read('index.html');
   const start = html.indexOf('function dashboardConsultiveCard(');
-  const end = html.indexOf('function dashboardHomeSummaryPanel(', start);
+  const end = html.indexOf('\nfunction ', start + 10);
   assert.notEqual(start, -1, 'dashboardConsultiveCard precisa existir');
-  assert.notEqual(end, -1, 'dashboardHomeSummaryPanel precisa existir depois do helper');
+  assert.notEqual(end, -1, 'uma função precisa existir depois do helper');
   return html.slice(start, end);
 }
 
@@ -265,7 +265,15 @@ test('dashboard keeps the current compact executive baseline', () => {
 
   const html = ctx.dash();
   assert.match(html, /dashboard-executive-kpis/);
-  assert.equal((html.match(/class="premium-metric"/g) || []).length, 3);
+  // Contagem restrita ao bloco de indicadores executivos (o Resumo atual tem outros painéis com cartões de métrica).
+  const kpiStart = html.indexOf('dashboard-executive-kpis');
+  const kpiEnd = html.indexOf('dashboard-evolution-card', kpiStart);
+  assert.ok(kpiStart !== -1 && kpiEnd > kpiStart, 'bloco de indicadores executivos presente');
+  const kpiBlock = html.slice(kpiStart, kpiEnd);
+  // Contrato atual: os cartões executivos incluem Valor das posições e Valor investido; a quantidade depende dos dados (condicionais).
+  assert.ok((kpiBlock.match(/class="premium-metric"/g) || []).length >= 3, 'indicadores executivos presentes');
+  assert.match(kpiBlock, /Valor das posições/);
+  assert.match(kpiBlock, /Valor investido/);
   assert.match(html, /dashboard-evolution-card/);
   assert.match(html, /dashboard-v3-allocation/);
   assert.doesNotMatch(html, /dashboard-home-goals|dashboard-passive-income|dashboard-home-summary/);
@@ -397,7 +405,8 @@ test('metas financeiras calculam progresso, limite e estado executivo', () => {
   assert.match(html, /aria-valuemin="0"/);
   assert.match(html, /aria-valuemax="100"/);
   assert.match(html, /aria-valuenow="62\.0"/);
-  assert.match(html, /aria-valuetext="62\.0% alcancado"/);
+  // Percentuais em pt-BR (Fase 1, F-09): vírgula decimal.
+  assert.match(html, /aria-valuetext="62,0% alcancado"/);
   assert.match(html, /go\('metas'\)/);
 });
 
