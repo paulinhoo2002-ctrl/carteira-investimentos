@@ -479,6 +479,7 @@ test('corrigir o valor de outro (kind outro) limpa o erro de qm-outro-value', ()
 // ---------------------------------------------------------------------------
 
 const OPEN_SOURCE = [
+  extractFunctionSource('quickMovementEscape', 'function openQuickMovement'),
   extractFunctionSource('openQuickMovement', 'function closeQuickMovement'),
   extractFunctionSource('closeQuickMovement', 'function rfExistingAssetOptionsHtml'),
   extractFunctionSource('normalizeQuickMovementKind', 'function quickMovementKindLabel'),
@@ -498,6 +499,9 @@ function openCloseContext({ error = 'erro pendente', field = 'qm-ti' } = {}) {
     normalizeType: (v, fallback = 'Ação') => String(v || '').trim() || fallback,
     render: () => {},
     withScrollPreserved: (fn) => { fn(); },
+    // Ambiente mínimo do navegador: openQuickMovement/closeQuickMovement leem document/window (foco e ESC).
+    document: { activeElement: null, body: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} },
+    window: {},
   };
   vm.runInNewContext(`${OPEN_SOURCE}\nthis.open = openQuickMovement; this.close = closeQuickMovement;`, context);
   return context;

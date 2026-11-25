@@ -69,18 +69,56 @@ test('SM189.78J - movimentação: Tab e Shift+Tab não escapam do diálogo e Esc
   });
 });
 
-test('SM189.78J - movimentação: alternar entre opções do diálogo mantém o foco dentro dele', async () => {
+test('SM189.78J - movimentação: alternativas reais são alternadas por teclado, com ordem de foco, contenção e retorno verificados', async () => {
   await withPage(390, async page => {
-    await page.evaluate(() => openQuickMovement('compra'));
+    await page.evaluate(() => {
+      const t = [...document.querySelectorAll('button')].find(b => /Novo lançamento/.test(b.textContent));
+      if (!t) throw new Error('gatilho "Novo lançamento" ausente');
+      t.focus();
+      openQuickMovement('compra');
+    });
     await page.waitForTimeout(300);
-    const chips = await page.evaluate(() => [...document.querySelectorAll('.quick-movement-modal .dash-chip, .quick-movement-modal [role="tab"]')].length);
-    if (chips === 0) return; // diálogo sem alternativas nesta fixture: nada a alternar
-    const target = await page.evaluate(() => { const c = [...document.querySelectorAll('.quick-movement-modal .dash-chip, .quick-movement-modal [role="tab"]')].find(c => c.getAttribute('aria-pressed') !== 'true' && c.getAttribute('aria-selected') !== 'true'); if (!c) return false; c.focus(); return true; });
-    if (!target) return;
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(300);
-    const inside = await page.evaluate(() => !!document.activeElement.closest('.quick-movement-modal'));
-    assert.ok(inside, 'após Enter na opção o foco continua no diálogo');
+    // Sem alternativas o teste falha explicitamente (não há aprovação silenciosa).
+    const alternatives = await page.evaluate(() => [...document.querySelectorAll('.quick-movement-modal .dash-chip')].map(b => b.textContent.trim()));
+    assert.ok(alternatives.length >= 5, `alternativas do diálogo ausentes (encontradas: ${alternatives.length})`);
+    const focusables = await page.evaluate(() => [...document.querySelectorAll('.quick-movement-modal button:not([disabled]),.quick-movement-modal input:not([disabled]),.quick-movement-modal select:not([disabled]),.quick-movement-modal textarea:not([disabled])')].filter(e => e.getClientRects().length).length);
+    assert.ok(focusables >= alternatives.length, 'diálogo com controles focáveis');
+    // Ordem de foco: primeiro controle recebe o foco ao abrir.
+    const first = await page.evaluate(() => !!document.activeElement.closest('.quick-movement-modal'));
+    assert.ok(first, 'foco entra no diálogo ao abrir');
+    // Alterna cada alternativa por teclado e confirma que o foco permanece nela.
+    for (const label of alternatives.slice(0, 5)) {
+      // Após a alternativa de Renda Fixa o diálogo mostra abas de RF; volta à base para testar as demais.
+      if (!(await page.evaluate(() => document.querySelectorAll('.quick-movement-modal .dash-chip').length))) {
+        await page.evaluate(() => openQuickMovement('compra'));
+        await page.waitForTimeout(250);
+      }
+      const reached = await page.evaluate(label => {
+        const chip = [...document.querySelectorAll('.quick-movement-modal .dash-chip')].find(b => b.textContent.trim() === label);
+        if (!chip) return false;
+        chip.focus();
+        return document.activeElement === chip;
+      }, label);
+      assert.ok(reached, `alternativa focável: ${label}`);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(250);
+      const after = await page.evaluate(() => ({ text: document.activeElement.textContent.trim(), inModal: !!document.activeElement.closest('.quick-movement-modal'), open: !!document.querySelector('.quick-movement-modal') }));
+      assert.equal(after.open, true, `diálogo permanece aberto após ${label}`);
+      assert.ok(after.inModal, `foco permanece no diálogo após ${label}`);
+      // Renda Fixa troca o layout do diálogo (as alternativas dão lugar às abas de RF): o foco segue para a primeira aba de RF, ainda no diálogo.
+      const expectedText = label === '💼 Renda Fixa' ? 'Aplicar' : label;
+      assert.equal(after.text, expectedText, `foco na alternativa escolhida ou no primeiro controle do novo conteúdo (${label}); foco atual: ${after.text}`);
+    }
+    // Tab e Shift+Tab não escapam do diálogo após as trocas.
+    let escapes = 0;
+    for (let i = 0; i < 30; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement.closest('.quick-movement-modal')))) escapes++; }
+    for (let i = 0; i < 30; i++) { await page.keyboard.press('Shift+Tab'); if (!(await page.evaluate(() => !!document.activeElement.closest('.quick-movement-modal')))) escapes++; }
+    assert.equal(escapes, 0, 'Tab e Shift+Tab contidos no diálogo');
+    // Escape fecha e devolve o foco ao gatilho original.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(() => !!document.querySelector('.quick-movement-modal')), false, 'Escape fecha o diálogo');
+    assert.match(await page.evaluate(() => document.activeElement.textContent.trim()), /Novo lançamento/, 'foco volta ao gatilho original');
   });
 });
 

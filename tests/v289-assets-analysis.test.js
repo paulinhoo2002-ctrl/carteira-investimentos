@@ -199,7 +199,8 @@ test('V291 C2 Análise prioritizes interpretation and keeps secondary detail und
 test('V291 C3 Movimentações opens on Extrato, preserves signed entries, and keeps contributions distinct from patrimony', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     await openDesktopRoute(page, 'Lançamentos');
-    await page.getByRole('heading', { name: 'Aportes', exact: true }).waitFor();
+    // Título da tela de movimentações é "Lançamentos" (rótulo de navegação aprovado no SM189.78I).
+    await page.getByRole('heading', { name: 'Lançamentos', exact: true }).waitFor();
 
     const extract = page.locator('.aporte-premium .aporte-extract');
     const extractOpensFirst = await extract.isVisible();
@@ -240,7 +241,8 @@ test('V291 C3 Movimentações opens on Extrato, preserves signed entries, and ke
     for (const selector of ['.aporte-history-date', '.aporte-kind', '.aporte-history-ticker', '.aporte-history-total', '.aporte-history-unit']) {
       assert.ok((await row.locator(selector).innerText()).trim(), `Extrato precisa exibir ${selector}`);
     }
-    assert.equal((await row.locator('.aporte-history-date').innerText()).trim(), '2026-05-06');
+    // Datas exibidas em pt-BR (dd/mm/aaaa), convenção aprovada na Fase 1 (F-09).
+    assert.equal((await row.locator('.aporte-history-date').innerText()).trim(), '06/05/2026');
     assert.equal((await row.locator('.aporte-kind').innerText()).trim(), 'Compra');
     assert.equal((await row.locator('.aporte-history-ticker').innerText()).trim(), 'QAAA3');
     assert.match((await row.locator('.aporte-history-total').innerText()).trim(), /^\+/u, 'Compra deve manter sinal positivo no extrato');
