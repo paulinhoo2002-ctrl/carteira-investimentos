@@ -27365,10 +27365,14 @@ function assetRankingListHtml(rows, mode){
       ${listRows.map((row,idx)=>assetRankingRowHtml(row, idx+1)).join('')}
     </div>`;
 }
-function assetPremiumSection(title, subtitle, count, body, tone='muted', expanded=false){
+function assetPremiumSection(title, subtitle, count, body, tone='muted', expanded=false, collapsed=false){
+  // Seções secundárias da Análise abrem recolhidas; "Maiores concentrações" e "Merecem atenção" seguem abertas (contrato V291 C2).
+  collapsed=collapsed || ['Maiores altas','Maiores baixas','Maiores posições','Dados incompletos','Exposição por setor'].includes(title);
   const icon=title.includes('alta')?'trend':title.includes('baixa')?'attention':title.includes('posição')?'ranking':title.includes('concentra')?'concentration':title.includes('incompleto')?'readonly':'attention';
-  const openByDefault=expanded||Number(count)>0;
-  return `<details class="asset-premium-section" ${openByDefault?'open':''}>
+  // Seções secundárias (collapsed) respeitam a escolha do usuário durante a sessão; as demais mantêm o padrão antigo.
+  const remembered=collapsed && S.analysisSectionOpen && Object.prototype.hasOwnProperty.call(S.analysisSectionOpen, title) ? S.analysisSectionOpen[title] : null;
+  const openByDefault=remembered!==null ? remembered : (expanded || (!collapsed && Number(count)>0));
+  return `<details class="asset-premium-section" data-section="${esc(title)}"${collapsed?' data-collapsible-section="1" ontoggle="setAssetSectionOpen(this)"':''} ${openByDefault?'open':''}>
     <summary>
       <div style="min-width:0"><div class="asset-premium-section-title wave-b-heading">${waveBIcon(icon)}<span>${esc(title)}</span></div><div class="asset-premium-section-sub">${esc(subtitle)}</div></div>
       <span class="asset-premium-section-meta analysis-pill ${esc(tone)}">${count} ${count===1?'ativo':'ativos'}</span>
@@ -27410,6 +27414,10 @@ function assetInsightRowHtml(row, mode){
   }
   return `<div class="asset-insight-row"><div class="asset-insight-main"><div class="asset-insight-title">${esc(row.ticker)}</div><div class="asset-insight-sub">${esc(row.type)} · ${row.pct!=null?fmtP(row.pct):'rentabilidade indisponível'}</div></div><div class="asset-insight-value"><span class="analysis-pill signal ${esc(signal.tone)}">${esc(signalLabels[signal.label]||signal.label)}</span></div></div>`;
 }
+function setAssetSectionOpen(el){
+  if(!el || !el.dataset || !el.dataset.section) return;
+  S.analysisSectionOpen={...(S.analysisSectionOpen||{}), [el.dataset.section]: !!el.open};
+}
 function assetAnalysisBlock(rowsInput){
   const rows=Array.isArray(rowsInput) ? rowsInput : assetAnalysisRows();
   const assetsByTicker=new Map((S.assets||[]).map(a=>[String(a.ticker||'').trim().toUpperCase(),a]));
@@ -27444,11 +27452,11 @@ function assetAnalysisBlock(rowsInput){
       ${assetPremiumSection('Merecem atenção','Risco, queda ou concentração.',attention.length,attention.length?attention.map(r=>assetInsightRowHtml(r,'attention')).join(''):'<div class="asset-premium-empty">Nenhum alerta relevante com os critérios atuais.</div>','warn',true)}
     </div>
     <div class="asset-premium-grid">
-      ${assetPremiumSection('Maiores altas','Ativos acima do preço médio e em alta.',positives.length,positives.length?positives.map(r=>assetPerformanceRowHtml(r,maxPositive,'positive')).join(''):performanceEmpty,'ok')}
+      ${assetPremiumSection('Maiores altas','Ativos acima do preço médio e em alta.',positives.length,positives.length?positives.map(r=>assetPerformanceRowHtml(r,maxPositive,'positive')).join(''):performanceEmpty,'ok',false,true)}
       ${assetPremiumSection('Maiores baixas','Ativos abaixo do preço médio.',negatives.length,negatives.length?negatives.map(r=>assetPerformanceRowHtml(r,maxNegative,'negative')).join(''):performanceEmpty,'danger')}
     </div>
     <div class="asset-premium-grid compact">
-      ${assetPremiumSection('Maiores posições','Ativos com maior peso financeiro.',positions.length,positions.length?positions.map(r=>assetInsightRowHtml(r,'position')).join(''):performanceEmpty,'info')}
+      ${assetPremiumSection('Maiores posições','Ativos com maior peso financeiro.',positions.length,positions.length?positions.map(r=>assetInsightRowHtml(r,'position')).join(''):performanceEmpty,'info',false,true)}
       ${assetPremiumSection('Dados incompletos','Ativos que pedem revisão de base.',incomplete.length,incomplete.length?incomplete.map(r=>assetInsightRowHtml(r,'incomplete')).join(''):'<div class="asset-premium-empty">Todos os ativos possuem dados suficientes.</div>','muted')}
     </div>
     <div class="asset-premium-grid compact asset-analysis-sector-grid">
