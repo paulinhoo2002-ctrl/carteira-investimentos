@@ -12,7 +12,7 @@ Sonda somente leitura, servidor local, fixture sintética `applyRichFixture` com
 | 45ad4dd | 2 | + `dd` "Resultado não realizado — Somente posições com cotação conhecida" |
 | HEAD | 2 | igual a 45ad4dd |
 
-Chip "Resultado não realizado" no topo da mesma tela, nos três checkpoints: exibe indisponível (`—`) com `S.quotes = {}`.
+Chip "Resultado não realizado" no topo da mesma tela: **correção desta leitura** — com `S.quotes = {}` ele exibe `+ R$ 4.575,00`. A primeira sonda não capturou o texto porque o chip estava fragmentado; a afirmação original de que ele era indisponível estava errada.
 
 Sonda: `C:/Projetos/_mission-logs/sm189-79a/rent-probe.js` (resultado em `rent-probe.json`).
 
