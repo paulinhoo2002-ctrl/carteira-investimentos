@@ -23,11 +23,11 @@ const git = args => execFileSync('git', ['--no-optional-locks', ...args], { cwd:
 
 const STABLE_ROUTES = ['ativos', 'aportes', 'analise', 'patrimonio', 'rentabilidade', 'renda-fixa', 'ajudar', 'relatorios', 'irpf', 'ia', 'confiabilidade'];
 const STATES = {
-  rich: page => applyRichFixture(page),
-  partial: page => applyV17Fixture(page),
-  noquotes: async page => { await applyRichFixture(page); await page.evaluate(() => { S.quotes = {}; render(); }); },
+  rich: page => applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z')),
+  partial: page => applyV17Fixture(page, new Date('2026-11-08T15:00:00.000Z')),
+  noquotes: async page => { await applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z')); await page.evaluate(() => { S.quotes = {}; render(); }); },
   empty: async page => {
-    await applyRichFixture(page);
+    await applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z'));
     await page.evaluate(() => {
       S.assets = []; S.aportes = []; S.proventos = []; S.rfEvents = []; S.quotes = {};
       const w = S.wallets && S.wallets[0];
@@ -49,7 +49,7 @@ const tokens = text => {
 const declaredAdditions = (state, route) => {
   const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fase1a-golden.json'), 'utf8'));
   return golden.intentionalDifferences
-    .filter(item => item.id === 'SM189.77B')
+    .filter(item => item.id === 'SM189.77B' || item.id === 'SM189.79A1-RENT-UNREALIZED')
     .flatMap(item => item.tokenAdditions || [])
     .filter(entry => entry.state === state && entry.route === route)
     .flatMap(entry => entry.tokens);

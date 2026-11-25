@@ -236,7 +236,71 @@
      "to": 0
     }
    ]
-  }
+  },
+ {
+  "id": "SM189.79A1-RENT-UNREALIZED",
+  "area": "rentabilidade (resultado não realizado e resultado por venda)",
+  "description": "Resultado não realizado do chip e do detalhe usa o mesmo modelo canônico, com procedência de preço comprovada. Partial mostra R$ 4.815,00 nos dois (13 posições com base válida, RF pelo motor). Empty mostra resultado zero e Sem posições. Noquotes deixa de somar preço armazenado sem procedência. Patrimônio, cobertura geral e demais indicadores não mudam.",
+  "registro": [
+   {
+    "ROUTE": "rentabilidade",
+    "FIXTURE": "partial",
+    "INDICATOR": "Resultado não realizado (chip e detalhe)",
+    "BEFORE": "chip R$ 4.815,00 · detalhe Indisponível",
+    "AFTER": "chip R$ 4.815,00 · detalhe R$ 4.815,00",
+    "EXPECTED": "R$ 4.815,00 nos dois consumidores",
+    "FINANCIAL_REASON": "RF valorada pelo motor de RF e renda variável com cotação comprovada",
+    "AUTHORIZED_DIFFERENCE": "R$ 4.815,00 aparece também no detalhamento"
+   },
+   {
+    "ROUTE": "rentabilidade",
+    "FIXTURE": "empty",
+    "INDICATOR": "Resultado realizado, não realizado e total",
+    "BEFORE": "chip Indisponível; detalhe não realizado R$ 0,00 sem rótulo de posições",
+    "AFTER": "chip R$ 0,00 · Sem posições; detalhe não realizado R$ 0,00 · Sem posições; realizado e total R$ 0,00",
+    "EXPECTED": "Resultado zero e apresentação Sem posições",
+    "FINANCIAL_REASON": "Carteira sem posições: zero numérico conhecido",
+    "AUTHORIZED_DIFFERENCE": "Três tokens R$ 0,00 adicionais na seção de resultado"
+   },
+   {
+    "ROUTE": "rentabilidade",
+    "FIXTURE": "noquotes",
+    "INDICATOR": "Resultado não realizado (chip)",
+    "BEFORE": "R$ 4.575,00",
+    "AFTER": "Indisponível",
+    "EXPECTED": "Indisponível quando faltar procedência válida; RF legítima preservada",
+    "FINANCIAL_REASON": "Preço armazenado sem origem comprovada não é preço conhecido",
+    "AUTHORIZED_DIFFERENCE": "Token $4.575,00 removido de rentabilidade; patrimônio e demais indicadores preservados (ver DEFEITO-PATRIMONIO)"
+   }
+  ],
+  "tokenAdditions": [
+   {
+    "state": "partial",
+    "route": "rentabilidade",
+    "tokens": [
+     "$4.815,00"
+    ]
+   },
+   {
+    "state": "empty",
+    "route": "rentabilidade",
+    "tokens": [
+     "$0,00",
+     "$0,00",
+     "$0,00"
+    ]
+   }
+  ],
+  "tokenChanges": [
+   {
+    "state": "noquotes",
+    "route": "rentabilidade",
+    "token": "$4.575,00",
+    "from": 1,
+    "to": 0
+   }
+  ]
+ }
  ],
  "expected": {
   "rich": {

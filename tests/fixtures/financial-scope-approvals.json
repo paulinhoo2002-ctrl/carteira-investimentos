@@ -764,6 +764,69 @@
     {
       "file": "index.html",
       "text": "<div class=\"mu\" style=\"font-size:12px;line-height:1.35\">${total>0 ? `${unvaluedCount>0 ? `Avaliação parcial: ${unvaluedCount} posição(ões) sem cotação · percentuais só das avaliadas · ` : ''}Atual: ${actualPct.toFixed(1).replace('.',',')}% · Diferença: ${diff>=0?'+':''}${diff.toFixed(1).replace('.',',')}%` : 'Sem posições para comparar ainda'}</div>"
+    },
+    {
+      "file": "index.html",
+      "text": "const unrealizedModel=engine.buildPerformanceIntelligence({assets:marketAssets,externalFlows:[],income:[],realized:[]});",
+      "function": "v252CanonicalModel",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Modelo canônico: base de procedência do resultado não realizado",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "model.unrealized={result:unrealizedModel.portfolio.unrealizedResult,rows:unrealizedModel.rows,coverage:unrealizedModel.coverage};",
+      "function": "v252CanonicalModel",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Modelo canônico: base de procedência do resultado não realizado",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedTotal = codes.length === 0 ? 0 : (unknownRealized.length || perTicker.length === 0) ? null : perTicker.reduce((s, x) => s + x.r.realizedTotal, 0);",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Resultado realizado de carteira vazia = 0 (contrato EMPTY)",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const unrealized = empty ? 0 : (canonicalModel ? canonicalModel.portfolio.unrealizedResult : null);",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Resultado não realizado do detalhe = mesma fonte do chip",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const unpriced = empty ? 0 : (canonicalModel ? canonicalModel.unrealized.rows.filter(r => r.status !== 'PASS').length : perTicker.length);",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Contagem de posições sem base válida, a partir do modelo canônico",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "return { perTicker, realizedTotal, unknownRealized, sales, feesUnknown, unrealized, unpriced, empty, total: (realizedTotal !== null && unrealized !== null) ? realizedTotal + unrealized : null };",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Retorno da análise com unrealized canônico, empty e total condicionado",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedNote = a.empty ? 'Sem posições' : a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;",
+      "function": "rentRealizedSectionHtml",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Nota \"Sem posições\" para carteira vazia",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
     }
   ],
   "approvedFinancialRemovals": [
