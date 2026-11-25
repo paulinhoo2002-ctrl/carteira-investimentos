@@ -1,9 +1,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { execFileSync } = require('node:child_process');
 
 const repoRoot = path.join(__dirname, '..');
+
+// Encerramento documental da Fase 208 (PR #212, merge em main). Commit imutável, verificável em origin/main.
+const PHASE_208_CLOSURE_COMMIT = '454edf021b26de9aa819e6c82c46e5b33a5dd6a1';
+const FORBIDDEN_IN_DOCUMENTARY_CLOSURE = ['index.html'];
 
 function readUtf8WithoutBom(relativePath) {
   const filePath = path.join(repoRoot, relativePath);
@@ -16,17 +22,21 @@ function readUtf8WithoutBom(relativePath) {
   return text;
 }
 
+// Arquivos alterados por UM commit (escopo delimitado; não usa a branch inteira nem HEAD como baseline).
+function changedFilesOfCommit(commit, cwd = repoRoot) {
+  const out = execFileSync('git', ['show', '--name-only', '--no-renames', '--format=', commit], { cwd, encoding: 'utf8' });
+  return out.trim().split(/\r?\n/).filter(Boolean);
+}
+
+function documentaryViolations(commit, cwd = repoRoot) {
+  const changed = changedFilesOfCommit(commit, cwd);
+  return changed.filter(file => FORBIDDEN_IN_DOCUMENTARY_CLOSURE.includes(file));
+}
+
 test('fase 208 encerrada documentalmente no roadmap', () => {
   const roadmap = readUtf8WithoutBom('docs/project-phases-roadmap.md');
   const doc = readUtf8WithoutBom('docs/phase-208-data-quality.md');
-  const changedFiles = require('node:child_process')
-    .execFileSync('git', ['diff', '--name-only', 'origin/main...HEAD'], { cwd: repoRoot, encoding: 'utf8' })
-    .trim()
-    .split(/\r?\n/)
-    .filter(Boolean);
-  const indexedDist = require('node:child_process')
-    .execFileSync('git', ['ls-files', 'modern/dist'], { cwd: repoRoot, encoding: 'utf8' })
-    .trim();
+  const indexedDist = execFileSync('git', ['ls-files', 'modern/dist'], { cwd: repoRoot, encoding: 'utf8' }).trim();
 
   assert.match(roadmap, /- fase atual: nenhuma;/);
   assert.match(roadmap, /- branch atual: main;/);
@@ -53,6 +63,49 @@ test('fase 208 encerrada documentalmente no roadmap', () => {
   assert.match(doc, /overflow de 768px corrigido/i);
   assert.match(doc, /git revert 4c73ed85f1f602b89fc3f7fe1a42e3d34d0a2575/);
 
-  assert.equal(changedFiles.includes('index.html'), false, 'encerramento documental nao pode alterar index.html');
+  assert.deepEqual(documentaryViolations(PHASE_208_CLOSURE_COMMIT), [], 'encerramento documental da Fase 208 nao pode alterar index.html');
   assert.equal(indexedDist, '', 'modern/dist deve permanecer fora do indice');
+});
+
+// Testes do próprio guard: repositório temporário com histórico controlado.
+function makeRepo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phase208-guard-'));
+  const git = args => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+  git(['init', '-q']);
+  const commitFiles = (files, msg) => {
+    for (const [rel, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), content);
+    }
+    git(['add', '-A']);
+    git(['commit', '-q', '-m', msg]);
+    return git(['rev-parse', 'HEAD']);
+  };
+  return { dir, commitFiles };
+}
+
+test('guard positivo: commit documental sem index.html passa', () => {
+  const r = makeRepo();
+  r.commitFiles({ 'index.html': '<html></html>' }, 'base');
+  const closure = r.commitFiles({ 'docs/phase.md': 'ok' }, 'docs');
+  assert.deepEqual(documentaryViolations(closure, r.dir), []);
+});
+
+test('guard negativo: commit documental que altera index.html falha', () => {
+  const r = makeRepo();
+  r.commitFiles({ 'index.html': '<html></html>' }, 'base');
+  const closure = r.commitFiles({ 'docs/phase.md': 'ok', 'index.html': '<html>x</html>' }, 'docs+index');
+  assert.deepEqual(documentaryViolations(closure, r.dir), ['index.html']);
+});
+
+test('sem falso positivo: alteração legítima em index.html fora do commit documental não é reportada', () => {
+  const r = makeRepo();
+  r.commitFiles({ 'index.html': '<html></html>' }, 'base');
+  const closure = r.commitFiles({ 'docs/phase.md': 'ok' }, 'docs');
+  r.commitFiles({ 'index.html': '<html>feature</html>' }, 'feature posterior');
+  assert.deepEqual(documentaryViolations(closure, r.dir), []);
+});
+
+test('baseline inválido ou ausente falha explicitamente', () => {
+  assert.throws(() => documentaryViolations('0000000000000000000000000000000000000000'), /bad object|unknown revision|ambiguous|fatal/i);
 });
