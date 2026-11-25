@@ -26,7 +26,7 @@ test('Wave 3 blocks duplicate submissions and restores controls', () => {
 });
 
 test('Wave 3 preserves contextual accessibility feedback', () => {
-  assert.match(html, /aria-busy="\$\{S\.qInFlight\?'true':'false'\}"/);
+  assert.match(html, /aria-busy="\$\{S\.quickMovementSaving\?'true':'false'\}"/);
   assert.match(html, /aria-busy="\$\{S\.pdfBusy\?'true':'false'\}"/);
   assert.match(html, /aria-busy="\$\{state\.status==='loading'\?'true':'false'\}"/);
   assert.match(html, /role="status" aria-live="polite"/);
