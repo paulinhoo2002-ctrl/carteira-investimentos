@@ -10,18 +10,11 @@ function browserPath() {
     .filter(Boolean).find(candidate => { try { fs.accessSync(candidate); return true; } catch { return false; } });
 }
 
+// Servidor oficial de teste: injeta o marcador de runtime QA (sem ele o app cai no gate de Firebase).
 async function startServer(root) {
-  const server = http.createServer(async (req, res) => {
-    try {
-      const pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
-      const filePath = path.normalize(path.join(root, pathname === '/' ? '/index.html' : pathname));
-      if (!filePath.startsWith(root)) { res.writeHead(403); return res.end(); }
-      res.writeHead(200, { 'Content-Type': path.extname(filePath) === '.html' ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8' });
-      res.end(await fsp.readFile(filePath));
-    } catch { res.writeHead(404); res.end(); }
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  return { server, url: `http://127.0.0.1:${server.address().port}/index.html?testMode=1` };
+  const { startLocalHttpServer } = require('./local-http-server');
+  const harness = await startLocalHttpServer(root);
+  return { server: harness.server, url: harness.url };
 }
 
 for (const [width, height] of [[390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
@@ -37,13 +30,15 @@ for (const [width, height] of [[390, 844], [430, 932], [768, 1024], [1366, 768],
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(harness.url, { waitUntil: 'networkidle' });
-      const result = await page.evaluate(() => {
-        const inspect = route => { go(route); return document.querySelector('.wrap')?.textContent || ''; };
-        const dashboard = inspect('dashboard');
+      const result = await page.evaluate(async () => {
+        // go() renderiza de forma assíncrona: espera o render antes de ler o conteúdo da rota.
+        // Espera até o conteúdo da rota aparecer (ou esgota o prazo e devolve o último texto lido).
+        const inspect = async (route, expected = /./) => { go(route); let t = ''; for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 50)); t = document.querySelector('.wrap')?.textContent || ''; if (expected.test(t)) break; } return t; };
+        const dashboard = await inspect('dashboard', /Patrimônio|Total investido|Rentabilidade/);
         const dashboardCards = document.querySelector('.wrap')?.children.length || 0;
-        const dividendos = inspect('dividendos');
-        const rebalance = inspect('ajudar');
-        const ativos = inspect('ativos');
+        const dividendos = await inspect('dividendos', /Evolução|Histórico/);
+        const rebalance = await inspect('ajudar', /Rebalancear|meta|desvio/i);
+        const ativos = await inspect('ativos', /Ações|Ativos|Renda Fixa/);
         const closedDetails = [...document.querySelectorAll('.wrap details')].filter(node => !node.open).length;
         return {
           dashboard: /Patrimônio|Total investido|Rentabilidade/.test(dashboard),
