@@ -31626,6 +31626,26 @@ function dashboardConsultiveCard(title,status,text,action='',tone='muted',action
     ${actionHtml}
   </div>`;
 }
+function dashboardHomeSummaryPanel(data){
+  const p=data?.portfolio||cx();
+  const totalCurrent=Number(p.tC)||0;
+  const totalApplied=Number(p.tI)||0;
+  const totalResult=Number(p.tG)||0;
+  const totalPct=Number(p.tGP)||0;
+  return `<div class="premium-panel dashboard-home-summary">
+    <div class="premium-panel-head">
+      <div><div class="premium-panel-title">Resumo patrimonial</div><div class="premium-panel-sub">Patrimônio, capital aplicado, resultado e rentabilidade.</div></div>
+      <div class="premium-panel-badge">Visão rápida</div>
+    </div>
+    <div class="premium-metrics">
+      ${dashboardMetricCard(dashboardMetricIcon('wallet'),'Patrimônio atual',fmt(totalCurrent),totalCurrent>0?'Valor estimado da carteira':'Cadastre ativos para começar','#a78bfa','rgba(129,140,248,.16)')}
+      ${dashboardMetricCard(dashboardMetricIcon('cash'),'Total investido',fmt(totalApplied),totalApplied>0?'Capital informado na carteira':'Sem aportes registrados','#60a5fa','rgba(96,165,250,.14)')}
+      ${dashboardMetricCard(dashboardMetricIcon('trend'),'Resultado geral',fmt(totalResult),totalCurrent>0?'Diferença entre aplicado e atual':'Sem base suficiente',totalResult>=0?'#34d399':'#f87171',totalResult>=0?'rgba(52,211,153,.14)':'rgba(248,113,113,.14)')}
+      ${dashboardMetricCard(dashboardMetricIcon('percent'),'Rentabilidade',totalApplied>0?fmtP(totalPct):'—',totalApplied>0?'Cálculo sobre o capital aplicado':'Sem capital informado',totalPct>=0?'#60a5fa':'#f87171',totalPct>=0?'rgba(96,165,250,.14)':'rgba(248,113,113,.14)')}
+    </div>
+    ${(()=>{const snap=patrimonySnapshot(Number(S.dashPeriod)||12);const vals=snap.months.map(m=>m.cumulative);if(!vals.some(v=>v>0))return `<div class="dash-evolution"><div class="dash-evolution-head"><div><div class="premium-panel-title">Evolução do patrimônio</div><div class="premium-panel-sub">Acompanhe a curva após registrar seus primeiros aportes.</div></div><span class="premium-panel-badge premium-financial-badge">Patrimônio atual ${fmt(p.tC)}</span></div><div class="premium-empty">Registre movimentações na aba Aportes para acompanhar a evolução mensal.</div></div>`;return `<div class="dash-evolution"><div class="dash-evolution-head"><div><div class="premium-panel-title">Evolução do patrimônio</div><div class="premium-panel-sub">Aportes líquidos acumulados · janela de ${snap.count} meses.</div></div><span class="premium-panel-badge premium-financial-badge">Patrimônio atual ${fmt(p.tC)}</span></div>${lineChart([{values:vals,color:'#34d399',fill:'rgba(52,211,153,.16)',width:2.4}],snap.months.map(m=>m.label))}</div>`;})()}
+  </div>`;
+}
 function dashboardPassiveIncomePanel(data){
   const income=data?.income||passiveIncomeGoalStats();
   const target=Number(income.target)||0;

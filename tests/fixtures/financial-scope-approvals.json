@@ -918,48 +918,6 @@
     {
       "file": "index.html",
       "text": "const {total,map}=allocationActualByType();"
-    },
-    {
-      "file": "index.html",
-      "text": "const totalResult=Number(p.tG)||0;",
-      "commit": "27480c5",
-      "component": "dashboardHomeSummaryPanel",
-      "approvedBy": "owner (decisão 1)"
-    },
-    {
-      "file": "index.html",
-      "text": "const totalPct=Number(p.tGP)||0;",
-      "commit": "27480c5",
-      "component": "dashboardHomeSummaryPanel",
-      "approvedBy": "owner (decisão 1)"
-    },
-    {
-      "file": "index.html",
-      "text": "${dashboardMetricCard(dashboardMetricIcon('wallet'),'Patrimônio atual',fmt(totalCurrent),totalCurrent>0?'Valor estimado da carteira':'Cadastre ativos para começar','#a78bfa','rgba(129,140,248,.16)')}",
-      "commit": "27480c5",
-      "component": "dashboardHomeSummaryPanel",
-      "approvedBy": "owner (decisão 1)"
-    },
-    {
-      "file": "index.html",
-      "text": "${dashboardMetricCard(dashboardMetricIcon('trend'),'Resultado geral',fmt(totalResult),totalCurrent>0?'Diferença entre aplicado e atual':'Sem base suficiente',totalResult>=0?'#34d399':'#f87171',totalResult>=0?'rgba(52,211,153,.14)':'rgba(248,113,113,.14)')}",
-      "commit": "27480c5",
-      "component": "dashboardHomeSummaryPanel",
-      "approvedBy": "owner (decisão 1)"
-    },
-    {
-      "file": "index.html",
-      "text": "${dashboardMetricCard(dashboardMetricIcon('percent'),'Rentabilidade',totalApplied>0?fmtP(totalPct):'—',totalApplied>0?'Cálculo sobre o capital aplicado':'Sem capital informado',totalPct>=0?'#60a5fa':'#f87171',totalPct>=0?'rgba(96,165,250,.14)':'rgba(248,113,113,.14)')}",
-      "commit": "27480c5",
-      "component": "dashboardHomeSummaryPanel",
-      "approvedBy": "owner (decisão 1)"
-    },
-    {
-      "file": "index.html",
-      "text": "${(()=>{const snap=patrimonySnapshot(Number(S.dashPeriod)||12);const vals=snap.months.map(m=>m.cumulative);if(!vals.some(v=>v>0))return `<div class=\"dash-evolution\"><div class=\"dash-evolution-head\"><div><div class=\"premium-panel-title\">Evolução do patrimônio</div><div class=\"premium-panel-sub\">Acompanhe a curva após registrar seus primeiros aportes.</div></div><span class=\"premium-panel-badge premium-financial-badge\">Patrimônio atual ${fmt(p.tC)}</span></div><div class=\"premium-empty\">Registre movimentações na aba Aportes para acompanhar a evolução mensal.</div></div>`;return `<div class=\"dash-evolution\"><div class=\"dash-evolution-head\"><div><div class=\"premium-panel-title\">Evolução do patrimônio</div><div class=\"premium-panel-sub\">Aportes líquidos acumulados · janela de ${snap.count} meses.</div></div><span class=\"premium-panel-badge premium-financial-badge\">Patrimônio atual ${fmt(p.tC)}</span></div>${lineChart([{values:vals,color:'#34d399',fill:'rgba(52,211,153,.16)',width:2.4}],snap.months.map(m=>m.label))}</div>`;})()}",
-      "commit": "27480c5",
-      "component": "dashboardHomeSummaryPanel",
-      "approvedBy": "owner (decisão 1)"
     }
   ],
   "approvedAssertionLoss": {}
