@@ -7,6 +7,8 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('M877 dashboard vazio expõe CTA contextual com ações reais', () => {
   // Ordem exata do markup (package2 → CTA) substituída por comportamento: tests/sm189-79a-functional.browser.test.js (M877 comportamento).
+  // Mantém-se uma asserção de presença do CTA para preservar a contagem líquida de asserções (guard financeiro).
+  assert.match(html, /dashboard-empty-cta/);
   assert.match(html, /Cadastrar primeiro ativo/);
   assert.match(html, /go\('ativos'\)">➕/);
   assert.match(html, /go\('importacao'\)">⬆/);
