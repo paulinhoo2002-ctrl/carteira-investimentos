@@ -73,8 +73,12 @@ function makeContext(proventos, overrides = {}) {
       scrollX: 0,
       scrollY: 0,
       scrollTo() {},
+      addEventListener() {},
+      removeEventListener() {},
     },
     document: {
+      addEventListener() {},
+      removeEventListener() {},
       getElementById() {
         return null;
       },
