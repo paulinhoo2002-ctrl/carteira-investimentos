@@ -113,8 +113,12 @@ viewports.forEach(vp => {
         await page.evaluate(() => closeMobileTopMenu());
         await page.waitForTimeout(200);
       } else if (vp.w >= 1200) {
+        // Preferências da sidebar: Ocultar valores e Tema. "Configurações" saiu dos utilitários em 9bd895d (#521) e
+        // continua acessível como item do grupo "Mais" (contrato atualizado; ver SM189.79A).
         const sidebarUtilities = await measureAll('.tabs-desktop .side-utilities > button');
-        assert.ok(sidebarUtilities.length >= 3, `Utilitarios da sidebar ausentes em ${vp.label}`);
+        assert.ok(sidebarUtilities.length >= 2, `Utilitarios da sidebar ausentes em ${vp.label}`);
+        const settingsReachable = await page.evaluate(() => [...document.querySelectorAll('.tabs-desktop button.tab')].some(b => b.textContent.includes('Configurações')));
+        assert.equal(settingsReachable, true, `Configurações acessível na sidebar em ${vp.label}`);
         assertMin(sidebarUtilities, '.tabs-desktop .side-utilities > button', 'Utilitarios da sidebar', vp.label);
       }
 
@@ -156,7 +160,23 @@ viewports.forEach(vp => {
         } },
         { name: 'dividendos', checks: [{ sel: '.div-premium .btn' }, { sel: '.div-premium input', optional: true }] },
         { name: 'metas', checks: [{ sel: '.metas-shell input' }] },
-        { name: 'relatorios', checks: [{ sel: '.reports-filter button' }, { sel: '.report-format-btn', square: true }, { sel: '.report-export-actions .btn' }, { sel: '.reports-experiment-entry__button' }], functional: async () => {
+        // SM189.72-B7 (aprovado): no celular (≤430px) o período é um seletor de uma linha; os botões ficam ocultos.
+        { name: 'relatorios', checks: [{ sel: vp.w <= 430 ? 'select.reports-period-select' : '.reports-filter button' }, { sel: '.report-format-btn', square: true }, { sel: '.report-export-actions .btn' }, { sel: '.reports-experiment-entry__button' }], functional: async () => {
+          if (vp.w <= 430) {
+            const options = await page.evaluate(() => [...document.querySelectorAll('select.reports-period-select option')].map(o => o.value));
+            assert.deepEqual(options, ['month', '3m', '6m', 'year', '12m', 'all'], `opções de período no celular em ${vp.label}`);
+            const applied = await page.evaluate(() => {
+              const sel = document.querySelector('select.reports-period-select');
+              sel.value = '3m';
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+              return null;
+            });
+            await page.waitForTimeout(200);
+            const after = await page.evaluate(() => ({ selected: document.querySelector('select.reports-period-select')?.value, state: typeof reportsPeriod === 'function' ? reportsPeriod() : null }));
+            assert.equal(after.selected, '3m', `seletor mantém o período escolhido em ${vp.label}`);
+            assert.equal(after.state, '3m', `período aplicado é o estado de Relatórios em ${vp.label}`);
+            return;
+          }
           const clicked = await page.evaluate(() => {
             const btn = document.querySelector('.reports-filter button');
             if (!btn) return false;
