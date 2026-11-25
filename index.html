@@ -19548,7 +19548,7 @@ function quickMovementModal(){
       : (kind==='venda' ? 'Confirmar venda' : 'Confirmar compra'));
   const footerActions = rfMovEditorActive
     ? `<button class="btn bgh" onclick="closeQuickMovement()">Fechar</button>`
-    : `<button class="btn bsv" onclick="saveQuickMovement()">${saveLabel}</button><button class="btn bgh" onclick="closeQuickMovement()">Cancelar</button>`;
+    : `<button class="btn bsv" onclick="saveQuickMovement()" aria-busy="${S.quickMovementSaving?'true':'false'}">${saveLabel}</button><button class="btn bgh" onclick="closeQuickMovement()">Cancelar</button>`;
   return `<div class="note-overlay" role="dialog" aria-modal="true" aria-label="Nova movimentação" onclick="if(event.target===this) closeQuickMovement()">
     <div class="note-modal quick-movement-modal" style="max-width:1140px;max-height:90vh;display:flex;flex-direction:column">
       <div class="note-head">
@@ -37418,7 +37418,7 @@ function dividendMonthlyHistoryComparisonText(row){
 }
 function dividendMonthlyHistoryToggleMonth(monthKey){
   const raw=String(monthKey||'').trim();
-  const key=/^\d{4}-\d{2}$/.test(raw) ? raw.slice(0,4) : raw;
+  const key=raw; // ano (cartão anual) ou AAAA-MM (mês): preserva a chave que expandedSet compara
   if(!key) return;
   const next=new Set(Array.isArray(S.dividendMonthlyHistoryExpanded) ? S.dividendMonthlyHistoryExpanded.map(String) : []);
   if(next.has(key)) next.delete(key);
