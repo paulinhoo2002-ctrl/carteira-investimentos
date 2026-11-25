@@ -1,0 +1,1807 @@
+{
+  "_doc": "Aprovações de execução (fail-closed). Cada entrada vincula um arquivo de teste ao SHA-256 revisado. Gerado por test-execution-approve.js após scan comportamental. Alterar o arquivo exige nova aprovação.",
+  "approvals": {
+    "tests/analysis-destination.test.js": {
+      "SHA256": "3436edf0ab30aa1c6043441bed81dc4b21b8c902af001b0161fc8ca58fed1bb1",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/aportes-contributions-summary.test.js": {
+      "SHA256": "1b0525bbcf62eafe8099817da96c52f3acebc41597935580cc3617b72400f976",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/aportes-premium-clarity.smoke.test.js": {
+      "SHA256": "102a088a33c69bdff62522058e21c1ec53f7e6fae404a5085e3b20d8ce1c7b71",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/aportes-session-mode.test.js": {
+      "SHA256": "15346a0c4efa7c5343704f3a5e31db4e685251b7fc709d8fb583186f4c79e12e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/apple-pass-wave-1.test.js": {
+      "SHA256": "9549a8099123f96bcc8043452cbc48ecd8b98feebb3cc11f3b700c82393fa27a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/apple-pass-wave-2.test.js": {
+      "SHA256": "25fc0ed1122cf53e7ddc2dbb13a12abd6ffa9414f4d110b8eb8c71395c291f11",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/apple-pass-wave-3.test.js": {
+      "SHA256": "2f8b6b347cd4b0ef4675a46dd14c13bffe0e7cfc2e7d04f6d611f28dd95381a7",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/asset-data-review-filter.test.js": {
+      "SHA256": "886072fbbcb8e44320041dd39c4d8353edd24c9f01493802fa0127c11ea1d449",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/assets-performance-filter.smoke.test.js": {
+      "SHA256": "21e9ec1c048e6ce850660870be884a12e865ddafaa4dbf678d09c9e5beff14bf",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/audit-visual-canon.test.js": {
+      "SHA256": "c5ecb3ec488bb6f5345ee9f6afd4a3335978b80775b6328d7b155f0079ab8af9",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/auth-access-browser.test.js": {
+      "SHA256": "579fd4900495133830354083f2a2bfddc4324814dd2839a8c05d26fb9dd6e247",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "NETWORK_CALL",
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/backup-recovery-hardening.test.js": {
+      "SHA256": "4384853a43802e6456144bd4d1a8c9f1d73d1b69a5ca3c997b30a09c667b0683",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/broker-note-inter.test.js": {
+      "SHA256": "edd10ccbc72be072b8a0ebca2efaa53bdc8cf9cb5f91b1f2f06d32dbee271951",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/chart-interaction-contract.test.js": {
+      "SHA256": "34a23d46df14dc55e95bbbb3c7dbe8f4dd861a65f417c65eb2124f8710d5d215",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/contributions-functional.e2e.test.js": {
+      "SHA256": "bd665e913f1b1f67d60052b47c7139cab9a7bde47d70632be13e150d97cfc8a5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/corporate-events-parity.test.js": {
+      "SHA256": "7968dc8d95566d49b42635792ab582c5fe68737d30ef53ea5820305092d16a39",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dashboard-aportes-readability.smoke.test.js": {
+      "SHA256": "c9e057f7a10e2e2ecc29dd1ca45c216f6edb743f4788e37510e43e31b5d62958",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dashboard-premium-clarity.smoke.test.js": {
+      "SHA256": "e4e9d0cd6ce8dfbbd042029bd94d768395abbf70f6fe19888c299e5d247cb2f2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/data-audit-compatibility.test.js": {
+      "SHA256": "52a0e8a02ac677a9fe69ed2051824149897dcf5f2101642a71d35b4c230baa4b",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/design-system-foundation.test.js": {
+      "SHA256": "5aa9c7de6432da51d084e6e2dd69ce9fa36dfa45e556983db06f1e48c5479f0a",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/design-system-irpf-pilot.test.js": {
+      "SHA256": "4351606ea19551fbe756845af2a7c4b492bbd707574445daadccd153e89d5add",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/design-system-pilot.test.js": {
+      "SHA256": "9fa2116871a071b0d143e9fa2514905063f6a35c7efa2f8da45d005812f754cc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/design-system-rf-pilot.test.js": {
+      "SHA256": "9be9bb4e77788e4279fcd90869d46e24ed894f9c15735c04b5bb3a1fb1a96ff4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/design-system-settings-pilot.test.js": {
+      "SHA256": "73d84e697e0d67521a2771e87d6590bfb7f1bc24f92ed7aa4b8d9b43f9f038bf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividendos-clear-filters.smoke.test.js": {
+      "SHA256": "5a301bb6689059151b78a96e18aaa167f9e99cf0765728d612d290a9b24cca61",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividendos-matriz-discovery.smoke.test.js": {
+      "SHA256": "fee601c626f01281cef0eda644014bff8a34f6746dabd3081c197fc662cd9f6a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividendos-matriz-legibilidade.smoke.test.js": {
+      "SHA256": "7a5ae6c8cd0ece7aed8f62af496b7dba00f99796eebdf76ee474569224eadf50",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividends-annual-matrix-filters.smoke.test.js": {
+      "SHA256": "a60d3edcf6c1ed0b1243aa0dc49a8ad49126f0e418f55fb79411fd7a1d811a37",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividends-final-polish.test.js": {
+      "SHA256": "18ff3c0d77b7a1835e89e27bd4c3c63f13de94ac4ef48c21f1ae9b5f3338d6b2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividends-p0-ux.smoke.test.js": {
+      "SHA256": "5a44f555d03f44af65b7071b6de76dc335c998f6600e85d78893f4c50169a953",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/dividends-summary-clarity.smoke.test.js": {
+      "SHA256": "217c1e5f2ae40b491c5d2eaf445a99a313a6aadbc1046f446b73a0101b1fd15d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/executive-screens-refinement-10.smoke.test.js": {
+      "SHA256": "87032de181c6290ce6b040c1016782110f8f50bf387c89a1b0b4dcc360f90a17",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/fase1a-financial-equivalence.test.js": {
+      "SHA256": "35ee46299184a870a99e81a58c36185ff9a183d87bdcdcbe66e5e5e990c5690f",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/financial-data-legibility.test.js": {
+      "SHA256": "bec5a9e9f8a4352b9db5e07ca8864eeada8b4fa55276d53b049c9e72ef9cf75c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/fixed-income-total-return-ui.browser.test.js": {
+      "SHA256": "b62a4fa6681fe15eeb37c76f0d5bd1e7e2c326ef202ae7e1d76a003a856f1809",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/fixed-income-trust.test.js": {
+      "SHA256": "14f7e76daeb4b0d1923e645b9f5675aff9ad149a29f81b0e13b39b914294d2d2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/fixed-income-valuation-contract.test.js": {
+      "SHA256": "eb15218f7a4aa196eca8a1867af3f2c70fc73a84298235445602696f0d05e34f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/goals-contextual-continuity.test.js": {
+      "SHA256": "60361596dd913c1792893250bf3ea4dc138488fb2a8f2d6e949e824732b59ce5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/goals-functional.e2e.test.js": {
+      "SHA256": "dd5c5188b0483a3c2868c192ae0d03e86684af3d2cab14b1a71f42fb17f23bdf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/governance-skills-policy.test.js": {
+      "SHA256": "3ef8a027a8d2c9ed41cbe55bc4d52af1e6829589664419a2756f3b3df4cecefa",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/historical-coverage-engine.test.js": {
+      "SHA256": "43fc796092f56c9ce97a02e33cc3168d7b1bf212892f18b29f2f4fb970ea737f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/import-center-architecture.test.js": {
+      "SHA256": "bc7faec0c96bfbf94ba9a66128f8cecceed39c911978733203dcd508acc7018a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/import-fixture-manifest.test.js": {
+      "SHA256": "6dd14d54a715b5e52a9b98691c4ee7f17eb10185fc62f25aa19ebf6816718ba1",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/index-integrity.test.js": {
+      "SHA256": "5fb2f77f0bc8ee59edde774a80b79247020120736f6e5c6668b7492ba6b3909c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/inline-script-syntax.test.js": {
+      "SHA256": "e81d6f39fdd87455a6ce92edf36ffa8600e41caa7fb5440a0bba13b366f18af7",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ipca-list-diagnostics.test.js": {
+      "SHA256": "2ec3a61b93bf989ddf92936b59bbc1e2bbd9f829acef5a884c1b7e0f194b738f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-annual-state-machine.test.js": {
+      "SHA256": "d905aafcd9bc9bf3589d220cc38386050443e19c8e21dad7be5f619dc350d7af",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-audit-api.test.js": {
+      "SHA256": "a95df81d5ec73e5313d8aaf376ce11d8436fe8fb05a720c3b645b5417a0e055c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-contracts.test.js": {
+      "SHA256": "11a5aa2a68ed70792d0aedb3dac95bad7bb2c35ec1af87dcab2089acf4431a23",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-darf-guard.test.js": {
+      "SHA256": "7033fef3b11e3378d7598bbaa87e24c110a7736d5c51c0e326e68eb906878f7e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-fees-irrf-losses.test.js": {
+      "SHA256": "0036825d809c706706efb9149d7fb21731a9af3e20e78a6e4e64428cb39c8498",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-hardening.test.js": {
+      "SHA256": "7612321c47e3488e014cdb321c0d66ab9ece3427ab5397dc7c1e724b7b53a404",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-ingest.test.js": {
+      "SHA256": "ad56efaec8ffda89e1efefc990c1b40c6552e74ab7083c3d03983ae86d8299da",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-matcher.test.js": {
+      "SHA256": "f6328ce0b1bc9b05c786e3b73acb562948b362a7a69e706867d79408ae7c5bad",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-matrix-blockers-coverage.test.js": {
+      "SHA256": "3b9d5cf1ae159a6ab49041a62d2eafd236c2f7624db7e4a6655994289df3fb46",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-monthly-dryrun.test.js": {
+      "SHA256": "e2c5c7007fa888a7a47738a7e5e624c60b6eb832c68f86c6989d7e2a3f9d628c",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-monthly-state-machine.test.js": {
+      "SHA256": "5eb89f22f80a2ec13669e896a875ce14a8a7fbb9d147fb4b23f01dcc1b3a05a8",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-opening-evidence.test.js": {
+      "SHA256": "f52bea59eeca4b69d140471293bc309143bbc6bdf26204459e8e403ea812df57",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-opening-v1.test.js": {
+      "SHA256": "5f7a5caccf04cd67e6f74fb0e2f63064e6f1c77a2c8c876139bac42014ff0bd5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-precedence.test.js": {
+      "SHA256": "2a9b015245909ee0258b42ae5d8476abdcd50645bb1830199a36ff5c28173bfd",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-promotion.test.js": {
+      "SHA256": "48dd81350a9cece59be69b41c78252cd094de54381c1b01895867772024e48a0",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-real-dry-run.test.js": {
+      "SHA256": "561fc39e5fddb76b857dfc72ff7bcd14f0dad29cea155a858e5155d3e3015893",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-rule-authority.test.js": {
+      "SHA256": "78f670e5a9f2483e99c24d7a2b8dff1e7b2db982b18ce9e5d5693e86a82877db",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-tax-ledger.test.js": {
+      "SHA256": "88859492306a2f2f98473d1a9f11f9b35274cfd88b71c4f2cb424f25cf98d82a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ir2026-ui-readiness.test.js": {
+      "SHA256": "b44a2a43652cfcb4df8f20f547b20df1d1adb548bf9ec86faf6c4454b99a364d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/irpf-surface.smoke.test.js": {
+      "SHA256": "a7608ec27ec9ba24bda7cb25c4fc5d395bebad57f52e4e2d0468ebf62a33a30d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/legacy-assets-active-wallet-host.smoke.test.js": {
+      "SHA256": "fc7546143710ad2f3cd07317365dccb0111e2d81b37c68a18582dd548642dfc6",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/legacy-assets-active-wallet-host.test.js": {
+      "SHA256": "7d7b1db42c9b2c974debb969e2d91d208428330401af9dbfc8b71d72b8bb7728",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/legacy-assets-runtime-map.test.js": {
+      "SHA256": "e4efa693960d1e91e020789a026e66da22d6ad65eeef133c5f56c4769a98c037",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/legacy-reports-source.test.js": {
+      "SHA256": "49f5d1202ad77b2f8ea4c8a33354df80d5c3327d64eebf90577c26ec8f303463",
+      "REVIEW_SIGNALS": [
+        "NETWORK_CALL"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/local-synthetic-qa.browser.test.js": {
+      "SHA256": "3ccb4e551956672836e33bd6f14aef8504ea0f8cb3def3a0674351ab4162c9f4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/m554-history-coverage.test.js": {
+      "SHA256": "912b88a0a687f73cc19e313511fba4b80d523f22ce685e51062946bc5f16583a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/m562-dividends-premium.test.js": {
+      "SHA256": "fb6c6802f55d5740406fba3799b3e0d07e00f46f0e1275b7d1167e14d45ee022",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/mobile-overflow-controls.smoke.test.js": {
+      "SHA256": "55d22c1e0b4d655e1f5fe4b5f7b14740bb2a0d6bdad69b110fc176ce57fc4391",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-architecture-decision.test.js": {
+      "SHA256": "816a2006327b2b915a89b3f66d47f19e391c1257ce42d095a05ca9f5d4a657f2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-assets-readonly-page.test.js": {
+      "SHA256": "5770951b830c6df491b6fe45c7e3445e56d2259d57761b1bd400add96afd73a3",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-base.test.js": {
+      "SHA256": "3bb3925ee7ee6c0638f49b8cdcb45031942eff8fe69cf90d1e15c0b8fd5981ef",
+      "REVIEW_SIGNALS": [
+        "NETWORK_CALL"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-button-input-pilot.test.js": {
+      "SHA256": "d1baa13ab4cb1bd3abd3fd8b74d16ac221abf28a02ef6602cbc5b0953dbbbc3c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-contributions-explainable-page.test.js": {
+      "SHA256": "a0398d72045f779c1f8fcb4774a65479d4d8b92eb947d3618ff5aaad847ec4bb",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-dashboard-shared-components.test.js": {
+      "SHA256": "a2e8c9c836587521239a717c69c1faac06d73abc70f5ad2d91c6e5c121f11575",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-asof-host-path.test.js": {
+      "SHA256": "fbb4fc13723c0a368d4fddd437a50dd984bbad52f6e4dfd41e388d6b18f92039",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-asset-identity.test.js": {
+      "SHA256": "42677222a83978c5d1342b0037959e754c274d5d89ee996e6b4f9e59fb0f0ae3",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-bcb-ipca-fetcher.test.js": {
+      "SHA256": "5bf0c784049539c4cceb53108541c9ba609b784481390c57874d83d7554748f5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-cdi-contract-parser.test.js": {
+      "SHA256": "812fa23affdff5c1e77494444a6a3ec39bad5670aeb7b423d3af62bbe300c738",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-cdi-daily-factor-provider.test.js": {
+      "SHA256": "04a87d4423d7d3385020104af4da82b4639aba920b0d5b27b750460c2cdbc7d3",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-cdi-rate-engine.test.js": {
+      "SHA256": "669526e8bade14daea6af840c2d62b8afa37a786dcb0295888ab45d92557c96e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-financial-asof.test.js": {
+      "SHA256": "d6b2f9ff2a652b61dd4dc2704a31cd2854e76eac243558676c0ecf1145c76595",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-fixed-rate-engine.test.js": {
+      "SHA256": "24bd9b7ae5210a79cd5485131b5602c4e50c9945da9f6be549010e15bf3d83cf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-fixed-rate-position.test.js": {
+      "SHA256": "ed5896941eed5981871a9e5caea100d9581b8c909053788688098c2fd82ef25f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-ipca-index-diagnostics.test.js": {
+      "SHA256": "06909c58ae1b4fed41c251a7605a010a561d082323b588086104eb3c2a0eaa99",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-legacy-fixed-rate-position.test.js": {
+      "SHA256": "c865eda312f2da39c147a924cfba19f0cb548da035e12d8295afe4c6a78b8baa",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-legacy-rfevents-adapter.test.js": {
+      "SHA256": "3ceb914cce440105c6d158a96bee8a702078bfc1d2d31ebbd06209c233b35480",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-movement-model.test.js": {
+      "SHA256": "d5f742d86b5eed9f64c32c3cc6e9bf8b4bd4bbd415704de4071f04c9ea44c30a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-rate-parser.test.js": {
+      "SHA256": "9da748615e6bd83ff902ee7480f60a65cb8d5546e31a07c318bb23d73ff8f475",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-readonly-page.test.js": {
+      "SHA256": "60f25d8bbec3c0ac49fc20cda7d15a7567f8bcf244e6e6077cd0ff08a0860764",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-readonly-projection.test.js": {
+      "SHA256": "7f4bd1886af6acc465a23671f1f7f827a33358445fa305a582c1d33c6a6e2359",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-readonly-valuation.test.js": {
+      "SHA256": "25585420937b5dfedd0a58ebca2a1a756e0f6c88c765521731d581a5f9da98f9",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-supplement-builder.test.js": {
+      "SHA256": "d0ed00d5af5ecb093bcc1428bbe7fc3db85f8fc5c5f887a398a33e32195d158d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-valuation-state.test.js": {
+      "SHA256": "b8d7b8145fd099bbe48ff2e245dacb79fb482c8239cecf4ea039f240929a272c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-vertical-integration.test.js": {
+      "SHA256": "e2c0da0a1773596184f0558dbdb7f79267a54bc1470355460fc259f831a7406c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-fixed-income-weekdays.test.js": {
+      "SHA256": "64f707c011964cb5891ee84eae7d4890354e1ed9198aa0482d90a2627b75970b",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-bridge-adapter.test.js": {
+      "SHA256": "bf8083a4f846ad3bd222a51c7c31249e8870886bfbde34921be688435a04f179",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-contract.test.js": {
+      "SHA256": "76054ed16b20cfcecd65dc9595cbd05fd85e9232b9d1d1c262eec855590175e6",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-milestones.test.js": {
+      "SHA256": "b480d7f358ee5c1a062c9c3f620b703452f33b8ae299d7ed3213668911e6c59c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-page-readonly.test.js": {
+      "SHA256": "390eaa8e7fd5cc190ff71b40da02e77b93bbf8f09247c26d8ae5683f0f073ec1",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-page.test.js": {
+      "SHA256": "f1cd2e7edc315d26852e8c48920f554f4e816efa515ad71c84aeb923b0df1b75",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-runtime.test.js": {
+      "SHA256": "955a47ed0ab6fb7f4f4ab02b483fa46cc518a2360dceb7513c150b3a4effd7c4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-source.test.js": {
+      "SHA256": "bd303bd8cfe83d52504fd45173621e362f01b81be92abc4f051888b2cfc4f74b",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-goals-viewmodel.test.js": {
+      "SHA256": "8a6d2d37be15abd6bc16911bf7256ad8327ef0e9223ecf86b2901bfe8f687893",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-host-source.test.js": {
+      "SHA256": "11a1186ade5c7d8715ec66d7af376adf888fb6d6f356fc5dfc997175ca21c356",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-host.smoke.test.js": {
+      "SHA256": "00bb6e7ef014c46992e9bb606a7daf1bcbc8185f3a834a3822fd6e5ef0517282",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-host.test.js": {
+      "SHA256": "4813e060e8eeba970d81c7a97c52b192c7aa52faddd6325a21c310d489477ad2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-income-readonly-page.test.js": {
+      "SHA256": "8a6fbcf06f7fd07bcecbdf078e6713283aec34baf6e9444ff8a4f46a8e924177",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-net-worth-page.test.js": {
+      "SHA256": "8a54cc94f37a9f9fb62ce18a5a6dee3946a7104f53b22cce129f1e2668d7b884",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-overview-page.test.js": {
+      "SHA256": "2f45ea5180a071853fc55a4cd757d8c81bcd933f0d4aa4023d822b99a94bd308",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-rebalance-page.test.js": {
+      "SHA256": "1c0b5f564ad212a374f5725be950cc24fd9893876b91e46d15d582b8ab223e58",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-reports-bridge.test.js": {
+      "SHA256": "97777f0d7533165b042cbf8ac271669c0c3ae3139309b0277c844306a2101cab",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-reports-integration.test.js": {
+      "SHA256": "54ccc65ecbb9dde63acab11ce8778f2627d4ba9022a86cf9ae04f1c71d8e4ca9",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-reports-refresh.test.js": {
+      "SHA256": "679be5dc3f7ea0caf3f1a23f0c30b33c22325dd6bcac2b252be508750463035a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-returns-page.test.js": {
+      "SHA256": "01098582d698cfcab2f4395aa1aae47e516622e3fe5d7da19def1f36449496d3",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-select-pilot.test.js": {
+      "SHA256": "5c0928c9bf3af8309b08b11915370c4828158e30453189373f065e9b7e1f2963",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-shell-navigation.test.js": {
+      "SHA256": "d24cc9cd3cc1821fbdb7833d0397dce417e989e1fa76c32cd8ca5e496b50b8dc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/modern-shell.smoke.test.js": {
+      "SHA256": "2a26aac3ef3ef55c54a0c06868c27cab6ba1c31adf7dc2b77998060ab20868ad",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/monthly-preauth.test.js": {
+      "SHA256": "03253bed8f7e5b2a752774d46a8dfcd17cef254299f01165f7720369c93b46af",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/movement-id-comparison.test.js": {
+      "SHA256": "616456e3b0afa23c8f407d60a8024838367c1b075380650d4ba657c29bb9eb79",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/package2-v3-local.test.js": {
+      "SHA256": "a5b5ced1fef7f4a68cf48921fe67a57801be415d90c30909a1310710009cb26d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-19-insight-hub.test.js": {
+      "SHA256": "a346c16de01dacbf943e7958327c423e99bad5466e46b69ac42f21c72db477a8",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-194-chart-accessibility.test.js": {
+      "SHA256": "f598641cb6f3474e35c738ced710fb90c723be96a014d2db953eb6d3fcbaef75",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-194-dashboard-executive-context.test.js": {
+      "SHA256": "afad991cacfb0051b1196d7bc298d4bca53b3924ec2ea3d08a5fc75b52342825",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-194-responsive-contract.test.js": {
+      "SHA256": "5f7bb2808f2848464aca35d50559c943b111e643ee0b456e96a1bae2f5ca3e16",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-198-production-system-audit.test.js": {
+      "SHA256": "a86fe66a1b92ec1c4a2cf7e3b5b9867ee90ce14d3bf279a14d743ddcf6b89f6b",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-2-assets-analysis-intelligence.test.js": {
+      "SHA256": "d385510a2621825fb94642e490c21364648ae2f9e16be361476592640604f506",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-2-fast-contributions.test.js": {
+      "SHA256": "45e72a7abe1688ef9b75f5dfce9e859a634ff369aac5a6bc0757052ea28e1243",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-2-goals-projections.test.js": {
+      "SHA256": "68ecacadb80a3e7806fecf70d90c7b51520599516ca81aca6aa3009618fdd798",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-2-safe-automation-foundation.test.js": {
+      "SHA256": "81974abe39515f1c1793bfc03df98663e159159df8c14fe8e3797f4a3d333851",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-204-evolution-audit.guard.js": {
+      "SHA256": "8d8128685e5e0b0b09940f653f2baa68adb499f94910a761f2b251b8dce3b3a9",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-204a-dashboard-highlights.guard.js": {
+      "SHA256": "4043db541af191f7563fc09a6321ef86c327e927aa9988816144c2c023d72cdf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-204a-documentary-closure.guard.js": {
+      "SHA256": "f3fc5935f662f7eb4a850228e22065ec2857b970cb060c908d3161dfd3eaf27d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-204b-documentary-closure.guard.js": {
+      "SHA256": "60f6c8ed9a49550cb4e5b2672bafc4b8a0fdb161292f2138be8099a3840419e8",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-204b-monthly-income-history.guard.js": {
+      "SHA256": "3eeb85db2f856a57be0c809d81d4dc162f10fae2e05a27ed6b48400e32853a37",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-204b-monthly-income-history.test.js": {
+      "SHA256": "f3b7adf58e2b6d93ae9e5d557b7264248a45db9a5ac06103ae5f8908fa4964fd",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-206-documentary-closure.guard.js": {
+      "SHA256": "7abe7b6122e974ce016076f7905aba086b9677668440f61bcd87b4775b64f6d2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-206-financial-goals.guard.js": {
+      "SHA256": "d28d959955b5e23ec3c0e5b2379a9961094de1bafb64a9f197e7a01197581d6f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-206-financial-goals.test.js": {
+      "SHA256": "ae977ea2ccdd646d213e88f97ff13608076f9ae30abd6c8bf8bd0d328b150bc4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-208-data-quality.guard.js": {
+      "SHA256": "66f2bef11f17b25003cd060d0191c14ee471eb9295216f478bdcc716de813ff6",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-208-data-quality.test.js": {
+      "SHA256": "260447221c792bd9d709b035159619b08780d078f96c033fbaf43acf4e40869e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-208-documentary-closure.guard.js": {
+      "SHA256": "bae5de9e97b76ad09731bdd3067549d10ba333eadefe436f09760f8025aa4557",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-214-documentary-closure.guard.js": {
+      "SHA256": "a0a6c5ec5c9b5f5ebc7532199f13872cb181103b2ecb9f1d079dd58924878939",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-1-compact-desktop.test.js": {
+      "SHA256": "8d3a4109753e8b591335dea47703d5c46233f481897a8b0da9fe408e1c1cb933",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-1-ativos-stability.test.js": {
+      "SHA256": "0689479b83e8987105bc2a6ca4e478202b9af4b50d3f3e8c71bebbe4510fcbc0",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-3-dashboard-assets-visual.test.js": {
+      "SHA256": "1bf1a7eec6273bf663593a8fa85a6e3a8f83c827412f0f1a8daffeff40810af8",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-5-assets-intelligence.test.js": {
+      "SHA256": "2b394739fe7aef2fe47a8ec5ce4d5c926a93e06e576379c916803a27aa94943a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-5b-assets-final-visual.test.js": {
+      "SHA256": "bcebc4d9dbe6a154364c483819700e851a7b64ffdbbc47b9b7a6e7207ed86c56",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-5c-full-asset-information.test.js": {
+      "SHA256": "1af1f73c7d54e2ec321d1e5369a79dd92cdbb3e0ca7b97120e8424b287951244",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-5d-assets-historical-restore.test.js": {
+      "SHA256": "e8fd90ab2eb4610105d60ca38f10a80a05a1f9fc6d91cd864d08970f9e930f07",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-3-2-daily-operations.test.js": {
+      "SHA256": "68a1672fc038cb22a9675b0c7bf309f77da0d1e8432133d9ad750609b81b6bb6",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/phase-4h-origin-isolation.test.js": {
+      "SHA256": "075b7a68fc98ecac87d724f8a8d1524de4ad3f2408def64cc9d62ea4b2564bac",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-cash-flow-classifier.test.js": {
+      "SHA256": "3d0e284e55981ed4739bf34b92e98004536da9ef313bf8a27973fb56c4198bab",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-data-trust.test.js": {
+      "SHA256": "87c84a48b551e8a01d9b2aa376a59d7b465f926480e9f56beaeb8af3fd6580aa",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-global-search.test.js": {
+      "SHA256": "a0bf19d18aa983756c5bbfa13b6c6bc0950cda52df01752af7c44d116b1fdd21",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-history-core.test.js": {
+      "SHA256": "e1469f72cf17473fa2d6bdbff751525cd3d3979315cd88f1a44317106a785fca",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-intelligence.test.js": {
+      "SHA256": "d84aee207c1e6335a653c2b75575a6ffd60e9fd987b8b757e325b2f569b869fe",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-movement-contract.test.js": {
+      "SHA256": "d7c2198ff906020b02c9733d80570a59a0decbca47ef6fda5e52fa9d35ebb270",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-movement-preview-ui.test.js": {
+      "SHA256": "f34a33706c28e3adb2d7f0cc99405a729241065a0ad8023d3a880ed762415d44",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/portfolio-report-readiness.test.js": {
+      "SHA256": "a7fe29363360ea96026ca3c2fe2baf1338413fc184799a12ebb46bd79e763e7d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/preview-hostname-guard.test.js": {
+      "SHA256": "72d20bdeb55fe30c91ae2ac3c07c5e41fb7b183d4d8f82920ad57223227aa28f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/product-integration-premium.smoke.test.js": {
+      "SHA256": "dad14fd79d3e55eaf34bb5afe5e532e362003981844a74bbe2cdb03f165eb452",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/product-simplification-9.smoke.test.js": {
+      "SHA256": "8ed33565aef4a0b42848d559d952ae348afc2c9e78764fb9993d59591f5cf452",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/product-usability-02-search.smoke.test.js": {
+      "SHA256": "7629fedce9be3547446ecf65424dd345b0dd619b9de4624af9187339aae25bf1",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/product-usability-03-shell.smoke.test.js": {
+      "SHA256": "4537c44079b5a76333f5ed95784faa4eb360a3a9c4f6d828ace30e29f783eb01",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/protected-qa-cloud-hydration.test.js": {
+      "SHA256": "0fbb938b9af799aa4306387ddd0445d8fa0367c7cb6b57f804c1c24bac036363",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/protected-read-only-qa.test.js": {
+      "SHA256": "42baca5e9b1597d8ed14bb57d114b389f4a1d0a485c9b8fea149b547f678bb36",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/provento-operational-ux.smoke.test.js": {
+      "SHA256": "64dea4c76518dc658b12d965eb30ab6df3976c9b7d8b0d55982d2a2672f837ed",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/pwa-update-ux.smoke.test.js": {
+      "SHA256": "f61c4f5d14bc27c05dc6ebf8b60a37d6bd046897749eef083c604f3ac6ead0e7",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/qa-background.test.js": {
+      "SHA256": "28c0fc4b41d05f78b92efe90b3f681c1c439581537093e5e37f8cb28b65356b9",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/qa-lifecycle.test.js": {
+      "SHA256": "f2b78bf190a28c5d63d4dcb1a533f0116495a9ecdf29c0ba5cfddfc8f5f41a1d",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "NETWORK_CALL"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/qa-probes/m567-route-audit.js": {
+      "SHA256": "153d09441909f7f95eef642649130fe1e4746f977ffde4a36cc8e9dbe146c592",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-auto-metadata.test.js": {
+      "SHA256": "679c82640c5c955f8379a741d0bc356122ff03fe4a03b4868c112b6aed6d6c26",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-inline-errors.smoke.test.js": {
+      "SHA256": "2197890fd3f4300fa77e40f59ab4a8dcd11374373beadee59360badf731ef8ef",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-manual-overrides.test.js": {
+      "SHA256": "27558a957bdc7239210e2ae1a11c2381cd7700266490e2010659f74b3b6a9acf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-metadata-feedback.test.js": {
+      "SHA256": "008301ce84a17d18c2bf43e540f10ab95e2fe0df6a1d90504d4375063ace5b8c",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-required-date.smoke.test.js": {
+      "SHA256": "975115241708e9acb5ac63060adeb00b2f3e54b5f14dc9e027e7bff253f0f843",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-required-date.test.js": {
+      "SHA256": "a30488899be3275366d741d9c7b314dcc89bd5576e191eaf629aefa68b1fc8a1",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-strict-numeric-input.smoke.test.js": {
+      "SHA256": "c200348fed78cc1fb30567e6d79c2ea7236ac6d46b8517d3b076113f102f2221",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/quick-movement-strict-numeric-input.test.js": {
+      "SHA256": "a3a577c8a590c787b62e96e1b80930f21764e1281d07688a153a9de0c3456e96",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/readonly-report-session-context.test.js": {
+      "SHA256": "37b0486e8f420e3aa87ddff39b453cf1c49e8b80091a988b335a388bdf99e651",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/readonly-report-session-history.test.js": {
+      "SHA256": "01f40b8bab3e8f6b78484a40dd06b4a22eb82c5c7c094119d342fb0114cb3cc4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rebalance-asset-suggestions.test.js": {
+      "SHA256": "03c375f08f94de1a557f0dd9714b7c3e0aa56d9c69dac82c913fe1a0db785afe",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rebalance-scenario-comparison.test.js": {
+      "SHA256": "462d31a1764bed46925f0ddb51edc4703f5f61c012ae0db66b6584b0e4b05f4f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rebalance-visual-canon.test.js": {
+      "SHA256": "e3e48f11f141c9c2cd860ff2f75eb1a87db308f855d9eec32d80397c4fe9592f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/release-config.test.js": {
+      "SHA256": "7b6daa99187be51f0b72d36a0fd7a718767db3fd1c9bc0950b908f308afb5f2d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rentability-contextual-assets.test.js": {
+      "SHA256": "1e8259ee280b069275fa8de2d1398c4e3b7531260bcfbe85824c938718b0a7e3",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rentability-visual-canon.test.js": {
+      "SHA256": "280f930a51f993a7904a1339d65eaed224f113a15cc68142a1761ac41756d138",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/repeat-contribution-draft.test.js": {
+      "SHA256": "fa46559c9062d6cf42de5e54aa82ab1a544f1a7d1e32bd0d6f28460030d24eaf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/replace-dividends-integrity.test.js": {
+      "SHA256": "46ad8c69838c65b67e82690e7ee515f835e17fed5fa0347c36f04a1f2b6be082",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-decision-center.test.js": {
+      "SHA256": "89b55e41db534425389fec08c7c085d2386588358359924a431722c48ff1fede",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-export-context.test.js": {
+      "SHA256": "e6de508ea9cabdcf6c13a7fcdebaf2ba9daf70c1d2146227db29222cb7c01929",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-functional.e2e.test.js": {
+      "SHA256": "32c19e1ae57c2170f1c09cce0dd0ec59d365e055e6ad3200d88f5328e5aaab93",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-kpi-readability.smoke.test.js": {
+      "SHA256": "0c0838437ffc519234d42e696e8f897c17131a5e46b670148296793272f67564",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-patrimony-truth.test.js": {
+      "SHA256": "e82c3d549a7eaafa2301ba10edaa862a23d9ecca0a06f21352de05414b91bc65",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-premium-layout.smoke.test.js": {
+      "SHA256": "9139eb5d0770d053444d7a6e6d1fad1722f5518680798ed6fb3e935060da7908",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-responsive-matrix.test.js": {
+      "SHA256": "d3d28d77275f6f970bf48d7ab4055e628482757810a80b11c7d45defbe6eb7ef",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/reports-visual-canon.test.js": {
+      "SHA256": "f0b4609e823c6537f968524c64118deef6a30645deedce139fc7e8eacb9755a1",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-actions-visual-polish.smoke.test.js": {
+      "SHA256": "e29cf485d7f145d98a7b1964b81e7a85edf4f5b33f543df6863fac64b4db7366",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-assets-editor-integration.smoke.test.js": {
+      "SHA256": "10e69b3c2a5ccac82ea5e2e0c1d64d0174d92e2de6a2601c63671211d4a137c9",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-dividend-reconciliation.test.js": {
+      "SHA256": "ddb757a8a529704431be2d39be911ad0e9081e616823d0545ab0ee3db3311820",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-end-to-end-closure.test.js": {
+      "SHA256": "3c58fbcc594702eab602195ff0893a143707f4c63089f7bc46065a15e58ad13d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-maturity-review-queue.test.js": {
+      "SHA256": "8513308353740e8da09645f99fbf21bab9d54bbb2ebb80dbd782c7b1487cd4e6",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-movement-flow.test.js": {
+      "SHA256": "10c82e0ea124c6b836f70060dbfffd7add556c366d4ce868fd968c3136101be1",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-movement-in-contributions.test.js": {
+      "SHA256": "383f560191093200fdb6eff3e9f684c1180549ff761ca75662f5deb6fbf06552",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-partial-redemption.smoke.test.js": {
+      "SHA256": "31ff87126ef6e99eb5b32e0398fdafd019f52314d7473e81edebe14d119c47d7",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-quick-summary-regression.smoke.test.js": {
+      "SHA256": "63a444f3710568abf04a006fa20278daed511e3063667aa4b600d29022abe451",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-reconciliation-audit.test.js": {
+      "SHA256": "e28545fb6761c2367c30641cb7e0b34f989754c0bb548d728e720f625391bcf5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-redemption-asset-edit-quote-refresh.test.js": {
+      "SHA256": "270ed1c5551216662f78178d831034cac5c7c308f3478d61b28271c12f48d249",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-redemption-p0-ux.smoke.test.js": {
+      "SHA256": "5f54896c35c56a20602424e312c800d51a2d28da4d29e9a6e343367961ebb3ca",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-table-width-optimization.smoke.test.js": {
+      "SHA256": "2d506a0c7fa6058b38e8d82f9f8e37cb2e19e022fe6826caa3adb39faed02230",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/rf-ux-simplification.smoke.test.js": {
+      "SHA256": "108649f934eab2776954332e9a34507402d2d2d4699661e23940eda64145f1a5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/safe-area.smoke.test.js": {
+      "SHA256": "7c01f149e5147c2d1ed85cc1cfaa10c06964340edd5e75a643bb991662d41c6a",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-csp-headers.test.js": {
+      "SHA256": "d60d9c6b490192cb15179cd9ae873aaeaec4e7025f48f88aa252fbfba239fe10",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-csp-meta.test.js": {
+      "SHA256": "17feb81c3de8d8e2d83e764b78ea5d7c6efeb1e7cc2cb86d55797069926d82dc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-deps.test.js": {
+      "SHA256": "d0cba242ff089486b6014338d4ca16928dad2b2be3246f16aee6411bd942650f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-firebase-rules.test.js": {
+      "SHA256": "46f44076e6e2cae9e299b0d51840a7d3257adf2f8ea6db2316b4001af5c16605",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-headers.test.js": {
+      "SHA256": "da52d39cac0664a05d34564e1208f750225adcdbc7f123831cec3c469f938ffa",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-hsts.test.js": {
+      "SHA256": "270306a8738c627eeb2ced193dda3c377ad6c7376941abf7d53b727e0ff66e42",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-permissions-policy.test.js": {
+      "SHA256": "8df52bd45bc18c7d4fb6041d08b42f61a31c88ac9ba8e74f8feb229879363abc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-regression.test.js": {
+      "SHA256": "df4ddb46eb0bfd14b7454d98f92690b6348ff9c8cf35b1a6fa9466c88f5cc540",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-secrets.test.js": {
+      "SHA256": "be57c905c22418af0291183f8339a7218bb7912303aff2adee447f929029a88a",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "firebase.google.com"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-sri-hashes.test.js": {
+      "SHA256": "6d05a46252f0e74df591c9bb0b116aa8d3536d82e99285930283159013d653cc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/security-sri.test.js": {
+      "SHA256": "4b5a39b32ab7b28924c441234f410b1c942a51a98e80ef03ac9ca8f575d02b29",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/settings-premium-layout.smoke.test.js": {
+      "SHA256": "508715f9310f0fd83fffb0dd2f4fceb48e00aba94c33d63c0ba039a6a78f1798",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/settings-safety.test.js": {
+      "SHA256": "88d49509ab0b652caff895a41ca436cd20662365fb804cb2aaf946308a9d3061",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/simplify-sale-flow.test.js": {
+      "SHA256": "68bcfcc4ff828bdd770a42e5e6a8e0135e4c6475c87a798091cc60a51550667e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/skills-router.test.js": {
+      "SHA256": "245cfce741acdb1148053e191495e226374d56cb595e24948320ab0cb0373993",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/skills-routing.test.js": {
+      "SHA256": "d25dad0c23977fa0c6a460bc5e86e5a43bfacbb4ff8d29286dac5140240fd096",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-37-firebase-preview-config.test.js": {
+      "SHA256": "f487b79a1c55afd84ae1f17e68e495297e5870ab77040698e85d84130c9d6fe2",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "carteira-invest-qa-v316.firebaseapp.com"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-60-ux-acceptance.browser.test.js": {
+      "SHA256": "5576def177971ba0b8c0d3c35120f0ab547e87ba5644bcdbe2f0fcd9197f9d12",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-63-result-tone.browser.test.js": {
+      "SHA256": "e2e5029dacb4c7d7c8b50f07669a8044699396859866ed6815bb8e6facbca5ff",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-64-percent-denominator.browser.test.js": {
+      "SHA256": "3e28bcb3325519cda5e86efb7816daab0305e489543212bd69d334bd659f8f19",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-65-percent-sources.browser.test.js": {
+      "SHA256": "dfc17cdd16926cda54872052c1d061e0531e252bd23b4100c01011641ea25b47",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-68b-cumulative-contract.browser.test.js": {
+      "SHA256": "cbde30f3019044fbf5e60bac475e935f70e01eb4296c353270dd9864dee6082e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-72-layout.browser.test.js": {
+      "SHA256": "384bb3cf0f1748ce9df16155e03fc91a5fa876dc80387aa53841e3d17cf963fc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-72-sidebar-navigation.browser.test.js": {
+      "SHA256": "58813d3f7a101dfef4d004699d1715fed2a5e9f63a23f7858d95e7d9d547d3db",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-72b1-reports.browser.test.js": {
+      "SHA256": "e7b46edd3325b180513ad640032209ea234adc9a53074b4fca13433fc199e49d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/sm189-72b2-dividends.browser.test.js": {
+      "SHA256": "e38b89da7684a01b33482befd0aa8eb22c00cd1f267fbf80de294f39d63f3181",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/tablet-tab-overflow.smoke.test.js": {
+      "SHA256": "49271602f67a7c0d995d34782bb4d83f2bdb75b562caa5f79d3a88de9e24b9fa",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/test-execution-policy.test.js": {
+      "SHA256": "db2030292272a42e2610b37d3b0cb361f63e721f81741c72f0b0c35d4bc9ba47",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/touch-targets.smoke.test.js": {
+      "SHA256": "f31fb3cafa3e38277e847d38b70515ab9ff5cd37ab9ae7baad143440eab85f41",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/ui-touch-targets-44px.smoke.test.js": {
+      "SHA256": "ea9da4a6746763d2ba66b036db72f90c4443639b3a411dcb200b3c711b16f831",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "127.0.0.1:"
+      ],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v190-release-usability.test.js": {
+      "SHA256": "e6679246d5a20d5af9ac78f0b8615e7a3a077d4200e11558e490a6a0e1b83edf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v198-daily-use-contract.test.js": {
+      "SHA256": "0509d8271444aa98cd594abd6c366fadaad641432fbc8a01416dc2c34fd50e21",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v200-dashboard-assets-ux.test.js": {
+      "SHA256": "9dd815cc0fa27ea1b2c38b1b989f093f36d33e70815f19f4081182557dd717a7",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v210-income-quality.test.js": {
+      "SHA256": "0e38efc5f4d1a1d6894aabfa7c445126fd36e2df17af3ac9290dc3862fa5e940",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v213-transaction-trust.test.js": {
+      "SHA256": "0cc4626cbf071a5b1d0dae0995a5c9836deadf8f83f905012c7c7b60d3160e91",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v215-fixed-income-trust.test.js": {
+      "SHA256": "b8d5b2c0c94c0847763fb2b895c85bf4b1f29cec86ae66559ab65f522fbc02b8",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v215-fixed-income-ui.test.js": {
+      "SHA256": "cf7ecb9fd75118b1c913f8a46e49b3e2c80c018329f11c7a842455da003863d7",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v246-market-data.test.js": {
+      "SHA256": "3183349bce98580422e6c5d96250e2f1d8837c7730120e05f9a1434eb91be2dc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v262-legacy-fixed-income-diagnostics.test.js": {
+      "SHA256": "9f044a88e9776fcc40721f5a4dd7c4bc8223b5a8c89fba249cd8799f9ef11d19",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v271-history-auto-capture-sufficiency.test.js": {
+      "SHA256": "b25a483c4564429c56b1e24d6788fa2161cfe0d74d7498952e0925e299b02d1b",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v273-reporting-ui-contract.test.js": {
+      "SHA256": "0025f866bb9085c8d8bf5e64ed335c8c6a5dd5c94529d942c9019b3b38b632ca",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v283-behavioral-runtime.test.js": {
+      "SHA256": "817b9ef25bf03b5289e83e9adf1296ef354e265809e33c51cf71dbca318aedc1",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v283-legacy-source-guard.test.js": {
+      "SHA256": "d73ba735af678d1c71f135cf7d9168d9bde7a4c06adea92784ed331f5c1bda7f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v285-import-center-workflow.test.js": {
+      "SHA256": "f7a32d635df4c41182fa17ec5badd71eced25dbab3b0a151af1ed42710d1081b",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-assets-analysis.test.js": {
+      "SHA256": "c6688190eed7e2fcbae6e04a166fc93101178bfd0282a65be826408495ac1147",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-dashboard-hybrid.test.js": {
+      "SHA256": "bfa4e26183506403adcc428cb0d5c96e5498a88448b1d6c6c10e647cd1ab2fdc",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-goals-import.test.js": {
+      "SHA256": "2200a59841216d6760778b0d5af4355ffc10dd3c940234f008c4e61fb5e3baca",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-income-performance.test.js": {
+      "SHA256": "af8995c08d338062d46afebdf3f99e57543b6a5945e5eb95a1d62b957291a1ff",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-reliability.test.js": {
+      "SHA256": "ec99247394f53e2e3e515b77829cf94ecbc9e448248f735145b95ae8b67c0593",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-visual-fixtures.test.js": {
+      "SHA256": "aae995c2d463c2a7945c0ed62aa7dbd9548500330936824fd2437e04b84aa709",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-visual-regression.test.js": {
+      "SHA256": "0e1d90188451a817a471f6a61b39c594d4daaa3362859058d007d14d2e318eb5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v289-visual-shell.test.js": {
+      "SHA256": "4d4b8d67cdc2022b7a81acad3e1fb91401c90b2352c9c2ec00db7ee4a0035c28",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v296-xlsx-integration.test.js": {
+      "SHA256": "87ddb50f8833729023d87fb0afbea594e80204304197f49baec84dec15ff7437",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v296-xlsx-loader.test.js": {
+      "SHA256": "2ff5dad4eba540d92425e57f414cd1ea4354b6e163689308b634c28f6e605346",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v320-wallet-retry.test.js": {
+      "SHA256": "4984ea6012680578476adacd3290bb0ca507452cf5bef884ccbc242cdcb64eae",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v323-source-detector.test.js": {
+      "SHA256": "7ec1cc6e33000568ca7f7c0f847a1ee7d594c05f54eaf905048f19d0a2534997",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v327-manual-transaction-entry.test.js": {
+      "SHA256": "b4a82190625afc91a54662a5a3ae4b2036e95e9d1b406f4e60a9d54baf7888d4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v330-browser-qa.test.js": {
+      "SHA256": "917a3248513af22355991d71594568a1dfb122c0c5ea9777655436a34b73d9b2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v333-dividend-month-coverage.browser.test.js": {
+      "SHA256": "cf3f524fc472a54fa6974f4015828f5b6f8da2a98739c5fa379d72bfb3fcdc0f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v345-sale-fees-validation.test.js": {
+      "SHA256": "d06efa10027f39cc86d8a3e51d93c8ebd1079d2c4e67dbd60c0491aadc7914d2",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v346-responsive-gap-matrix.test.js": {
+      "SHA256": "87ec37f6647c91354e045c99d82495be832fc8c05e726a618e362b430b2cb58f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v348-dashboard-highlights.browser.test.js": {
+      "SHA256": "71b3fd770f391a510008da6d684cf22be46c3ff46bdcfaf49b41d2ccceeea6cf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v348-dashboard-highlights.test.js": {
+      "SHA256": "25c9d3fc74c3b6d070a776cad92080e782828fb20a1a8a1b9b02a080c9ebff80",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v349-income-state-contract.test.js": {
+      "SHA256": "52ed4700b2439153777a6fc7f4daf895c504f8bf5247d7ae9c04af9814370c19",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v350-avg-price-audit.test.js": {
+      "SHA256": "e40f9a72d332c6e7a722e557c2ff190b14061483377a78b0bb6cb91024ffd9f5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v407-firebase-precheck.test.js": {
+      "SHA256": "e6a4d79ac1094f5d709cdd04e39d856f5d0a73cec36e0ed72a02e709f629fdd4",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v674-deploy-divergence.test.js": {
+      "SHA256": "555d9a307973322fa29fb136149097c2240adb968aaa86cf0d4dc0702e5f72c5",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/v97-cloud-read-stabilization.test.js": {
+      "SHA256": "740df57abfc99fef450f322ce6dc6c156fb6aab606611b0fae8e3afa2b8721bf",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    },
+    "tests/visual-master-parity-11.smoke.test.js": {
+      "SHA256": "9d350d7692c0244ce2d26404dd76e12883e5b2f83d971aae095da390c52155d4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "scan-comportamental"
+    }
+  }
+}
