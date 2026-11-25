@@ -53,7 +53,7 @@ test('RF vencida tem prioridade sobre janela futura e preserva dados de evidenci
 test('RF proxima, meta e renda abaixo da media geram contexto acionavel', () => {
   const insights = loadEngine()(baseSource({
     rf: { soon30: 2 },
-    income: { hasData: true, currentMonthTotal: 80, monthlyAvg: 100, target: 120, missing: 20 },
+    income: { hasData: true, currentMonthTotal: 80, monthlyAvg: 100, target: 120, missing: 20, currentMonthCoverage: 'COMPLETE', monthlyAverageStatus: 'COMPLETE' },
     financialGoals: { patrimonyTarget: 1000, portfolioCurrent: 700 },
   }));
   assert.deepEqual(Array.from(insights, item => item.id), ['rf-due-soon', 'income-goal-gap', 'patrimony-goal-progress', 'income-below-average']);
@@ -62,7 +62,7 @@ test('RF proxima, meta e renda abaixo da media geram contexto acionavel', () => 
 
 test('meta patrimonial concluida e renda acima da media sao informativas', () => {
   const insights = loadEngine()(baseSource({
-    income: { hasData: true, currentMonthTotal: 120, monthlyAvg: 100, target: 100, missing: 0 },
+    income: { hasData: true, currentMonthTotal: 120, monthlyAvg: 100, target: 100, missing: 0, currentMonthCoverage: 'COMPLETE', monthlyAverageStatus: 'COMPLETE' },
     financialGoals: { patrimonyTarget: 1000, portfolioCurrent: 1200 },
   }));
   assert.deepEqual(Array.from(insights, item => item.id), ['patrimony-goal-reached', 'income-above-average']);

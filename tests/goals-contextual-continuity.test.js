@@ -7,7 +7,7 @@ const metasStart = source.indexOf('function metasTab()');
 const metasEnd = source.indexOf('\nfunction rentabilidadeTab()', metasStart);
 const metas = source.slice(metasStart, metasEnd);
 const passiveStart = source.indexOf('function passiveIncomeGoalBlock');
-const passiveEnd = source.indexOf('\nfunction proventoAuditMonthKey', passiveStart);
+const passiveEnd = source.indexOf('\nfunction proventoAuditMonthLabel', passiveStart);
 const passive = source.slice(passiveStart, passiveEnd);
 
 test('goal blocks expose contextual navigation without financial prefill', () => {

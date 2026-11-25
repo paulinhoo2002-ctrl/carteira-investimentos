@@ -82,13 +82,13 @@ function buildContext(initialState = {}) {
     applyMetaToAporte: () => {},
     setTimeout: () => 1,
     markProventosDirty: () => { counters.dirty += 1; },
-    syncAssetsFromAportes: () => { counters.syncAssets += 1; },
+    syncAssetsFromAportes: () => { counters.syncAssets += 1; return { recalculatedTickers: ['AAAA3'] }; },
     scheduleAutoProventosGratis: () => { counters.schedule += 1; }
   };
 
   // Dependências chamadas por edP/rmP são extraídas do index.html (funções reais, não stubs).
   // Sem elas o harness falha antes de testar o ID.
-  for (const dep of ['isReconciliationPendingMovement', 'cleanAssetCode', 'tickerValidoB3']) {
+  for (const dep of ['isReconciliationPendingMovement', 'cleanAssetCode', 'tickerValidoB3', 'financialSyncUpdatedAllTickers']) {
     vm.runInNewContext(extractNamedFunction(INDEX_HTML, dep), context, { filename: `movement-id-dep-${dep}.js` });
   }
   const editBlock = extractFunctionBlock(INDEX_HTML, 'function clP(){', 'function toggleAportesHistory(){');
@@ -170,7 +170,7 @@ test('rmP exclui com ID numerico removendo exatamente um item', () => {
   context.rmP(1001);
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, '1002');
-  assert.ok(toastMessages(counters).includes('🗑️ Operação removida.'));
+  assert.ok(toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -179,7 +179,7 @@ test('rmP exclui com ID string removendo exatamente um item', () => {
   context.rmP('1002');
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, 1001);
-  assert.ok(toastMessages(counters).includes('🗑️ Operação removida.'));
+  assert.ok(toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -190,7 +190,7 @@ test('rmP com ID inexistente nao altera arrays, nao grava e nao mostra sucesso',
   assert.deepEqual(context.S.aportes, before);
   assert.equal(counters.syncAssets, 0);
   assert.equal(counters.save, 0);
-  assert.ok(!toastMessages(counters).includes('🗑️ Operação removida.'));
+  assert.ok(!toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_APORTE));
 });
 
@@ -252,7 +252,7 @@ test('deleteMovementLaunch exclui provento com ID numerico', () => {
   context.deleteMovementLaunch(2001, 'provento');
   assert.equal(context.S.proventos.length, 1);
   assert.equal(context.S.proventos[0].id, '2002');
-  assert.ok(toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(toastMessages(counters).includes('🗑️ Provento excluído.'));
   assert.equal(counters.save, 1);
 });
 
@@ -261,7 +261,7 @@ test('deleteMovementLaunch exclui aporte com ID string', () => {
   context.deleteMovementLaunch('1002', 'aporte');
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, 1001);
-  assert.ok(toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(toastMessages(counters).includes('Lançamento excluído e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -271,12 +271,12 @@ test('deleteMovementLaunch com ID inexistente nao grava e nao mostra sucesso', (
   context.deleteMovementLaunch('9999', 'provento');
   assert.deepEqual(context.S.proventos, before.proventos);
   assert.equal(counters.save, 0);
-  assert.ok(!toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(!toastMessages(counters).includes('Lançamento excluído e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_PROVENTO));
   context.deleteMovementLaunch('9999', 'aporte');
   assert.deepEqual(context.S.aportes, before.aportes);
   assert.equal(counters.syncAssets, 0);
-  assert.ok(!toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(!toastMessages(counters).includes('Lançamento excluído e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_APORTE));
 });
 
