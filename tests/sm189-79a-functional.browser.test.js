@@ -113,3 +113,38 @@ test('SM189.79A - M877 comportamento: carteira vazia expõe Primeiros passos com
     harness.server.close();
   }
 });
+
+// Detalhes abre o ativo correto (mesmo ticker da linha) e o retorno preserva a categoria aberta.
+test('SM189.79A - Detalhes abre o ativo da linha escolhida e Voltar preserva a categoria', async () => {
+  await withApp(1366, async page => {
+    await openCategory(page, 'Ação');
+    const row = page.locator('.ag[open] .ag-table tbody tr').nth(1);
+    const ticker = (await row.locator('td').first().innerText()).trim().split(/\s+/)[0];
+    await row.locator('.asset-action-trigger').first().click();
+    await page.getByRole('menuitem', { name: 'Detalhes', exact: true }).filter({ visible: true }).first().click();
+    await page.locator('#asset-detail-title').waitFor({ timeout: 5000 });
+    const title = await page.locator('#asset-detail-title').innerText();
+    assert.ok(title.includes(ticker), `página aberta é do ativo ${ticker} (título: ${title})`);
+    await page.getByRole('button', { name: 'Voltar para a tela anterior' }).click();
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('.ag[data-asset-group="Ação"]').evaluate(e => e.open), true, 'categoria Ação continua aberta após voltar');
+  });
+});
+
+// Seções secundárias de Análise: recolhidas por padrão; a escolha do usuário é mantida após re-renderização.
+test('SM189.79A - Análise: seções secundárias recolhidas e preservadas após escolha do usuário', async () => {
+  await withApp(1366, async page => {
+    await page.evaluate(() => goInternal('analise', false));
+    await page.waitForTimeout(250);
+    const state = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('details.asset-premium-section')].map(d => [d.dataset.section, d.open])));
+    const first = await state();
+    assert.equal(first['Maiores altas'], false, 'Maiores altas recolhida por padrão');
+    assert.equal(first['Maiores posições'], false, 'Maiores posições recolhida por padrão');
+    assert.equal(first['Maiores concentrações'], true, 'concentrações seguem abertas');
+    await page.locator('details.asset-premium-section[data-section="Maiores altas"] > summary').click();
+    await page.waitForTimeout(100); // o evento toggle é assíncrono ao clique
+    await page.evaluate(() => render());
+    await page.waitForTimeout(150);
+    assert.equal((await state())['Maiores altas'], true, 'escolha do usuário sobrevive à re-renderização');
+  });
+});

@@ -91,6 +91,9 @@ test('V289 C1 Ativos owns grouped positions, discoverable filters, and detail ac
     await page.setViewportSize({ width: 1366, height: 768 });
     await openDesktopRoute(page, 'Ativos');
     await page.setViewportSize({ width: 390, height: 844 });
+    // Acordeão: a categoria volta fechada após re-renderização; abre Ação antes do card (uma categoria por vez).
+    const acaoLong = page.locator('.ag[data-asset-group="Ação"]');
+    if (!(await acaoLong.evaluate(element => element.open))) await acaoLong.locator(':scope > summary').click();
     const longNameCard = page.locator('#ativosAccordion .asset-mobile-cards details.asset-premium-card').first();
     await longNameCard.locator(':scope > summary').click();
     const longName = longNameCard.locator('.asset-ticker');
