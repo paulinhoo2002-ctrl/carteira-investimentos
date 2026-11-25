@@ -60,3 +60,28 @@ Achados que explicam o problema:
 Estado: nada desta tentativa foi commitado. O `HEAD` (`7e596d3`) mantém o comportamento original. O defeito continua aberto e documentado.
 
 Próximo passo proposto: isolar, no estado `partial`, por que o chip e o detalhe calculam valores diferentes a partir do mesmo `v252CanonicalModel`; depois restringir a origem de preço ao resultado não realizado, sem tocar patrimônio, valores atuais ou retornos.
+
+## Diagnóstico por posição (rodada de contrato canônico)
+
+Sonda somente leitura (`C:/Projetos/_mission-logs/sm189-79a/matrix-probe.js`), mesmos fixtures e estados do teste de equivalência. Valores capturados na entrada real do motor (`buildPerformanceIntelligence`), antes da formatação. Saídas: `matrix-45ad4dd.json` e `matrix-HEAD.json`.
+
+Resultados (valores em R$):
+
+| Estado | Chip (motor canônico) | Detalhe (análise própria) | Observação |
+|---|---|---|---|
+| rich | +4.575,00 (cobertura completa, 8 posições) | 4.575,00 | Mesmo universo, mesmo valor |
+| partial | +4.815,00 (cobertura completa, 13 posições) | Indisponível (6 posições "sem cotação válida") | Divergência já existe em 45ad4dd |
+| noquotes | +4.575,00 | 4.575,00 | Preço armazenado sem procedência tratado como conhecido, já em 45ad4dd |
+| empty | Indisponível (UNKNOWN) | 0,00 | Contrato exige NO_POSITIONS e 0 numérico; hoje o chip diverge |
+
+Achados:
+
+- **Os R$ 4.815,00 não são novos.** Já aparecem no chip de 45ad4dd. A divergência chip × detalhe no `partial` existe no baseline. A tentativa revertida só fez o detalhe concordar com o chip.
+- **Os R$ 240,00 de diferença** são exatamente a soma das posições de Renda Fixa do `partial` (1.860,00) menos a da fixture `rich` (1.620,00, QARF01). São posições diferentes, não o mesmo ativo com valor diferente.
+- **O detalhe trata Renda Fixa como sem cotação**, mas Renda Fixa é valorada pelo motor de RF (`rfValues`, estado `value`). Por isso o detalhe marca 6 posições como inválidas, enquanto o motor as considera válidas. Universos diferentes com critérios de validade diferentes.
+- **O `noquotes` é o defeito de procedência.** O preço ainda está gravado no ativo (`current_price`) sem origem comprovada e o motor o aceita. Pelo contrato novo, isso não é preço conhecido.
+- **Empty:** o chip mostra Indisponível e o detalhe mostra 0,00. O contrato define NO_POSITIONS, resultado 0 e apresentação "Sem posições".
+
+Decisão de contrato que falta, antes de qualquer alteração: Renda Fixa valorada pelo motor de RF conta como base comparável válida para o não realizado? Pela regra atual do motor, sim. Se sim, o `partial` deve mostrar R$ 4.815,00 em ambos (chip e detalhe), e o detalhe precisa parar de excluir RF. Se não, o `partial` passa a UNKNOWN.
+
+Estado: nenhuma alteração de produto nesta rodada. A correção depende da decisão de contrato acima e da regra de procedência de preço para `noquotes`.
