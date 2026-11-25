@@ -25,6 +25,16 @@ function extractFunctionBlock(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
+// Extrai uma função nomeada do início de linha até a próxima declaração de topo.
+function extractNamedFunction(source, name) {
+  const re = new RegExp(`(^|\\n)function ${name}\\(`);
+  const m = re.exec(source);
+  assert.ok(m, `function ${name} precisa existir`);
+  const start = m.index + m[1].length;
+  const next = source.indexOf('\nfunction ', start + 10);
+  return source.slice(start, next === -1 ? source.length : next);
+}
+
 function inputDateValue(v) {
   if (!v) return '';
   const s = String(v).trim();
@@ -76,6 +86,11 @@ function buildContext(initialState = {}) {
     scheduleAutoProventosGratis: () => { counters.schedule += 1; }
   };
 
+  // Dependências chamadas por edP/rmP são extraídas do index.html (funções reais, não stubs).
+  // Sem elas o harness falha antes de testar o ID.
+  for (const dep of ['isReconciliationPendingMovement', 'cleanAssetCode', 'tickerValidoB3']) {
+    vm.runInNewContext(extractNamedFunction(INDEX_HTML, dep), context, { filename: `movement-id-dep-${dep}.js` });
+  }
   const editBlock = extractFunctionBlock(INDEX_HTML, 'function clP(){', 'function toggleAportesHistory(){');
   vm.runInNewContext(editBlock, context, { filename: 'movement-id-edit-block.js' });
 
