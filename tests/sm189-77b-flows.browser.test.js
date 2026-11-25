@@ -77,7 +77,7 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     await page.locator('#recon-create-ack').check();
     await page.locator('#recon-create-confirm').click();
     await page.waitForTimeout(200);
-    await page.evaluate(() => { const a = S.assets.find(x => x.ticker === 'SUZB3'); a.id = 9100; a.current_price = 45; render(); }); // cotação de teste congelada
+    await page.evaluate(() => { const a = S.assets.find(x => x.ticker === 'SUZB3'); a.id = 9100; a.current_price = 45; S.quotes = S.quotes || {}; S.quotes['SUZB3'] = { price: 45, source: 'QA_SYNTHETIC', updatedAt: new Date().toISOString() }; render(); }); // cotação de teste congelada com procedência válida
   }
   async function resolveSale(page) {
     await page.evaluate(() => { go('ativos'); document.querySelectorAll('details[data-asset-group]').forEach(d => { d.open = true; }); });
