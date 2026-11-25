@@ -1,566 +1,570 @@
 # Inventário de testes (SM189.79A.1)
 
-Gerado por `scripts/qa/test-inventory.js`. Fonte: `package.json` e árvore `tests/`.
+Gerado por `scripts/qa/test-inventory.js`. Fonte: `package.json`, árvore `tests/`, decisões em `scripts/qa/test-inventory-decisions.json` e resultados de execução.
 
 ## Contagens
 
-- filesDiscovered: 545
-- helpers: 60
-- testFiles: 485
-- probes: 46
-- guards: 12
-- executedByNpmTestTransitive: 189
-- executedByOtherScriptsOnly: 63
-- notExecutedByAnyScript: 235
-- browserFiles: 166
-- externalSignalFiles: 90
+- TOTAL_FILES: 545
+- HELPERS_NON_CHAIN: 59
+- EXECUTABLE_TEST_FILES: 485
+- PROBES: 46
+- GUARD_FILES_KIND_TEST: 10
+- OFFICIAL_CHAIN_FILES: 189
+- COMPLEMENTARY_CHAIN_FILES: 241
+- HISTORICAL_FILES: 0
+- EXTERNAL_FILES: 7
+- FAILING_ACTIVE_FILES: 45
+- HELPERS_E_PROBES: 63
+- UNCLASSIFIED_FILES: 0
+- CATEGORY_SUM_EQUALS_TOTAL: true
+- UNIQUE_PATHS: true
 
 ## Arquivos
 
-| PATH | KIND | executado pela cadeia npm test | scripts | browser | sinais externos |
-| --- | --- | --- | --- | --- | --- |
-| tests/_probe-axe-detail.js | test | não | — | sim | firebase, external-url |
-| tests/_probe-style.js | test | não | — | sim | firebase, external-url |
-| tests/a11y-functional.test.js | test | sim | test:functional-e2e | sim | — |
-| tests/analysis-destination.test.js | test | não | — | não | firebase |
-| tests/api-yahoo-quote.test.js | test | sim | test:fase1 | não | market-data-network, external-url |
-| tests/aportes-contributions-summary.test.js | test | não | — | não | — |
-| tests/aportes-premium-clarity.smoke.test.js | test | não | — | sim | — |
-| tests/aportes-session-mode.test.js | test | não | — | não | — |
-| tests/apple-pass-wave-1.test.js | test | não | — | não | — |
-| tests/apple-pass-wave-2.test.js | test | não | — | não | — |
-| tests/apple-pass-wave-3.test.js | test | não | — | não | — |
-| tests/asset-data-review-filter.test.js | test | não | — | não | — |
-| tests/asset-detail-intelligence.test.js | test | sim | test:ui | não | market-data-network |
-| tests/assets-consolidated-results.test.js | test | sim | test:fase1 | não | — |
-| tests/assets-highlights-and-rf-parity.test.js | test | sim | test | não | — |
-| tests/assets-performance-filter.smoke.test.js | test | não | — | sim | — |
-| tests/ativos-premium-actions.smoke.test.js | test | sim | test | sim | — |
-| tests/ativos-rf-summary.smoke.test.js | test | sim | test | sim | — |
-| tests/audit-visual-canon.test.js | test | não | — | não | — |
-| tests/auth-access-browser.test.js | test | não | test:auth-access-browser | sim | firebase, google-api, external-url |
-| tests/auth-access-realtime.test.js | test | não | test:auth-access-emulator | não | firebase, google-api |
-| tests/auth-access-security.test.js | test | não | test:auth-access-emulator | não | firebase, google-api |
-| tests/auth-access-wiring.test.js | test | sim | test:auth-access | não | firebase |
-| tests/auth-account-mode.test.js | test | sim | test:auth-access | não | — |
-| tests/auth-boot.test.js | test | sim | test:auth-access | não | firebase |
-| tests/authenticated-a11y-root-cause.test.js | test | sim | test:ui | não | — |
-| tests/backup-encryption.test.js | test | sim | test:backup-restore | não | — |
-| tests/backup-recovery-hardening.test.js | test | não | test:backup-recovery | não | market-data-network |
-| tests/backup-restore-integration.test.js | test | sim | test:backup-restore | não | market-data-network |
-| tests/backup-security-policy.test.js | test | sim | test:backup-restore | não | — |
-| tests/basic-ui.test.js | test | sim | test:ui | não | — |
-| tests/broker-note-inter.test.js | test | não | — | não | — |
-| tests/chart-interaction-contract.test.js | test | não | — | não | — |
-| tests/chrome-path-helper.test.js | test | sim | test:fase1 | sim | — |
-| tests/cloud-sync-state.test.js | test | sim | test | não | — |
-| tests/contributions-functional.e2e.test.js | test | não | — | sim | — |
-| tests/corporate-events-core.test.js | test | sim | test | não | — |
-| tests/corporate-events-parity.test.js | test | não | — | não | — |
-| tests/corporate-events-providers.test.js | test | sim | test | não | market-data-network |
-| tests/corporate-events-sync.test.js | test | sim | test | não | — |
-| tests/csp-brapi-fallback.browser.test.js | test | sim | test:fase1 | sim | market-data-network, external-url |
-| tests/dashboard-aportes-readability.smoke.test.js | test | não | — | sim | — |
-| tests/dashboard-economic-result.test.js | test | sim | test:ui | não | — |
-| tests/dashboard-financial-state-display.test.js | test | sim | test:fase1, test:ui | não | — |
-| tests/dashboard-navigation-contract.test.js | test | sim | test:ui | não | — |
-| tests/dashboard-patrimony-chart-correction.test.js | test | sim | test | não | — |
-| tests/dashboard-premium-clarity.smoke.test.js | test | não | — | sim | — |
-| tests/dashboard-recent-transactions.test.js | test | sim | test | sim | — |
-| tests/data-audit-compatibility.test.js | test | não | — | não | — |
-| tests/design-system-foundation.test.js | test | não | — | não | — |
-| tests/design-system-irpf-pilot.test.js | test | não | — | não | — |
-| tests/design-system-pilot.test.js | test | não | — | não | — |
-| tests/design-system-rf-pilot.test.js | test | não | — | não | — |
-| tests/design-system-settings-pilot.test.js | test | não | — | não | — |
-| tests/dividend-intelligence.test.js | test | sim | test:performance | não | — |
-| tests/dividend-review-queue.test.js | helper | não | — | não | — |
-| tests/dividendos-clear-filters.smoke.test.js | test | não | — | sim | — |
-| tests/dividendos-matriz-discovery.smoke.test.js | test | não | — | sim | — |
-| tests/dividendos-matriz-legibilidade.smoke.test.js | test | não | — | sim | — |
-| tests/dividendos-premium-clarity.smoke.test.js | helper | não | — | sim | — |
-| tests/dividends-annual-matrix-filters.smoke.test.js | test | não | — | sim | — |
-| tests/dividends-annual-matrix-filters.test.js | test | sim | test | não | — |
-| tests/dividends-final-polish.test.js | test | não | — | não | — |
-| tests/dividends-p0-ux.smoke.test.js | test | não | — | sim | — |
-| tests/dividends-premium-charts.test.js | test | sim | test | sim | — |
-| tests/dividends-summary-clarity.smoke.test.js | test | não | — | sim | — |
-| tests/dividends-summary-clarity.test.js | test | sim | test | não | — |
-| tests/dividends-visual-refinement.test.js | helper | sim | test | não | — |
-| tests/e2e-auth-mode.test.js | test | sim | test:local-synthetic | não | firebase |
-| tests/executive-reporting.test.js | test | sim | test:ui | não | — |
-| tests/executive-screens-refinement-10.smoke.test.js | test | não | — | sim | — |
-| tests/fase1-registration.test.js | test | sim | test:fase1 | não | market-data-network |
-| tests/fase1a-financial-equivalence.test.js | test | não | test:fase1a-baseline | sim | — |
-| tests/fase1a-golden-guard.test.js | test | sim | test:fase1 | não | — |
-| tests/fase1a-golden.test.js | test | sim | test:fase1 | não | — |
-| tests/fase1b-daily-variation.test.js | test | sim | test:fase1 | sim | market-data-network |
-| tests/fase1c-br-format.test.js | test | sim | test:fase1 | sim | — |
-| tests/fase1c-export-integrity.test.js | test | sim | test:fase1 | sim | — |
-| tests/fase1c-indicator-states.test.js | test | sim | test:fase1 | sim | — |
-| tests/fase1c-monte-carlo.test.js | test | sim | test:fase1 | sim | — |
-| tests/fase1d-dashboard-rankings.test.js | test | sim | test:fase1 | sim | — |
-| tests/fase1d-language.test.js | test | sim | test:fase1 | sim | — |
-| tests/fase1d-quality.test.js | test | sim | test:fase1 | sim | — |
-| tests/finance-core.test.js | test | sim | test:finance | não | — |
-| tests/financial-data-legibility.test.js | test | não | — | não | — |
-| tests/financial-experience-clarity.test.js | test | sim | test:ui | não | — |
-| tests/financial-scope-guard.test.js | test | sim | test:sm189-77e | não | — |
-| tests/fixed-income-benchmark-provider.test.js | test | sim | test | não | market-data-network |
-| tests/fixed-income-economic-evidence-provider.test.js | test | sim | test:finance | não | — |
-| tests/fixed-income-economic-result-adapter.test.js | test | sim | test:finance | não | — |
-| tests/fixed-income-economic-result-engine.test.js | test | sim | test:finance | não | — |
-| tests/fixed-income-issuer-sort.test.js | test | sim | test:ui | não | — |
-| tests/fixed-income-total-return-ui.browser.test.js | test | não | test:rf-semantic-browser | sim | — |
-| tests/fixed-income-total-return-ui.test.js | test | sim | test | não | market-data-network |
-| tests/fixed-income-trust.test.js | test | não | — | não | — |
-| tests/fixed-income-valuation-contract.test.js | test | não | — | não | — |
-| tests/fixtures/qa-no-tty.js | helper | não | — | não | — |
-| tests/fp-design-system.test.js | test | sim | test | sim | — |
-| tests/goals-contextual-continuity.test.js | test | não | — | não | — |
-| tests/goals-functional.e2e.test.js | test | não | — | sim | — |
-| tests/governance-skills-policy.test.js | test | não | test:skills-routing | não | firebase |
-| tests/helpers/chrome-path.js | helper | não | — | sim | — |
-| tests/helpers/fase1-snapshot.js | helper | não | — | sim | — |
-| tests/helpers/financial-scope-guard.js | helper | não | — | não | — |
-| tests/helpers/fp-rich-fixture.js | helper | não | — | não | — |
-| tests/helpers/golden-token-changes.js | helper | não | — | não | — |
-| tests/helpers/scan-lang.js | helper | não | — | sim | — |
-| tests/helpers/v17-fin-fixture.js | helper | não | — | não | — |
-| tests/helpers/v289-visual-fixtures.js | helper | não | — | não | — |
-| tests/historical-coverage-engine.test.js | test | não | — | não | — |
-| tests/historical-performance-engine.test.js | test | sim | test:performance, test:v248 | não | — |
-| tests/import-center-architecture.test.js | test | não | — | não | firebase |
-| tests/import-center-core.test.js | test | sim | test:import-center, test:ui | não | — |
-| tests/import-fixture-manifest.test.js | test | não | — | não | — |
-| tests/income-linkage-reconciliation.test.js | test | sim | test | não | market-data-network |
-| tests/index-integrity.test.js | test | não | — | não | — |
-| tests/inline-script-syntax.test.js | test | não | — | não | — |
-| tests/ipca-list-diagnostics.test.js | test | não | — | não | — |
-| tests/ir2026-annual-state-machine.test.js | test | não | — | não | — |
-| tests/ir2026-audit-api.test.js | test | não | — | não | — |
-| tests/ir2026-contracts.test.js | test | não | — | não | — |
-| tests/ir2026-darf-guard.test.js | test | não | — | não | — |
-| tests/ir2026-fees-irrf-losses.test.js | test | não | — | não | — |
-| tests/ir2026-hardening.test.js | test | não | — | não | — |
-| tests/ir2026-ingest.test.js | test | não | — | não | — |
-| tests/ir2026-matcher.test.js | test | não | — | não | — |
-| tests/ir2026-matrix-blockers-coverage.test.js | test | não | — | não | — |
-| tests/ir2026-monthly-dryrun.test.js | test | não | — | não | — |
-| tests/ir2026-monthly-state-machine.test.js | test | não | — | não | — |
-| tests/ir2026-opening-evidence.test.js | test | não | — | não | — |
-| tests/ir2026-opening-v1.test.js | test | não | — | não | — |
-| tests/ir2026-precedence.test.js | test | não | — | não | — |
-| tests/ir2026-promotion.test.js | test | não | — | não | — |
-| tests/ir2026-real-dry-run.test.js | test | não | — | não | — |
-| tests/ir2026-rule-authority.test.js | test | não | — | não | external-url |
-| tests/ir2026-tax-ledger.test.js | test | não | — | não | — |
-| tests/ir2026-ui-readiness.test.js | test | não | — | não | — |
-| tests/irpf-surface.smoke.test.js | test | não | — | sim | — |
-| tests/lancamentos-summary-contract.test.js | test | sim | test:ui | não | — |
-| tests/legacy-assets-active-wallet-host.smoke.test.js | test | não | — | sim | — |
-| tests/legacy-assets-active-wallet-host.test.js | test | não | test:modern | não | — |
-| tests/legacy-assets-runtime-map.test.js | test | não | — | não | — |
-| tests/legacy-reports-source.test.js | test | não | — | não | firebase |
-| tests/load-integration.test.js | test | sim | test:load | não | firebase, market-data-network |
-| tests/local-http-server.js | helper | não | qa:serve:legacy, qa:local-synthetic, qa:start-server | não | google-api, market-data-network, external-url |
-| tests/local-http-server.test.js | test | sim | test:qa-harness, test:local-synthetic | não | market-data-network |
-| tests/local-synthetic-qa-runtime.test.js | test | sim | test:local-synthetic | não | firebase |
-| tests/local-synthetic-qa.browser.test.js | test | não | test:local-synthetic:browser | sim | firebase, google-api |
-| tests/m554-history-coverage.test.js | test | não | — | não | — |
-| tests/m562-dividends-premium.test.js | test | não | — | não | — |
-| tests/m567-functional-coverage.e2e.test.js | test | sim | test:functional-e2e | sim | — |
-| tests/m568-provento-edit.e2e.test.js | test | sim | test:functional-e2e | sim | — |
-| tests/m592-owner-only-rules-emulator.test.js | test | não | — | não | firebase, google-api, external-url |
-| tests/m594-real-rules-matrix.test.js | test | não | test:m594-real-rules-emulator | não | firebase, google-api |
-| tests/m862-ux-hardening.test.js | test | sim | test | não | — |
-| tests/market-data-providers.test.js | test | sim | test | não | market-data-network |
-| tests/mobile-overflow-controls.smoke.test.js | test | não | — | sim | — |
-| tests/modern-architecture-decision.test.js | test | não | — | não | — |
-| tests/modern-assets-readonly-page.test.js | test | não | test:modern | não | — |
-| tests/modern-base.test.js | test | não | test:modern | não | firebase |
-| tests/modern-button-input-pilot.test.js | test | não | — | não | — |
-| tests/modern-contributions-explainable-page.test.js | test | não | test:modern | não | — |
-| tests/modern-dashboard-shared-components.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-asof-host-path.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-asset-identity.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-bcb-ipca-fetcher.test.js | test | não | — | não | market-data-network |
-| tests/modern-fixed-income-cdi-contract-parser.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-cdi-daily-factor-provider.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-cdi-rate-engine.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-financial-asof.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-fixed-rate-engine.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-fixed-rate-position.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-ipca-index-diagnostics.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-legacy-fixed-rate-position.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-legacy-rfevents-adapter.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-movement-model.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-rate-parser.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-readonly-page.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-readonly-projection.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-readonly-valuation.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-supplement-builder.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-valuation-state.test.js | test | não | — | não | — |
-| tests/modern-fixed-income-vertical-integration.test.js | test | não | test:modern | não | — |
-| tests/modern-fixed-income-weekdays.test.js | test | não | test:modern | não | — |
-| tests/modern-goals-bridge-adapter.test.js | test | não | test:modern | não | — |
-| tests/modern-goals-contract.test.js | test | não | test:modern | não | — |
-| tests/modern-goals-milestones.test.js | test | não | — | não | — |
-| tests/modern-goals-page-readonly.test.js | test | não | — | não | — |
-| tests/modern-goals-page.test.js | test | não | test:modern | não | — |
-| tests/modern-goals-runtime.test.js | test | não | — | não | — |
-| tests/modern-goals-source.test.js | test | não | — | não | — |
-| tests/modern-goals-viewmodel.test.js | test | não | — | não | — |
-| tests/modern-host-source.test.js | test | não | test:modern | não | — |
-| tests/modern-host.smoke.test.js | test | não | — | sim | — |
-| tests/modern-host.test.js | test | não | test:modern | não | firebase |
-| tests/modern-income-readonly-page.test.js | test | não | test:modern | não | — |
-| tests/modern-net-worth-page.test.js | test | não | test:modern | não | — |
-| tests/modern-overview-page.test.js | test | não | test:modern | não | — |
-| tests/modern-rebalance-page.test.js | test | não | test:modern | não | — |
-| tests/modern-reports-bridge.test.js | test | não | test:modern | não | — |
-| tests/modern-reports-integration.test.js | test | não | test:modern | não | firebase |
-| tests/modern-reports-refresh.test.js | test | não | test:modern | não | — |
-| tests/modern-returns-page.test.js | test | não | test:modern | não | — |
-| tests/modern-select-pilot.test.js | test | não | — | não | — |
-| tests/modern-shell-navigation.test.js | test | não | test:modern | não | — |
-| tests/modern-shell.smoke.test.js | test | não | — | sim | — |
-| tests/monthly-preauth.test.js | test | não | — | não | — |
-| tests/movement-id-comparison.test.js | test | não | — | não | — |
-| tests/official-document-parser.test.js | test | sim | test | não | market-data-network, external-url |
-| tests/official-events-runtime.test.js | test | sim | test | não | market-data-network, external-url |
-| tests/package2-dashboard-panel.test.js | test | sim | test | não | — |
-| tests/package2-v3-local.test.js | test | não | — | não | — |
-| tests/performance-intelligence.test.js | test | sim | test:performance | não | — |
-| tests/performance-reports.test.js | test | sim | test:performance | não | — |
-| tests/persistence-core.test.js | test | sim | test:persistence | não | market-data-network |
-| tests/phase-19-insight-hub.test.js | test | não | — | não | — |
-| tests/phase-194-asset-detail-interpretation.test.js | test | sim | test:ui | não | — |
-| tests/phase-194-chart-accessibility.test.js | test | não | — | não | — |
-| tests/phase-194-dashboard-executive-context.test.js | test | não | — | não | — |
-| tests/phase-194-responsive-contract.test.js | test | não | — | não | firebase |
-| tests/phase-198-production-system-audit.test.js | test | não | — | não | — |
-| tests/phase-2-assets-analysis-intelligence.test.js | test | não | — | não | — |
-| tests/phase-2-dashboard-intelligence.test.js | test | sim | test | não | — |
-| tests/phase-2-fast-contributions.test.js | test | não | — | não | — |
-| tests/phase-2-goals-projections.test.js | test | não | — | não | — |
-| tests/phase-2-safe-automation-foundation.test.js | test | não | — | não | firebase |
-| tests/phase-200-future-sequence.guard.js | helper | não | — | não | — |
-| tests/phase-202-assets-performance-overview.guard.js | helper | não | — | não | — |
-| tests/phase-202-assets-performance-overview.test.js | test | sim | test | não | — |
-| tests/phase-204-evolution-audit.guard.js | test | não | — | não | — |
-| tests/phase-204a-dashboard-highlights.guard.js | test | não | — | não | — |
-| tests/phase-204a-dashboard-highlights.test.js | test | sim | test | não | — |
-| tests/phase-204a-documentary-closure.guard.js | test | não | — | não | firebase |
-| tests/phase-204b-documentary-closure.guard.js | test | não | — | não | — |
-| tests/phase-204b-monthly-income-history.guard.js | test | não | — | não | — |
-| tests/phase-204b-monthly-income-history.test.js | test | não | — | não | — |
-| tests/phase-206-documentary-closure.guard.js | test | não | — | não | — |
-| tests/phase-206-financial-goals.guard.js | test | não | — | não | — |
-| tests/phase-206-financial-goals.test.js | test | não | — | não | — |
-| tests/phase-208-data-quality.guard.js | test | não | — | não | — |
-| tests/phase-208-data-quality.test.js | test | não | — | não | — |
-| tests/phase-208-documentary-closure.guard.js | test | não | — | não | — |
-| tests/phase-214-documentary-closure.guard.js | test | não | — | não | firebase |
-| tests/phase-3-1-compact-desktop.test.js | test | não | — | não | — |
-| tests/phase-3-2-1-ativos-stability.test.js | test | não | — | não | — |
-| tests/phase-3-2-3-dashboard-assets-visual.test.js | test | não | — | não | — |
-| tests/phase-3-2-4-assets-desktop-list.test.js | test | sim | test | não | — |
-| tests/phase-3-2-5-assets-intelligence.test.js | test | não | — | não | — |
-| tests/phase-3-2-5b-assets-final-visual.test.js | test | não | — | não | — |
-| tests/phase-3-2-5c-full-asset-information.test.js | test | não | — | não | — |
-| tests/phase-3-2-5d-assets-historical-restore.test.js | test | não | — | não | — |
-| tests/phase-3-2-daily-operations.test.js | test | não | — | não | — |
-| tests/phase-3-3-dividendos-canonical.test.js | test | sim | test | não | — |
-| tests/phase-3-3-productivity.test.js | test | sim | test | não | — |
-| tests/phase-4-automation-safety.test.js | test | sim | test | não | firebase |
-| tests/phase-4a-import-foundation.test.js | test | sim | test | não | — |
-| tests/phase-4b-historical-import.test.js | test | sim | test | não | — |
-| tests/phase-4c-historical-reconstruction.test.js | test | sim | test | não | — |
-| tests/phase-4d-brokerage-professional.test.js | test | sim | test | não | — |
-| tests/phase-4g-import-center.test.js | test | sim | test | não | — |
-| tests/phase-4h-origin-isolation.test.js | test | não | — | sim | firebase |
-| tests/portfolio-allocation-intelligence.test.js | test | sim | test:ui | não | — |
-| tests/portfolio-analysis-modes.test.js | test | sim | test | não | — |
-| tests/portfolio-cash-flow-classifier.test.js | test | não | — | não | — |
-| tests/portfolio-data-trust-ui.test.js | test | sim | test:ui | não | — |
-| tests/portfolio-data-trust.test.js | test | não | — | não | market-data-network |
-| tests/portfolio-economic-result.test.js | test | sim | test:finance | não | firebase |
-| tests/portfolio-event-timeline-ui-contract.test.js | test | sim | test:ui | não | — |
-| tests/portfolio-event-timeline.test.js | test | sim | test:ui | não | — |
-| tests/portfolio-global-search.test.js | test | não | — | não | — |
-| tests/portfolio-history-core.test.js | test | não | — | não | — |
-| tests/portfolio-intelligence.test.js | test | não | — | não | — |
-| tests/portfolio-movement-contract.test.js | test | não | — | não | — |
-| tests/portfolio-movement-preview-ui.test.js | test | não | — | não | — |
-| tests/portfolio-performance.test.js | test | sim | test | não | — |
-| tests/portfolio-report-model.test.js | test | sim | test:ui | não | — |
-| tests/portfolio-report-readiness.test.js | test | não | — | não | — |
-| tests/portfolio-runtime-stores.test.js | test | sim | test | não | — |
-| tests/position-baseline.test.js | test | sim | test:sm189-74 | não | — |
-| tests/position-reconciliation.test.js | test | sim | test:sm189-72-73 | não | — |
-| tests/preview-hostname-guard.test.js | test | não | — | não | — |
-| tests/product-integration-premium.smoke.test.js | test | não | — | sim | — |
-| tests/product-simplification-9.smoke.test.js | test | não | — | sim | — |
-| tests/product-usability-02-search.smoke.test.js | test | não | — | sim | — |
-| tests/product-usability-03-shell.smoke.test.js | test | não | — | não | — |
-| tests/protected-qa-cloud-hydration.test.js | test | não | — | não | — |
-| tests/protected-read-only-qa.test.js | test | não | — | não | — |
-| tests/provento-operational-ux.smoke.test.js | test | não | — | sim | — |
-| tests/pwa-update-ux.smoke.test.js | test | não | — | sim | — |
-| tests/qa-background.test.js | test | não | — | não | — |
-| tests/qa-hosted-session-persistence.manual-test.js | helper | não | — | não | google-api, external-url |
-| tests/qa-lifecycle.test.js | test | não | test:qa-lifecycle | não | — |
-| tests/qa-probes/m-dashboard-metrics-e2e.test.js | test | não | — | sim | firebase, external-url |
-| tests/qa-probes/m1111-qa-visual-screenshots.js | helper | não | — | sim | — |
-| tests/qa-probes/m1401-passive-income-projection.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1411-dividend-evolution.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1421-asset-class-comparison.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1431-wealth-goals.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1441-financial-insights.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1451-code-splitter.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1471-memory-profiler.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1481-bundle-analyzer.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1491-performance-budgets.test.js | helper | não | — | não | — |
-| tests/qa-probes/m1681-sw-lifecycle-diagnostic.js | helper | não | — | sim | — |
-| tests/qa-probes/m1751-financial-independent-audit.js | helper | não | — | não | — |
-| tests/qa-probes/m567-2-delivery-shots.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-3-drilldown-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-3-rf-row.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-3-rf-sec-state.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-3-structure-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-4-delivery-shots.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-4-visual-measure.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-5-bp-contrast-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-5-rf-button-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-chart-axis-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-disclosure-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-disclosure-visibility-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-font-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m567-route-audit.js | test | não | — | sim | — |
-| tests/qa-probes/m568-delivery-shots.js | helper | não | — | sim | — |
-| tests/qa-probes/m568-global-audit.js | helper | não | — | sim | — |
-| tests/qa-probes/m568-touch-probe.js | helper | não | — | sim | — |
-| tests/qa-probes/m785-browser-nopass-export.js | helper | não | — | sim | — |
-| tests/qa-probes/m862-ux-browser-verify.js | helper | não | — | sim | — |
-| tests/qa-probes/m866-session-check.js | helper | não | — | não | — |
-| tests/qa-probes/m867-auth-prod-qa.js | helper | não | — | não | — |
-| tests/qa-probes/m878-direct.js | helper | não | — | sim | — |
-| tests/qa-probes/m878-esc-verify.js | helper | não | — | sim | — |
-| tests/qa-probes/m903-baseline-timing.js | helper | não | — | sim | — |
-| tests/qa-probes/m903-esc-beacon.js | helper | não | — | sim | — |
-| tests/qa-probes/m903-esc-diag.js | helper | não | — | não | — |
-| tests/qa-probes/m903-live-prod-qa.js | helper | não | — | não | — |
-| tests/qa-probes/m903-reload-recheck.js | helper | não | — | não | — |
-| tests/qa-probes/m978-local-cold-load.js | helper | não | — | sim | — |
-| tests/qa-probes/orphan-failure-detail.js | helper | não | — | não | — |
-| tests/qa-probes/orphan-test-scan.js | helper | não | — | não | — |
-| tests/quick-movement-auto-metadata.test.js | test | não | — | não | — |
-| tests/quick-movement-inline-errors.smoke.test.js | test | não | — | sim | — |
-| tests/quick-movement-inline-errors.test.js | test | sim | test | não | — |
-| tests/quick-movement-manual-overrides.test.js | test | não | — | não | — |
-| tests/quick-movement-metadata-feedback.test.js | test | não | — | não | — |
-| tests/quick-movement-modal-a11y.test.js | test | sim | test:ui | não | — |
-| tests/quick-movement-required-date.smoke.test.js | test | não | — | sim | — |
-| tests/quick-movement-required-date.test.js | test | não | — | não | — |
-| tests/quick-movement-strict-numeric-input.smoke.test.js | test | não | — | sim | — |
-| tests/quick-movement-strict-numeric-input.test.js | test | não | — | não | — |
-| tests/readonly-contract-architecture.test.js | test | sim | test:modern, test | não | firebase |
-| tests/readonly-report-session-context.test.js | test | não | test:modern | não | — |
-| tests/readonly-report-session-history.test.js | test | não | test:modern | não | external-url |
-| tests/readonly-reports-data-contract.test.js | test | sim | test:modern, test | não | — |
-| tests/rebalance-asset-suggestions.test.js | test | não | — | não | — |
-| tests/rebalance-scenario-comparison.test.js | test | não | — | não | — |
-| tests/rebalance-visual-canon.test.js | test | não | — | não | — |
-| tests/reconciliation-engine.test.js | test | sim | test:sm189-72-73 | não | — |
-| tests/release-config.test.js | test | não | — | não | — |
-| tests/rentability-contextual-assets.test.js | test | não | — | não | — |
-| tests/rentability-visual-canon.test.js | test | não | — | não | — |
-| tests/repeat-contribution-draft.test.js | test | não | — | não | — |
-| tests/replace-dividends-integrity.test.js | test | não | — | não | — |
-| tests/report-asset-row.test.js | test | sim | test:extraction | não | market-data-network |
-| tests/reports-decision-center.test.js | test | não | — | não | — |
-| tests/reports-export-context.test.js | test | não | — | não | — |
-| tests/reports-functional.e2e.test.js | test | não | — | sim | — |
-| tests/reports-kpi-readability.smoke.test.js | test | não | — | sim | — |
-| tests/reports-patrimony-truth.test.js | test | não | — | sim | — |
-| tests/reports-premium-layout.smoke.test.js | test | não | — | sim | — |
-| tests/reports-responsive-matrix.test.js | test | não | — | sim | — |
-| tests/reports-visual-canon.test.js | test | não | — | não | — |
-| tests/rf-actions-visual-polish.smoke.test.js | test | não | — | sim | — |
-| tests/rf-assets-editor-integration.smoke.test.js | test | não | — | sim | — |
-| tests/rf-contextual-history.test.js | helper | não | — | não | — |
-| tests/rf-dividend-reconciliation.test.js | test | não | — | não | — |
-| tests/rf-end-to-end-closure.test.js | test | não | — | não | — |
-| tests/rf-income-classifier.test.js | test | sim | test | não | — |
-| tests/rf-maturity-review-queue.test.js | test | não | — | não | — |
-| tests/rf-movement-flow.test.js | test | não | — | não | — |
-| tests/rf-movement-in-contributions.test.js | test | não | — | não | — |
-| tests/rf-partial-redemption.smoke.test.js | test | não | — | sim | — |
-| tests/rf-quick-summary-regression.smoke.test.js | test | não | — | sim | — |
-| tests/rf-reconciliation-audit.test.js | test | não | — | não | — |
-| tests/rf-reconstruction.test.js | test | sim | test | não | — |
-| tests/rf-redemption-asset-edit-quote-refresh.test.js | test | não | — | não | — |
-| tests/rf-redemption-p0-ux.smoke.test.js | test | não | — | sim | — |
-| tests/rf-semantic-safety.test.js | test | sim | test:finance | não | — |
-| tests/rf-table-width-optimization.smoke.test.js | test | não | test:visual-regression | sim | — |
-| tests/rf-ux-simplification.smoke.test.js | test | não | — | sim | — |
-| tests/safe-area.smoke.test.js | test | não | — | sim | — |
-| tests/save-load-roundtrip.test.js | test | sim | test:roundtrip | não | firebase, market-data-network |
-| tests/security-csp-headers.test.js | test | não | — | não | firebase, google-api, market-data-network |
-| tests/security-csp-meta.test.js | test | não | — | não | — |
-| tests/security-deps.test.js | test | não | — | não | — |
-| tests/security-firebase-rules.test.js | test | não | — | não | — |
-| tests/security-headers.test.js | test | não | — | não | — |
-| tests/security-hsts.test.js | test | não | — | não | — |
-| tests/security-permissions-policy.test.js | test | não | — | não | — |
-| tests/security-regression.test.js | test | não | — | não | firebase |
-| tests/security-secrets.test.js | test | não | — | não | firebase, external-url |
-| tests/security-sri-hashes.test.js | test | não | — | não | google-api |
-| tests/security-sri.test.js | test | não | — | não | google-api |
-| tests/service-worker-update-reliability.test.js | test | sim | test | sim | google-api |
-| tests/settings-premium-layout.smoke.test.js | test | não | — | sim | — |
-| tests/settings-safety.test.js | test | não | — | não | — |
-| tests/simplify-sale-flow.test.js | test | não | — | não | — |
-| tests/skills-router.test.js | test | não | test:skills-routing | sim | firebase |
-| tests/skills-routing.test.js | test | não | test:skills-routing | sim | — |
-| tests/sm189-37-firebase-preview-config.test.js | test | não | — | não | firebase, external-url |
-| tests/sm189-37-qa-preview-auth.test.js | test | não | — | não | firebase |
-| tests/sm189-37-qa-preview-rules-emulator.test.js | test | não | test:sm189-37-qa-rules | não | firebase, google-api, external-url |
-| tests/sm189-60-ux-acceptance.browser.test.js | test | não | — | sim | firebase, google-api |
-| tests/sm189-63-result-tone.browser.test.js | test | não | — | sim | — |
-| tests/sm189-64-percent-denominator.browser.test.js | test | não | — | sim | — |
-| tests/sm189-65-percent-sources.browser.test.js | test | não | — | sim | — |
-| tests/sm189-68b-cumulative-contract.browser.test.js | test | não | — | sim | — |
-| tests/sm189-72-layout.browser.test.js | test | não | — | sim | — |
-| tests/sm189-72-sidebar-navigation.browser.test.js | test | não | — | sim | — |
-| tests/sm189-72b1-reports.browser.test.js | test | não | — | sim | — |
-| tests/sm189-72b2-dividends.browser.test.js | test | não | — | sim | — |
-| tests/sm189-72b6-mobile-compact.browser.test.js | test | sim | test:sm189-72-73 | sim | — |
-| tests/sm189-72b7-more-modes.browser.test.js | test | sim | test:sm189-72-73 | sim | — |
-| tests/sm189-72b7-reports-period.browser.test.js | test | sim | test:sm189-72-73 | sim | — |
-| tests/sm189-73-cross-tab-suzb3.browser.test.js | test | sim | test:sm189-72-73 | sim | — |
-| tests/sm189-74-reconciliation-flow.browser.test.js | test | sim | test:sm189-74 | sim | — |
-| tests/sm189-74-schema-compat.browser.test.js | test | sim | test:sm189-74 | sim | — |
-| tests/sm189-74b-matrix.browser.test.js | test | sim | test:sm189-74 | sim | — |
-| tests/sm189-74b-visibility.browser.test.js | test | sim | test:sm189-74 | sim | — |
-| tests/sm189-75-flows.browser.test.js | test | sim | test:sm189-75 | sim | — |
-| tests/sm189-76-engine.test.js | test | sim | test:sm189-76 | não | — |
-| tests/sm189-76-flows.browser.test.js | test | sim | test:sm189-76 | sim | — |
-| tests/sm189-77-cross-tab.browser.test.js | test | sim | test:sm189-77 | sim | — |
-| tests/sm189-77b-flows.browser.test.js | test | sim | test:sm189-77 | sim | — |
-| tests/sm189-77b-realized.test.js | test | sim | test:sm189-77 | não | — |
-| tests/sm189-77e-reports-semantics.browser.test.js | test | sim | test:sm189-77e | sim | — |
-| tests/sm189-77e-responsive-edges.browser.test.js | test | sim | test:sm189-77e | sim | — |
-| tests/sm189-77f-income-coverage.browser.test.js | test | sim | test:sm189-77f | sim | — |
-| tests/sm189-77g-suzb3-reconciliation.test.js | test | sim | test:sm189-77f | sim | — |
-| tests/sm189-77i-valuation.browser.test.js | test | sim | test:sm189-77f | sim | — |
-| tests/sm189-77j-b3-import.browser.test.js | test | sim | test:sm189-77f | sim | — |
-| tests/sm189-77j-real-noquote.browser.test.js | test | sim | test:sm189-77f | sim | — |
-| tests/sm189-77k-reload-suzb3.browser.test.js | test | sim | test:sm189-77f | sim | — |
-| tests/sm189-77k-resolved-value.browser.test.js | test | sim | test:sm189-77f | sim | market-data-network |
-| tests/sm189-77l-irpf-informational.browser.test.js | test | sim | test:sm189-77m | sim | — |
-| tests/sm189-77l-save-recovery.browser.test.js | test | sim | test:sm189-77m | sim | firebase |
-| tests/sm189-77l-save-recovery.test.js | test | sim | test:sm189-77m | não | firebase |
-| tests/sm189-77m-cloud-sync-status.test.js | test | sim | test:sm189-77m | não | firebase |
-| tests/sm189-77m-persistence-negative-controls.test.js | test | sim | test:sm189-77m | não | firebase |
-| tests/sm189-78k-keyboard-contracts.browser.test.js | test | sim | test | sim | — |
-| tests/sm189-78k-responsive-contracts.browser.test.js | test | sim | test | sim | — |
-| tests/sm189-78k-sidebar-a11y.browser.test.js | test | sim | test | sim | — |
-| tests/sm189-79a-functional.browser.test.js | test | sim | test | sim | — |
-| tests/sm189-79a-homologacao.browser.test.js | test | sim | test | sim | — |
-| tests/tablet-tab-overflow.smoke.test.js | test | não | — | sim | — |
-| tests/tax-cost-basis-intelligence.test.js | test | sim | test:performance | não | — |
-| tests/touch-targets.smoke.test.js | test | não | — | sim | — |
-| tests/ui-touch-targets-44px.smoke.test.js | test | não | — | sim | — |
-| tests/utility-touch-targets.smoke.test.js | test | sim | test | sim | — |
-| tests/v16-ativos-premium.test.js | test | sim | test | sim | — |
-| tests/v16-axe-interactive.test.js | test | sim | test | sim | — |
-| tests/v16-e1-passive-income-projection.test.js | test | sim | test:v16-e1 | não | — |
-| tests/v16-e21-passive-income-read-contract.test.js | test | sim | test:v16-e21 | não | — |
-| tests/v16-global-quality.test.js | test | sim | test | sim | — |
-| tests/v16-lancamentos-premium.test.js | test | sim | test | sim | — |
-| tests/v17-financial-screens.test.js | test | sim | test | sim | — |
-| tests/v18-remaining-screens.test.js | test | sim | test | sim | — |
-| tests/v19-dashboard-dividends.test.js | test | sim | test | sim | — |
-| tests/v190-release-usability.test.js | test | não | — | não | — |
-| tests/v198-daily-use-contract.test.js | test | não | — | não | — |
-| tests/v20-premium-experience.test.js | test | sim | test | sim | — |
-| tests/v200-dashboard-assets-ux.test.js | test | não | — | não | — |
-| tests/v201-cloud-sync-resilience.test.js | test | sim | test | não | — |
-| tests/v208-income-transactions.test.js | test | sim | test | não | — |
-| tests/v210-income-quality.test.js | test | não | — | não | — |
-| tests/v213-asset-detail-trust.test.js | test | sim | test:ui | não | — |
-| tests/v213-transaction-trust.test.js | test | não | — | não | market-data-network |
-| tests/v213-transactions-ui.test.js | test | sim | test | sim | — |
-| tests/v215-fixed-income-trust.test.js | test | não | — | não | firebase |
-| tests/v215-fixed-income-ui.test.js | test | não | — | sim | — |
-| tests/v219-qa-guard.test.js | test | sim | test:ui | não | firebase |
-| tests/v245-import-center-2.test.js | test | sim | test:import-center, test:ui | não | — |
-| tests/v246-market-data.test.js | test | não | — | não | market-data-network |
-| tests/v247-corporate-events-center.test.js | test | sim | test:ui, test | não | — |
-| tests/v247-corporate-events-index.test.js | test | sim | test:ui | não | — |
-| tests/v247-corporate-events-shadow.test.js | test | sim | test:ui, test | não | external-url |
-| tests/v248-history-performance-ui.test.js | test | sim | test:performance, test:v248 | não | — |
-| tests/v249-backup-recovery.test.js | test | sim | test:performance, test:v249 | não | market-data-network |
-| tests/v249-backup-ui.test.js | test | sim | test:performance, test:v249 | não | market-data-network |
-| tests/v250-performance-offline-pwa.test.js | test | sim | test:performance | não | — |
-| tests/v250b-offline-authenticated-shell.test.js | test | sim | test:performance | não | firebase |
-| tests/v253-dividend-ui.test.js | test | sim | test:ui | não | — |
-| tests/v254-tax-ui.test.js | test | sim | test:ui | não | — |
-| tests/v255-historical-reconstruction-ui.test.js | test | sim | test:ui, test:performance | não | — |
-| tests/v255-historical-reconstruction.test.js | test | sim | test:performance | não | — |
-| tests/v256-asset-detail-ui.test.js | test | sim | test:ui | não | — |
-| tests/v257-data-quality-remediation.test.js | test | sim | test:ui | não | — |
-| tests/v258-portfolio-monitoring.test.js | test | sim | test:ui | não | — |
-| tests/v259-historical-reconstruction-completeness.test.js | test | sim | test:performance | não | — |
-| tests/v259-historical-reconstruction-ui.test.js | test | sim | test:ui, test:performance | não | — |
-| tests/v260-asset-detail-intelligence-ui.test.js | test | sim | test:ui | não | — |
-| tests/v262-legacy-fixed-income-diagnostics.test.js | test | não | test:modern | não | — |
-| tests/v262-protected-offline-cache.test.js | test | sim | test:performance | não | market-data-network |
-| tests/v271-history-auto-capture-sufficiency.test.js | test | não | — | não | — |
-| tests/v273-reporting-ui-contract.test.js | test | não | — | não | — |
-| tests/v274-accessibility-contract.test.js | test | sim | test | não | — |
-| tests/v283-behavioral-runtime.test.js | test | não | — | não | — |
-| tests/v283-legacy-source-guard.test.js | test | não | — | não | — |
-| tests/v284-legacy-write-boundary.test.js | test | sim | test:ui | não | — |
-| tests/v285-import-center-workflow.test.js | test | não | — | não | — |
-| tests/v289-assets-analysis.test.js | test | não | — | sim | — |
-| tests/v289-dashboard-hybrid.test.js | test | não | — | sim | — |
-| tests/v289-goals-import.test.js | test | não | — | sim | — |
-| tests/v289-income-performance.test.js | test | não | — | sim | — |
-| tests/v289-reliability.test.js | test | não | — | sim | — |
-| tests/v289-visual-fixtures.test.js | test | não | — | sim | external-url |
-| tests/v289-visual-regression.test.js | test | não | test:visual-regression | sim | firebase, google-api |
-| tests/v289-visual-shell.test.js | test | não | — | sim | — |
-| tests/v296-xlsx-integration.test.js | test | não | test:import-xlsx | sim | firebase, google-api |
-| tests/v296-xlsx-loader.test.js | test | não | — | não | — |
-| tests/v311-auth-emulator.test.js | test | não | test:auth-emulator | sim | firebase, google-api, external-url |
-| tests/v311-security-emulator.test.js | test | não | test:auth-emulator | não | google-api |
-| tests/v317-financial-action-e2e.test.js | test | sim | test:functional-e2e | sim | — |
-| tests/v320-wallet-retry.test.js | test | não | — | não | — |
-| tests/v323-source-detector.test.js | test | não | — | não | — |
-| tests/v324-backup-lifecycle.test.js | test | sim | test:v324-backup | não | — |
-| tests/v327-manual-transaction-entry.test.js | test | não | — | não | — |
-| tests/v330-brokerage-note-reconciliation.test.js | test | sim | test:v330 | não | firebase |
-| tests/v330-browser-qa.test.js | test | não | test:v330:browser | sim | firebase, google-api |
-| tests/v333-dividend-month-coverage.browser.test.js | test | não | test:visual-regression | sim | firebase, google-api |
-| tests/v333-dividend-month-coverage.test.js | test | sim | test:finance | não | — |
-| tests/v333-passive-income-coverage.test.js | test | sim | test:finance | não | — |
-| tests/v345-sale-fees-validation.test.js | test | não | — | não | — |
-| tests/v346-responsive-gap-matrix.test.js | test | não | test:visual-regression | não | firebase |
-| tests/v348-dashboard-highlights.browser.test.js | test | não | — | sim | firebase |
-| tests/v348-dashboard-highlights.test.js | test | não | — | não | — |
-| tests/v349-income-state-contract.test.js | test | não | — | não | — |
-| tests/v350-avg-price-audit.test.js | test | não | — | não | firebase |
-| tests/v407-firebase-precheck.test.js | test | não | — | não | firebase |
-| tests/v561-passive-income-mom.test.js | test | sim | test:ui | não | — |
-| tests/v588-health-check.test.js | test | sim | test:ui | não | — |
-| tests/v592-backup-verify.test.js | test | sim | test:ui | não | — |
-| tests/v666-backup-missing.test.js | test | sim | test:ui | não | — |
-| tests/v674-deploy-divergence.test.js | test | não | — | não | — |
-| tests/v84-asset-detail.smoke.test.js | test | sim | test | sim | — |
-| tests/v97-cloud-read-stabilization.test.js | test | não | — | não | — |
-| tests/verify-recovery-tool.test.js | helper | não | — | não | — |
-| tests/visual-master-parity-11.smoke.test.js | test | não | — | sim | — |
-| tests/zero-cost-guards.test.js | test | sim | test:zero-cost-guards | não | — |
+| PATH | CATEGORY | EXECUTED_BY | CURRENT_COMMAND | EXECUTION_STATUS | BASELINE_STATUS | CURRENT_STATUS | DEPENDENCIES | RECOMMENDED_DESTINATION | JUSTIFICATION |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| tests/_probe-axe-detail.js | E | — | — | PROBE_MANUAL_NOT_GATE | NAO_MEDIDO | PROBE_MANUAL_NOT_GATE | navegador, firebase-texto, url-externa-texto | suporte: helper, fixture ou sonda manual (não é gate) | Sonda de diagnóstico manual do axe (não é gate). Interceptaria o CDN Firebase via route, mas depende de servidor local em execução. |
+| tests/_probe-style.js | E | — | — | PROBE_MANUAL_NOT_GATE | NAO_MEDIDO | PROBE_MANUAL_NOT_GATE | navegador, firebase-texto, url-externa-texto | suporte: helper, fixture ou sonda manual (não é gate) | Sonda de diagnóstico manual de estilo (não é gate). |
+| tests/a11y-functional.test.js | A | test:functional-e2e | npm run test:functional-e2e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Load index.html |
+| tests/analysis-destination.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de fontes; sem rede. |
+| tests/api-yahoo-quote.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto, url-externa-texto | npm test (gate oficial) | F-11 — proxy de cotações Yahoo: fechamento anterior desconhecido nunca vira variação de 0%. |
+| tests/aportes-contributions-summary.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: aporteInvestmentStats conta somente entradas de investimento |
+| tests/aportes-premium-clarity.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Aportes Premium Clarity - ${viewport.label} |
+| tests/aportes-session-mode.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: first entry and invalid state use the official extrato default |
+| tests/apple-pass-wave-1.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Apple Pass Wave 1 exposes an explicit interaction contract |
+| tests/apple-pass-wave-2.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Wave 2 keeps the Rentabilidade mobile KPI rhythm local |
+| tests/apple-pass-wave-3.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: Wave 3 exposes contextual busy states for targeted async operations |
+| tests/asset-data-review-filter.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: quality review uses official asset identity and deduplicates assets |
+| tests/asset-detail-intelligence.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: compõe renda paga, anunciada e custo-base por identidade exata do ativo |
+| tests/assets-consolidated-results.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: carteira vazia produz totais seguros |
+| tests/assets-highlights-and-rf-parity.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) |  |
+| tests/assets-performance-filter.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: filtro de performance preserva estados oficiais e combina filtros |
+| tests/ativos-premium-actions.smoke.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Acordeão: uma categoria aberta por vez (contrato aprovado). Ação primeiro; RF é lida em seguida. |
+| tests/ativos-rf-summary.smoke.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Carteira sintética: RF com lucro, prejuízo, zero legítimo e valor desconhecido, |
+| tests/audit-visual-canon.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: fila de prioridades ordena findings oficiais sem alterar ordem interna |
+| tests/auth-access-browser.test.js | B | test:auth-access-browser | npm run test:auth-access-browser | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto, google-api-texto, url-externa-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser contra harness local; SDK Firebase do gstatic interceptado por page.route. |
+| tests/auth-access-realtime.test.js | C | test:auth-access-emulator | npm run test:auth-access-emulator | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | firebase-texto, google-api-texto | ambiente externo: não executado localmente; requisito documentado | Requer emulador Firebase Auth/Firestore em 127.0.0.1 (fetch real). firebase-tools não está instalado; instalar dependência exige autorização humana. |
+| tests/auth-access-security.test.js | C | test:auth-access-emulator | npm run test:auth-access-emulator | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | firebase-texto, google-api-texto | ambiente externo: não executado localmente; requisito documentado | Executado dentro de 'firebase emulators:exec'; depende do emulador não instalado. |
+| tests/auth-access-wiring.test.js | A | test:auth-access | npm run test:auth-access | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: auth modules load in order and the Demo fixture is absent |
+| tests/auth-account-mode.test.js | A | test:auth-access | npm run test:auth-access | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: UNAUTHENTICATED resolves to LOGIN_REQUIRED |
+| tests/auth-boot.test.js | A | test:auth-access | npm run test:auth-access | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: authorized owner boot order resolves authorization before portfolio read |
+| tests/authenticated-a11y-root-cause.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: shared header status and quote metadata use theme-aware semantic colors |
+| tests/backup-encryption.test.js | A | test:backup-restore | npm run test:backup-restore | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: encrypted backup roundtrips without exposing plaintext |
+| tests/backup-recovery-hardening.test.js | B | test:backup-recovery | npm run test:backup-recovery | PASS | NAO_MEDIDO | PASS | fonte-mercado-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contratos de backup sobre código e fixtures locais; sem rede. |
+| tests/backup-restore-integration.test.js | A | test:backup-restore | npm run test:backup-restore | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: applyBackupData stores a validated safety backup before writing through PersistenceCore |
+| tests/backup-security-policy.test.js | A | test:backup-restore | npm run test:backup-restore | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: backup destination and archive-path security policy blocks unsafe cases |
+| tests/basic-ui.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.64 (A3): helpers de percentual usados pela prévia de ativos (reportCardPdfAssetsPreview). |
+| tests/broker-note-inter.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: extractInterBrokerNoteHeader aceita Nr. nota 0 e captura a conta |
+| tests/chart-interaction-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: line charts expose grouped period tooltips and a hidden crosshair |
+| tests/chrome-path-helper.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: CHROME_PATH configurado é obrigatório e tem prioridade |
+| tests/cloud-sync-state.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: successful sync with assets becomes connected |
+| tests/contributions-functional.e2e.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: Aportes E2E desktop bloqueia venda acima da posição |
+| tests/corporate-events-core.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | No receipt evidence - should stay EXPECTED |
+| tests/corporate-events-parity.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: reconciles exact rows by semantic cents rather than formatted strings |
+| tests/corporate-events-providers.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: brapi adapter uses documented route and normalizes read-only response |
+| tests/corporate-events-sync.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: portfolio scope includes held and recently sold symbols |
+| tests/csp-brapi-fallback.browser.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador, fonte-mercado-texto, url-externa-texto | npm test (gate oficial) | F-10 — a CSP efetivamente aplicada no navegador (meta do index.html + cabeçalho do servidor de teste, |
+| tests/dashboard-aportes-readability.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/dashboard-economic-result.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: dashboard keeps UNKNOWN distinct from a numeric zero |
+| tests/dashboard-financial-state-display.test.js | A | test:fase1, test:ui | npm run test:fase1, npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: unknown current value and incomplete applied basis do not render a zero amount |
+| tests/dashboard-navigation-contract.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | O seletor de período vive junto do gráfico que ele controla (dashboardEvolutionPanel). |
+| tests/dashboard-patrimony-chart-correction.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Meses sem movimentos têm lacunas explícitas; a série nunca afirma cobertura completa. |
+| tests/dashboard-premium-clarity.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato visual aprovado V3 (HYBRID V2): no máximo 3 unidades primárias de |
+| tests/dashboard-recent-transactions.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: Dashboard - lançamentos recentes: ordem, limite, dado ausente e sem tabela |
+| tests/data-audit-compatibility.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: aliases dataAudit continuam disponiveis e delegam para Data Quality |
+| tests/design-system-foundation.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: documentos da Sprint 3.1 continuam completos e coerentes |
+| tests/design-system-irpf-pilot.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: IRPF adopts visual primitives without replacing its fiscal renderer |
+| tests/design-system-pilot.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: piloto visual define aliases sem remover tokens existentes |
+| tests/design-system-rf-pilot.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato V16: tipografia dos rótulos por tokens FP (sem !important). |
+| tests/design-system-settings-pilot.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: settings pilot adopts primitives only in safe sections |
+| tests/dividend-intelligence.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: separa pagos de anunciados e estimados sem writes |
+| tests/dividend-review-queue.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/dividendos-clear-filters.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/dividendos-matriz-discovery.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/dividendos-matriz-legibilidade.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/dividendos-premium-clarity.smoke.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | KPI label check (overview) |
+| tests/dividends-annual-matrix-filters.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/dividends-annual-matrix-filters.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Data spanning 6 years to test 5-year cap |
+| tests/dividends-final-polish.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: dividendos final polish usa fontes oficiais e preserva os fluxos |
+| tests/dividends-p0-ux.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | 1. Container visible |
+| tests/dividends-premium-charts.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | cada barra expõe valor no tooltip e a tabela acessível espelha a série |
+| tests/dividends-summary-clarity.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/dividends-summary-clarity.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: dividendDistributionRow gera HTML sem NaN/undefined |
+| tests/dividends-visual-refinement.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Script gerado (não editar) executado diretamente pelo npm test; sem test() e com asserções de topo. |
+| tests/e2e-auth-mode.test.js | A | test:local-synthetic | npm run test:local-synthetic | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | SM189.77K: boot de teste usa a fixture quando não há estado salvo no harness de persistência; com estado salvo reidrata via load(). |
+| tests/executive-reporting.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: períodos têm rótulo e início determinísticos |
+| tests/executive-screens-refinement-10.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: executive screens refinement ${width}x${height} |
+| tests/fase1-registration.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Proteção permanente: os testes da Fase 1 não podem existir "soltos". Todo teste da Fase 1 presente |
+| tests/fase1a-financial-equivalence.test.js | F | test:fase1a-baseline | npm run test:fase1a-baseline | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Fase 1a — Auditoria de equivalência financeira (somente leitura). |
+| tests/fase1a-golden-guard.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.64 (A4): prova que o comparador do golden FALHA diante de regressões financeiras reais. |
+| tests/fase1a-golden.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Fase 1a hermética: a árvore atual deve reproduzir, em dados sintéticos e relógio congelado, os |
+| tests/fase1b-daily-variation.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador, fonte-mercado-texto | npm test (gate oficial) | Fase 1b (Lote B) — F-03 e F-04: variação diária sobre o fechamento anterior e |
+| tests/fase1c-br-format.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | C8 (F-09): percentuais exibidos em pt-BR (vírgula). Só apresentação: cálculos, CSS, exportações |
+| tests/fase1c-export-integrity.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Exportações estruturadas (CSV/JSON de relatórios e CSV do IRPF) não podem mudar com a formatação pt-BR |
+| tests/fase1c-indicator-states.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Lote C (F-01, F-02, F-05, F-06): estados completo / parcial / indisponível dos indicadores, |
+| tests/fase1c-monte-carlo.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | C9 + D6 (F-08, F-12, F-13): simulações Monte Carlo reproduzíveis e robustas. |
+| tests/fase1d-dashboard-rankings.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | D1: rankings do Início — 6 maiores altas e 6 maiores baixas, filtros Todos/Ações/FIIs/ETFs, |
+| tests/fase1d-language.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: D3: códigos viram mensagens acessíveis em português sem mudar estados internos |
+| tests/fase1d-quality.test.js | A | test:fase1 | npm run test:fase1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.78D: Renda Fixa saiu da barra inferior (Lançamentos entrou na barra) e passou a ser acessível pelo menu Mais. |
+| tests/finance-core.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: FinanceCore |
+| tests/financial-data-legibility.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: saidas financeiras criticas nao usam recorte por ellipsis |
+| tests/financial-experience-clarity.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Dividendos apresenta mês completo confirmado como completo |
+| tests/financial-scope-guard.test.js | A | test:sm189-77e | npm run test:sm189-77e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.77E: controles negativos do guard financeiro. Prova que o guard FALHA quando deve. |
+| tests/fixed-income-benchmark-provider.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: builds official free BCB SGS CDI URL |
+| tests/fixed-income-economic-evidence-provider.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: PROVIDER_ONLY_TREND_PRODUCTS_ELIGIBLE; exact products only |
+| tests/fixed-income-economic-result-adapter.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: adapter fails closed when runtime coverage evidence is absent |
+| tests/fixed-income-economic-result-engine.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: economic result engine is loaded as an internal runtime API without changing legacy formulas |
+| tests/fixed-income-issuer-sort.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: sorts by issuer and keeps missing issuers last |
+| tests/fixed-income-total-return-ui.browser.test.js | F | test:rf-semantic-browser | npm run test:rf-semantic-browser | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: RF semantic presentation stays readable and non-misleading at ${viewport.width}px |
+| tests/fixed-income-total-return-ui.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | O resultado da posição agora vive em dashboardPositionResult/dashboardPerformancePanel (contrato V15), antes dos KPIs primários. |
+| tests/fixed-income-trust.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: classifies manual authority without inventing source metadata |
+| tests/fixed-income-valuation-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: preserves legacy winner and exposes provenance without mutation |
+| tests/fixtures/qa-no-tty.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/fp-design-system.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: FP design system - tokens semânticos existem e mudam entre tema escuro e claro |
+| tests/goals-contextual-continuity.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: goal blocks expose contextual navigation without financial prefill |
+| tests/goals-functional.e2e.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Clear any existing value first |
+| tests/governance-skills-policy.test.js | B | test:skills-routing | npm run test:skills-routing | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de documentação de governança. |
+| tests/helpers/chrome-path.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | Resolve o executável do Chrome/Chromium para os testes de navegador, em Windows, Linux e macOS. |
+| tests/helpers/fase1-snapshot.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | Coleta determinística (relógio congelado, fixtures 100% sintéticas) dos indicadores financeiros |
+| tests/helpers/financial-scope-guard.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | SM189.77E: guard de escopo financeiro. Função pura + coletor git. |
+| tests/helpers/fp-rich-fixture.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | Fixture 100% sintética com vários anos, usada para validar gráficos e rosca anual. |
+| tests/helpers/golden-token-changes.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | Diferenças intencionais de tokens do golden. Cada mudança declara a contagem EXATA de partida (from) |
+| tests/helpers/scan-lang.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/helpers/v17-fin-fixture.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | Fixture 100% sintética da V17: estende a fixture rica com títulos de Renda Fixa em situações distintas |
+| tests/helpers/v289-visual-fixtures.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | Empty normal state produces no insights; no test hook controls the renderer. |
+| tests/historical-coverage-engine.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: coverage requires an explicit expected event list and a bijective match |
+| tests/historical-performance-engine.test.js | A | test:performance, test:v248 | npm run test:performance, npm run test:v248 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: cobertura não informada permanece UNKNOWN e bloqueia retorno |
+| tests/import-center-architecture.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de arquitetura; sem rede. |
+| tests/import-center-core.test.js | A | test:import-center, test:ui | npm run test:import-center, npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: detecta Inter por conteúdo e mantém XP/BTG como fixture-required |
+| tests/import-fixture-manifest.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | XP and BTG are FIXTURE_REQUIRED, so expectedParserOutcome should be FIXTURE_REQUIRED |
+| tests/income-linkage-reconciliation.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: preserves missing Yahoo reference events when cloud snapshot contains B3 ledger only |
+| tests/index-integrity.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: index.html preserves the application document and bootstrap shell |
+| tests/inline-script-syntax.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: inline application scripts remain valid JavaScript |
+| tests/ipca-list-diagnostics.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Mock IPCA rows covering the full expected range for the test assets |
+| tests/ir2026-annual-state-machine.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: annualCloseState returns BLOCKED when any monthly state is BLOCKED |
+| tests/ir2026-audit-api.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: explainFiscalValue returns null if saleId not found in matrix or opening rows |
+| tests/ir2026-contracts.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — contracts, hashing, rule registry and source inventory tests. |
+| tests/ir2026-darf-guard.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: DARF gate rejects caller-supplied boolean and missing/secondary rules |
+| tests/ir2026-fees-irrf-losses.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P8 fees + P9 IRRF + P10 losses engine tests (synthetic). |
+| tests/ir2026-hardening.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | ============================================================================ |
+| tests/ir2026-ingest.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P3 ingestion tests: content-based detection, row normalization, |
+| tests/ir2026-matcher.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P5 matcher tests (synthetic tickers only). |
+| tests/ir2026-matrix-blockers-coverage.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P11 day-trade match groups + P18 blockers + P17 coverage + |
+| tests/ir2026-monthly-dryrun.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P15 monthly fields, P21/P28 dry-run entrypoint, P22 determinism, |
+| tests/ir2026-monthly-state-machine.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: monthlyCloseState returns BLOCKED when there are sell events and all are unknown |
+| tests/ir2026-opening-evidence.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: opening evidence triage keeps quantity and cost statuses separate and sale dependencies private |
+| tests/ir2026-opening-v1.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P21 tests for the opening-fiscal-2026-v1 evidence layer and the |
+| tests/ir2026-precedence.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P2 precedence + P4 opening compare tests (synthetic only). |
+| tests/ir2026-promotion.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P4 promotion pipeline tests (synthetic opening universe). |
+| tests/ir2026-real-dry-run.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: real dry-run boundary keeps absent January opening UNKNOWN and never certifies empty month closes |
+| tests/ir2026-rule-authority.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | url-externa-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de regras IR; sem rede. |
+| tests/ir2026-tax-ledger.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IR2026 — P30 synthetic torture matrix + P28 invariants + P29 determinism. |
+| tests/ir2026-ui-readiness.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | P1: Top-level status must say BLOQUEADA, not imply calculable tax |
+| tests/irpf-surface.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/lancamentos-summary-contract.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: maps only known movement categories and preserves unknown as unknown |
+| tests/legacy-assets-active-wallet-host.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional |  |
+| tests/legacy-assets-active-wallet-host.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 178 mantÃ©m a composicao experimental isolada no entrypoint legado |
+| tests/legacy-assets-runtime-map.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: documentacao referencia arquivos e funcoes reais |
+| tests/legacy-reports-source.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática; 'fetch(' é string procurada no código-fonte. |
+| tests/load-integration.test.js | A | test:load | npm run test:load | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto, fonte-mercado-texto | npm test (gate oficial) | Espelha index.html (SM189.77K): sem flag do harness de persistência de teste, a chave é a de produção. |
+| tests/local-http-server.js | E | qa:serve:legacy, qa:local-synthetic, qa:start-server | npm run qa:serve:legacy, npm run qa:local-synthetic, npm run qa:start-server | NAO_EXECUTADO | NAO_MEDIDO | — | google-api-texto, fonte-mercado-texto, url-externa-texto | suporte: helper, fixture ou sonda manual (não é gate) | Ports Chromium refuses to navigate (net::ERR_UNSAFE_PORT blocklist subset |
+| tests/local-http-server.test.js | A | test:qa-harness, test:local-synthetic | npm run test:qa-harness, npm run test:local-synthetic | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Windows starts its ephemeral port range at 1024, so listen(0) can hand the |
+| tests/local-synthetic-qa-runtime.test.js | A | test:local-synthetic | npm run test:local-synthetic | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Synthetic-only READ ONLY VM reproduction. Run from the reviewed worktree. |
+| tests/local-synthetic-qa.browser.test.js | B | test:local-synthetic:browser | npm run test:local-synthetic:browser | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto, google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser contra servidor local (127.0.0.1) com testReadOnly; sem host externo. |
+| tests/m554-history-coverage.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: M554: evolution panel with zero months of movement renders empty state |
+| tests/m562-dividends-premium.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: primary passive income summary shows current month and known 12-month receipts without promoting coverage |
+| tests/m567-functional-coverage.e2e.test.js | A | test:functional-e2e | npm run test:functional-e2e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | M567 — Cobertura funcional E2E sintética das ações reais ainda não cobertas |
+| tests/m568-provento-edit.e2e.test.js | A | test:functional-e2e | npm run test:functional-e2e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | M568 — E2E sintético do fluxo "Editar provento" (editDividendReceipt → svD / clD). |
+| tests/m592-owner-only-rules-emulator.test.js | C | — | — | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | firebase-texto, google-api-texto, url-externa-texto | ambiente externo: não executado localmente; requisito documentado | Regras Firestore em emulador; exige firebase-tools não instalado e autorização para instalar. |
+| tests/m594-real-rules-matrix.test.js | C | test:m594-real-rules-emulator | npm run test:m594-real-rules-emulator | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | firebase-texto, google-api-texto | ambiente externo: não executado localmente; requisito documentado | Matriz de regras reais: alvo é Firebase remoto. Proibido sem autorização (REAL_FIREBASE_ACCESS=NO). |
+| tests/m862-ux-hardening.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | M862-M879 — regressão das melhorias de UX: CTA no dashboard vazio, ESC no modal de movimentação, title por rota. |
+| tests/market-data-providers.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: Yahoo provider sends ticker-only tokenless requests and normalizes quote |
+| tests/mobile-overflow-controls.smoke.test.js | B | — | — | PASS | PASS | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | IA: o modo-bar fica dentro de <details class="ai-compact-details"> (recolhido por padrao). |
+| tests/modern-architecture-decision.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: documentacao da estrategia e limpa e rastreavel |
+| tests/modern-assets-readonly-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: view model readonly de ativos deriva lista, filtros e destaques do snapshot |
+| tests/modern-base.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática do código moderno; 'fetch(' e 'firebase' são strings de verificação. |
+| tests/modern-button-input-pilot.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Mantem piloto Button/Input separado do Select oficial. |
+| tests/modern-contributions-explainable-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: contrato readonly de aportes aceita snapshot valido e preserva zero real |
+| tests/modern-dashboard-shared-components.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: DashboardMetricCard renderiza label, value, trend e variant |
+| tests/modern-fixed-income-asof-host-path.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | V263 regression: prove as-of CONFIDENCE provenance through the REAL path |
+| tests/modern-fixed-income-asset-identity.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: resolveFixedIncomeAssetId: id string |
+| tests/modern-fixed-income-bcb-ipca-fetcher.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | fonte-mercado-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Menção a nomes de arquivo; sem chamada ao BCB (fetch não executado). |
+| tests/modern-fixed-income-cdi-contract-parser.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: cdiContractParser - parseCdiContract |
+| tests/modern-fixed-income-cdi-daily-factor-provider.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: cdiDailyFactorProvider: factory retorna provider congelado com getFactors |
+| tests/modern-fixed-income-cdi-rate-engine.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: cdiRateEngine - calculateCdiValue |
+| tests/modern-fixed-income-financial-asof.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | The reason may legitimately mention application/capture dates while |
+| tests/modern-fixed-income-fixed-rate-engine.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fixedRateEngine - calculateFixedRateGrossValue |
+| tests/modern-fixed-income-fixed-rate-position.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fixedRatePositionModel - calculateFixedRatePosition |
+| tests/modern-fixed-income-ipca-index-diagnostics.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: analyzeIpcaIndexDiagnostics |
+| tests/modern-fixed-income-legacy-fixed-rate-position.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: legacyFixedRatePositionAdapter - calculateLegacyFixedRatePosition |
+| tests/modern-fixed-income-legacy-rfevents-adapter.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: legacyRfEventsAdapter - legacyRfEventsToMovements |
+| tests/modern-fixed-income-movement-model.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: movementModel - calculateFixedIncomeMovementSummary |
+| tests/modern-fixed-income-rate-parser.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: parseContractRate: aceita formato basico 10% |
+| tests/modern-fixed-income-readonly-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: view model preserva null, zero real, IR/IOF e combinada legada |
+| tests/modern-fixed-income-readonly-projection.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fixedRateReadonlyProjection - projectFixedRateReadonlyItem |
+| tests/modern-fixed-income-readonly-valuation.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fixedIncomeReadonlyValuation - enrichFixedIncomeReadonlySnapshot |
+| tests/modern-fixed-income-supplement-builder.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: buildFixedIncomeReadonlySupplementMap: popula map com ativo prefixado valido |
+| tests/modern-fixed-income-valuation-state.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Helper to create mock CDI rows |
+| tests/modern-fixed-income-vertical-integration.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | === bootstrapHost monta o supplementMap internamente (linhas 280-287 do host.tsx) === |
+| tests/modern-fixed-income-weekdays.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: countWeekdays: segunda a sexta = 4 (exclui inicial, inclui final) |
+| tests/modern-goals-bridge-adapter.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: bridge lida com fonte ausente |
+| tests/modern-goals-contract.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Validacao de imutabilidade pelo estado final (modo sloppy nao lanca TypeError). |
+| tests/modern-goals-milestones.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: milestones de meta começam pendentes sem progresso confirmado |
+| tests/modern-goals-page-readonly.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: GoalsReadonlyPage renderiza snapshot valido |
+| tests/modern-goals-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: App.tsx importa GoalsReadonlyPage no lugar do GoalsPage antigo |
+| tests/modern-goals-runtime.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Validacao de imutabilidade pelo estado final (modo sloppy nao lanca TypeError). |
+| tests/modern-goals-source.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: host source com getGoalsSnapshot valido |
+| tests/modern-goals-viewmodel.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: viewModel com fallback snapshot |
+| tests/modern-host-source.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | sourceEventId não é identidade de ativo: item tem id null mas ainda entra no snapshot pois tem ticker/name |
+| tests/modern-host.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: modern host smoke navigation |
+| tests/modern-host.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática do host moderno; sem rede. |
+| tests/modern-income-readonly-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: contrato readonly de proventos aceita snapshot valido e preserva zero e null |
+| tests/modern-net-worth-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: createNetWorthViewModel totalValue e itemCount |
+| tests/modern-overview-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | No Sparkline component rendered |
+| tests/modern-rebalance-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: createRebalanceViewModel usa totalValue e distribution reais |
+| tests/modern-reports-bridge.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: snapshot valido e aceito pela ponte somente leitura |
+| tests/modern-reports-integration.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de relatórios modernos; sem rede. |
+| tests/modern-reports-refresh.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: controlador inicia com snapshot valido |
+| tests/modern-returns-page.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | invested: PETR4 10*20=200, MXRF11 5*100=500 => 700 |
+| tests/modern-select-pilot.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Select oficial carrega contrato acessivel e native |
+| tests/modern-shell-navigation.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: shell navigation exposes grouped ids referencing the canonical catalog |
+| tests/modern-shell.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) |  |
+| tests/monthly-preauth.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Synthetic contract values only; these are not portfolio data or source hashes. |
+| tests/movement-id-comparison.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional |  |
+| tests/official-document-parser.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto, url-externa-texto | npm test (gate oficial) | Testes: normaliza formatos monetário e datas oficiais em português |
+| tests/official-events-runtime.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto, url-externa-texto | npm test (gate oficial) | Testes: CVM IPE classification never turns a generic document into an event |
+| tests/package2-dashboard-panel.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | The certified payload (mirrors package2_v2 income/result summaries) |
+| tests/package2-v3-local.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V3 keeps confirmed zero, UNKNOWN, partial, and fiscal scope separate |
+| tests/performance-intelligence.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: reconcilia patrimônio, custo e resultado sem escrever |
+| tests/performance-reports.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: reportsSnapshot reutiliza o mesmo snapshot apenas dentro do ciclo atual de render |
+| tests/persistence-core.test.js | A | test:persistence | npm run test:persistence | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: buildStoredState preserves persisted fields without cloning save data |
+| tests/phase-19-insight-hub.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: dashboardInsightsPanel mostra no maximo 3 insights e CTA para o hub completo |
+| tests/phase-194-asset-detail-interpretation.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: asset detail exposes read-only interpretation using existing trust/value helpers |
+| tests/phase-194-chart-accessibility.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: shared line chart exposes semantic name and text summary |
+| tests/phase-194-dashboard-executive-context.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: dashboard freshness formatter keeps source and missing state explicit |
+| tests/phase-194-responsive-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato responsivo por leitura estática. |
+| tests/phase-198-production-system-audit.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Auditoria estática; o termo 'production' é nome de auditoria, não acesso a produção. |
+| tests/phase-2-assets-analysis-intelligence.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: assets and analysis keep one shared sector concentration source |
+| tests/phase-2-dashboard-intelligence.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Reconciliação V3 (HYBRID V2 aprovada): a spec MOVE recebíveis → Dividendos |
+| tests/phase-2-fast-contributions.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: latest contribution rows expose a safe repeat action |
+| tests/phase-2-goals-projections.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: goals keep the official projection helper and disclose its assumptions |
+| tests/phase-2-safe-automation-foundation.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de automação segura; sem rede. |
+| tests/phase-200-future-sequence.guard.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/phase-202-assets-performance-overview.guard.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/phase-202-assets-performance-overview.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: fase 202 painel de desempenho usa fontes oficiais e roteiro correto |
+| tests/phase-204-evolution-audit.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 204 fica registrada como auditoria documental |
+| tests/phase-204a-dashboard-highlights.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 204A fica registrada como dashboard executivo com destaques |
+| tests/phase-204a-dashboard-highlights.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | PR fix/assets-highlights-and-rf-result: dashboardHighlightsRows agora |
+| tests/phase-204a-documentary-closure.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Guard documental estático. |
+| tests/phase-204b-documentary-closure.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 204B fica documentariamente encerrada |
+| tests/phase-204b-monthly-income-history.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 204B fica documentariamente encerrada |
+| tests/phase-204b-monthly-income-history.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: seleciona somente recebidos e confirma contrato oficial sem status separado |
+| tests/phase-206-documentary-closure.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 206 fica documentariamente encerrada |
+| tests/phase-206-financial-goals.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 206 fica documentada e encerrada com governanca rastreavel |
+| tests/phase-206-financial-goals.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | This contract checks Dashboard composition; its evolution model is covered separately. |
+| tests/phase-208-data-quality.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: fase 208 documentada com governanca e sem persistencia de auditoria |
+| tests/phase-208-data-quality.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: fase 208 helpers destacam dados invalidos sem corromper estado |
+| tests/phase-208-documentary-closure.guard.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: fase 208 encerrada documentalmente no roadmap |
+| tests/phase-214-documentary-closure.guard.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Guard documental estático. |
+| tests/phase-3-1-compact-desktop.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Phase 3.1: compactação fica limitada ao intervalo de notebook |
+| tests/phase-3-2-1-ativos-stability.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Categorias seguem acordeões <details>. S.activeAssetsGroup persiste a categoria |
+| tests/phase-3-2-3-dashboard-assets-visual.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Phase 3.2.3: recebimentos usam superfície transparente e não o fundo cinza do botão |
+| tests/phase-3-2-4-assets-desktop-list.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Contrato V16: rolagem contida no componente (.assets-table-wrap), cartões no mobile e colunas financeiras explícitas. |
+| tests/phase-3-2-5-assets-intelligence.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato V16: cabeçalhos ordenáveis (assetSortableHeader) preservam rótulo e ordem das colunas. |
+| tests/phase-3-2-5b-assets-final-visual.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Phase 3.2.5B: categoria aberta mantém a coluna de ações acessível no desktop |
+| tests/phase-3-2-5c-full-asset-information.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato V16: cabeçalhos ordenáveis preservam rótulo e ordem das colunas. |
+| tests/phase-3-2-5d-assets-historical-restore.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O cabeçalho histórico deixou de ser <caption> e passou a ser rótulo |
+| tests/phase-3-2-daily-operations.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Phase 3.2: seleção de ativo usa apenas dados já presentes na sessão |
+| tests/phase-3-3-dividendos-canonical.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Dividendos mantém o contrato canônico, fontes oficiais e bloqueios visuais |
+| tests/phase-3-3-productivity.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Phase 3.3 search exposes safe transaction to asset navigation |
+| tests/phase-4-automation-safety.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: Phase 4 automation foundation keeps durable safety contract |
+| tests/phase-4a-import-foundation.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: exact identity uses explicit assetId, ISIN, ticker and then security identity |
+| tests/phase-4b-historical-import.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: detects supported B3 and brokerage source formats without guessing |
+| tests/phase-4c-historical-reconstruction.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: classifies custody, lending, subscription, corporate, income and trade events |
+| tests/phase-4d-brokerage-professional.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: normalizes a canonical Inter note and operation identity |
+| tests/phase-4g-import-center.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Import center route is isolated and does not alter frozen screens |
+| tests/phase-4h-origin-isolation.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser com context.route para localhost/127.0.0.1:4173; requisições externas interceptadas. |
+| tests/portfolio-allocation-intelligence.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: agrega somente valores authoritative e preserva denominadores |
+| tests/portfolio-analysis-modes.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.65: helpers de percentual usados por generateOverviewAnalysis. |
+| tests/portfolio-cash-flow-classifier.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: classifies explicit wallet-scoped manual contribution with separated signs and provenance |
+| tests/portfolio-data-trust-ui.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Confiabilidade carrega o módulo e está disponível na navegação |
+| tests/portfolio-data-trust.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | fonte-mercado-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Dados sintéticos sem rede. |
+| tests/portfolio-economic-result.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: UNKNOWN_NOT_ZERO and PARTIAL_NOT_COMPLETE |
+| tests/portfolio-event-timeline-ui-contract.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Relatórios carrega o módulo versionado e renderiza a timeline read-only |
+| tests/portfolio-event-timeline.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: normaliza datas YYYY-MM-DD sem deslocamento de fuso |
+| tests/portfolio-global-search.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: busca global preserva identidades distintas e agrupa entidades oficiais |
+| tests/portfolio-history-core.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Same input should produce same contentHash |
+| tests/portfolio-intelligence.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: carteira vazia nao cria insights artificiais |
+| tests/portfolio-movement-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) |  |
+| tests/portfolio-movement-preview-ui.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) |  |
+| tests/portfolio-performance.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: agrega ativos listados, renda fixa e outros sem dupla contagem |
+| tests/portfolio-report-model.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: modelo de relatórios preserva métricas canônicas e cobertura parcial |
+| tests/portfolio-report-readiness.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: sem evidência mantém seções unavailable e métricas sem valores inventados |
+| tests/portfolio-runtime-stores.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: snapshot store creates one daily record and preserves first capture on update |
+| tests/position-baseline.test.js | A | test:sm189-74 | npm run test:sm189-74 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.74B Fase 1: schema opcional de base de conciliação, compatibilidade e validação. |
+| tests/position-reconciliation.test.js | A | test:sm189-72-73 | npm run test:sm189-72-73 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.73: contratos do diagnóstico de conciliação Lançamentos x Posição (somente leitura). |
+| tests/preview-hostname-guard.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Regression: isActiveWalletHostMode preview-hostname guard must accept |
+| tests/product-integration-premium.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Smoke local; o nome 'product' disparou o filtro 'prod' por engano. |
+| tests/product-simplification-9.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Leitura estática; bloqueio anterior era falso-positivo por 'product'. |
+| tests/product-usability-02-search.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Leitura estática; bloqueio anterior era falso-positivo por 'product'. |
+| tests/product-usability-03-shell.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Leitura estática; bloqueio anterior era falso-positivo por 'product'. |
+| tests/protected-qa-cloud-hydration.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: protected QA hydrates a real cloud snapshot into memory from an empty local state |
+| tests/protected-read-only-qa.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: protected QA boot is query-driven and host-independent |
+| tests/provento-operational-ux.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/pwa-update-ux.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/qa-background.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: background QA closes stdin and persists output, PID and exit code |
+| tests/qa-hosted-session-persistence.manual-test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | google-api-texto, url-externa-texto | suporte: helper, fixture ou sonda manual (não é gate) | V583/V584 — hosted QA extended validation: session survival semantics. |
+| tests/qa-lifecycle.test.js | B | test:qa-lifecycle | npm run test:qa-lifecycle | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | ignore, retry |
+| tests/qa-probes/m-dashboard-metrics-e2e.test.js | E | — | — | PROBE_MANUAL_NOT_GATE | NAO_MEDIDO | PROBE_MANUAL_NOT_GATE | navegador, firebase-texto, url-externa-texto | suporte: helper, fixture ou sonda manual (não é gate) | Sonda e2e de métricas do dashboard, fora de gate; CDN Firebase interceptado. |
+| tests/qa-probes/m1111-qa-visual-screenshots.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M1111-M1112 — QA visual real: 8 telas principais em 4 resoluções |
+| tests/qa-probes/m1401-passive-income-projection.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1411-dividend-evolution.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1421-asset-class-comparison.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1431-wealth-goals.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1441-financial-insights.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1451-code-splitter.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1471-memory-profiler.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1481-bundle-analyzer.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1491-performance-budgets.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m1681-sw-lifecycle-diagnostic.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M1681 — Diagnóstico instrumentado do ciclo SW old release → new release |
+| tests/qa-probes/m1751-financial-independent-audit.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M1751 — Auditoria financeira INDEPENDENTE dos módulos analytics. |
+| tests/qa-probes/m567-2-delivery-shots.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.2 — capturas de entrega: RF mobile claro, Metas mobile claro, Análise desktop claro, Relatórios mobile escuro. |
+| tests/qa-probes/m567-3-drilldown-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.3 — drilldown: filhos dos shells das 4 telas com alturas. |
+| tests/qa-probes/m567-3-rf-row.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m567-3-rf-sec-state.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.3 — estado real das seções .sec do RF @390. |
+| tests/qa-probes/m567-3-structure-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.3 — medição estrutural das 4 telas-alvo (mobile 390 dark; analise também em 1366 light). |
+| tests/qa-probes/m567-4-delivery-shots.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.4 — capturas de entrega: Metas mobile claro, Relatórios mobile escuro, RF mobile claro, Análise desktop claro. |
+| tests/qa-probes/m567-4-visual-measure.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.4 — medição visual completa pós-remediação (substitui o m567-3-post-measure.js quebrado, |
+| tests/qa-probes/m567-5-bp-contrast-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.5 — blast radius: contraste de TODOS os .btn.bp em light theme, todas as rotas. |
+| tests/qa-probes/m567-5-rf-button-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.5 — RF "+ Nova aplicação" (estado/contraste/toque/teclado/foco/hover) + percepção do scroll do filtro de relatórios. |
+| tests/qa-probes/m567-chart-axis-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.2 — diagnostica o nó de texto sub-9px no gráfico de relatorios@390. |
+| tests/qa-probes/m567-disclosure-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.2 — identifica <details> abertos por padrão nas rotas alvo (mobile 390 dark). |
+| tests/qa-probes/m567-disclosure-visibility-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567.2 — visibilidade real dos details[open] + renda-fixa@1366. |
+| tests/qa-probes/m567-font-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567 — re-probe de fontes: distingue violação real (<9px) de micro-labels permitidos (9–9.99px). |
+| tests/qa-probes/m567-route-audit.js | E | — | — | PASS | NAO_MEDIDO | PASS | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M567 FASE 5/6 — Auditoria funcional+visual das rotas da SPA (dados 100% sintéticos). |
+| tests/qa-probes/m568-delivery-shots.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M568 — capturas de entrega: Dashboard mobile claro, Relatórios mobile escuro, Metas mobile claro, RF desktop claro. |
+| tests/qa-probes/m568-global-audit.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M568 — FASE 5: auditoria visual global estendida (dados sintéticos). |
+| tests/qa-probes/m568-touch-probe.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M568 — identifica o(s) alvo(s) de toque <43px compartilhado(s) no shell @390 e @768. |
+| tests/qa-probes/m785-browser-nopass-export.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M785 — validação em NAVEGADOR da exportação sem senha + importação sintética (isolada). |
+| tests/qa-probes/m862-ux-browser-verify.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M862-M879 — verificação em browser: CTA vazio, ESC limpo/sujo, title por rota (sintético, local). |
+| tests/qa-probes/m866-session-check.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M866/M867 — sessão do dono na janela aberta? (booleans; se logado, QA autenticado somente leitura da produção publicada) |
+| tests/qa-probes/m867-auth-prod-qa.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M867/M868 — QA autenticado da PRODUÇÃO PUBLICADA (abc8cf4), sessão legítima do dono. |
+| tests/qa-probes/m878-direct.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m878-esc-verify.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M878 — ESC no modal de movimentação: limpo fecha, sujo protege (browser, sintético) |
+| tests/qa-probes/m903-baseline-timing.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/qa-probes/m903-esc-beacon.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | abrir pelo menu da linha |
+| tests/qa-probes/m903-esc-diag.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | estado atual (modal pode estar aberto da tentativa anterior) |
+| tests/qa-probes/m903-live-prod-qa.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M903-M910 — QA autenticado AO VIVO da produção 4483112 (sessão legítima do dono). |
+| tests/qa-probes/m903-reload-recheck.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M903 — reload da aba (ativa o SW novo) + re-verifica títulos e ESC na produção |
+| tests/qa-probes/m978-local-cold-load.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | navegador | suporte: helper, fixture ou sonda manual (não é gate) | M978 — carga fria LOCAL com xlsx lazy: recursos iniciais NÃO devem conter xlsx.full.min.js |
+| tests/qa-probes/orphan-failure-detail.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | Extrai a 1a assercao que falha de cada orfao com falha real (status=1). |
+| tests/qa-probes/orphan-test-scan.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | Orfaos: roda cada .test.js nao citado em package.json/CI e registra pass/fail. |
+| tests/quick-movement-auto-metadata.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: normaliza PETR4, PETR4.SA e petr4.sa para PETR4 |
+| tests/quick-movement-inline-errors.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: inline errors browser - ${viewport.label} |
+| tests/quick-movement-inline-errors.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | --------------------------------------------------------------------------- |
+| tests/quick-movement-manual-overrides.test.js | B | — | — | PASS | PASS | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Ambiente mínimo do navegador: openQuickMovement lê document/window (foco e ESC). Mesmo stub de quick-movement-inline-errors.test.js. |
+| tests/quick-movement-metadata-feedback.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: PETR4 mostra Identificado pelo catálogo |
+| tests/quick-movement-modal-a11y.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: quickMovementModal continua uma função JS válida (compile check) |
+| tests/quick-movement-required-date.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: required date browser - ${viewport.label} |
+| tests/quick-movement-required-date.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: sessão nova mantém o default de hoje e apagar a data preserva vazio no draft |
+| tests/quick-movement-strict-numeric-input.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: strict numeric browser - ${viewport.label} |
+| tests/quick-movement-strict-numeric-input.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: aceita formatos numericos brasileiros e equivalentes seguros |
+| tests/readonly-contract-architecture.test.js | A | test:modern, test | npm run test:modern, npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: arquitetura readonly consolidada continua unica e guardrails entram no npm test |
+| tests/readonly-report-session-context.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: readonly report session context aceita estado visual valido e rejeita invalido |
+| tests/readonly-report-session-history.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | url-externa-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Histórico de sessão local; sem rede. |
+| tests/readonly-reports-data-contract.test.js | A | test:modern, test | npm run test:modern, npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: contrato v1 valido e fallback versionado |
+| tests/rebalance-asset-suggestions.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: decompõe a alocação oficial entre ativos abaixo da meta |
+| tests/rebalance-scenario-comparison.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: comparacao reutiliza a distribuicao oficial para cada valor |
+| tests/rebalance-visual-canon.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Rebalancear mantém a distribuição e a semântica oficial no markup |
+| tests/reconciliation-engine.test.js | A | test:sm189-72-73 | npm run test:sm189-72-73 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.74: contratos do motor de conciliação. Puro, sem efeito colateral. |
+| tests/release-config.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Release sem commits diretos na main: a configuração do semantic-release não pode escrever no Git. |
+| tests/rentability-contextual-assets.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: rentability exposes one contextual action for the identifiable top asset |
+| tests/rentability-visual-canon.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Rentabilidade preserva fontes oficiais e ordem analitica |
+| tests/repeat-contribution-draft.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: repeatContribution creates an editable draft without mutating the original |
+| tests/replace-dividends-integrity.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: replace_dividends accepts complete input and refuses fragments without overwriting |
+| tests/report-asset-row.test.js | A | test:extraction | npm run test:extraction | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: buildReportAssetRow monta linha completa com dados explicitos do ativo |
+| tests/reports-decision-center.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato atual: contagem sobre aportes confirmados; pendências de conciliação ficam fora. |
+| tests/reports-export-context.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: reports export context declares current period and report/backup boundary |
+| tests/reports-functional.e2e.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Check main sections exist |
+| tests/reports-kpi-readability.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/reports-patrimony-truth.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | "Análise patrimonial" é acordeão fechado por padrão (SM189.60); abrir antes de ler o conteúdo, sem mudar as asserções. |
+| tests/reports-premium-layout.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/reports-responsive-matrix.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: relatórios preserva leitura responsiva e impressão nos viewports certificados |
+| tests/reports-visual-canon.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Relatórios preserva períodos oficiais e contexto analítico |
+| tests/rf-actions-visual-polish.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: Acoes RF - polish visual ${viewport.label} |
+| tests/rf-assets-editor-integration.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/rf-contextual-history.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) |  |
+| tests/rf-dividend-reconciliation.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: A: valuation RF permanece separado da renda recebida |
+| tests/rf-end-to-end-closure.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: posição inicial preserva applied/current/profit/rentabilidade |
+| tests/rf-income-classifier.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: classifica juros e cupom RF como candidatos de renda passiva |
+| tests/rf-maturity-review-queue.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: groups RF positions by the official maturity bucket without overlap |
+| tests/rf-movement-flow.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) |  |
+| tests/rf-movement-in-contributions.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) |  |
+| tests/rf-partial-redemption.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/rf-quick-summary-regression.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: selecionar título RF mantém o editor funcional sem resumo opcional |
+| tests/rf-reconciliation-audit.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: A: par vinculado é classificado como LINKED sem problemas |
+| tests/rf-reconstruction.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: reconstroi resgate parcial sem alterar o valor historico da base |
+| tests/rf-redemption-asset-edit-quote-refresh.test.js | B | — | — | PASS | PASS | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | render() chama estas funções; sem stub o ReferenceError é engolido pelo try e a restauração de details não roda. |
+| tests/rf-redemption-p0-ux.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/rf-semantic-safety.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: unknown positive movement is not inferred as interest income |
+| tests/rf-table-width-optimization.smoke.test.js | F | test:visual-regression | npm run test:visual-regression | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: RF table width - ${viewport.label} |
+| tests/rf-ux-simplification.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: RF UX simplification - ${viewport.label} |
+| tests/safe-area.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Safe-area ${viewport.name} - ${viewport.label} |
+| tests/save-load-roundtrip.test.js | A | test:roundtrip | npm run test:roundtrip | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto, fonte-mercado-texto | npm test (gate oficial) | Fields intentionally ignored in semantic comparison: |
+| tests/security-csp-headers.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto, google-api-texto, fonte-mercado-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de CSP; sem rede. |
+| tests/security-csp-meta.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Meta CSP does NOT contain frame-ancestors (ignored via meta per spec) |
+| tests/security-deps.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | If npm audit fails (e.g., network issues), skip the test |
+| tests/security-firebase-rules.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática do arquivo firestore.rules; não publica nem consulta regras remotas. |
+| tests/security-headers.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: X-Content-Type-Options: nosniff |
+| tests/security-hsts.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Vercel adds HSTS automatically, but we verify the expectation |
+| tests/security-permissions-policy.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Permissions-Policy blocks camera |
+| tests/security-regression.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Regressão estática de segurança; sem rede. |
+| tests/security-secrets.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto, url-externa-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Varredura estática; as chaves AIza comparadas são chaves públicas de cliente Firebase conhecidas e intencionalmente embutidas. |
+| tests/security-sri-hashes.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de hashes SRI. |
+| tests/security-sri.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de SRI. |
+| tests/service-worker-update-reliability.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador, google-api-texto | npm test (gate oficial) | /sw.js: must never be cached and must allow root scope registration |
+| tests/settings-premium-layout.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/settings-safety.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: resetPortfolio clears RF events and RF editor state without real data access |
+| tests/simplify-sale-flow.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: quickMovementSellableAssets lista somente ativos existentes (sem RF, sem saldo, sem id) |
+| tests/skills-router.test.js | B | test:skills-routing | npm run test:skills-routing | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de roteamento de Skills. |
+| tests/skills-routing.test.js | B | test:skills-routing | npm run test:skills-routing | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: canonical router and referenced contracts are discoverable without chat context |
+| tests/sm189-37-firebase-preview-config.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto, url-externa-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Só lê configuração e compara strings; net=0, sem fetch nem goto. Hosts QA aparecem como texto de asserção. |
+| tests/sm189-37-qa-preview-auth.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de configuração de preview; net=0. |
+| tests/sm189-37-qa-preview-rules-emulator.test.js | C | test:sm189-37-qa-rules | npm run test:sm189-37-qa-rules | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | firebase-texto, google-api-texto, url-externa-texto | ambiente externo: não executado localmente; requisito documentado | Regras em emulador de preview hospedado; exige firebase-tools não instalado. |
+| tests/sm189-60-ux-acceptance.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto, google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser local; a menção a firebaseRequests é monitoramento de requisições. |
+| tests/sm189-63-result-tone.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.63 (A1 + A2): o indicador de sinal do Resultado (Relatórios) e do card de Renda Fixa |
+| tests/sm189-64-percent-denominator.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.64 (A3): percentual sem denominador válido nunca aparece como +0,00% em Relatórios, PDF e exportação. |
+| tests/sm189-65-percent-sources.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.65: outras fontes de percentual de rentabilidade sem denominador válido não podem virar +0,00%. |
+| tests/sm189-68b-cumulative-contract.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.68B: contrato da série cumulativa (patrimonySnapshot). |
+| tests/sm189-72-layout.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.72 (unidade A, decisão aprovada): barra lateral de 216 px com rolagem própria, grupos recolhíveis |
+| tests/sm189-72-sidebar-navigation.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.72 (unidade A): menu lateral desktop com Relatórios como item principal, grupos identificados |
+| tests/sm189-72b1-reports.browser.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | SM189.72-B1: Relatórios. Contagens do painel de exportação são de REGISTROS, não de cobertura financeira. |
+| tests/sm189-72b2-dividends.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | SM189.72-B2: Dividendos. "Mais modos" é um menu ancorado ao botão, fechado por padrão, operável por |
+| tests/sm189-72b6-mobile-compact.browser.test.js | A | test:sm189-72-73 | npm run test:sm189-72-73 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.72-B6: compactação mobile de Relatórios e Dividendos (360–430 px) e preservação do desktop. |
+| tests/sm189-72b7-more-modes.browser.test.js | A | test:sm189-72-73 | npm run test:sm189-72-73 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.72-B7: menu "Mais modos" de Dividendos. Rótulo em uma linha no celular, menu ancorado, |
+| tests/sm189-72b7-reports-period.browser.test.js | A | test:sm189-72-73 | npm run test:sm189-72-73 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.72-B7: seletor de período de Relatórios. No celular, um controle compacto de uma linha |
+| tests/sm189-73-cross-tab-suzb3.browser.test.js | A | test:sm189-72-73 | npm run test:sm189-72-73 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.73 (P0, somente diagnóstico): caso SUZB3 entre Lançamentos, Ativos e totais de carteira. |
+| tests/sm189-74-reconciliation-flow.browser.test.js | A | test:sm189-74 | npm run test:sm189-74 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.74B: fluxo real de conciliação com SUZB3 como aceitação. Ambiente de teste local isolado. |
+| tests/sm189-74-schema-compat.browser.test.js | A | test:sm189-74 | npm run test:sm189-74 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.74B Fase 1: compatibilidade do campo opcional de base de conciliação no app real. |
+| tests/sm189-74b-matrix.browser.test.js | A | test:sm189-74 | npm run test:sm189-74 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.74 (matriz): mesma carteira e mesmo instante. Ativos, cálculo de carteira (cx) e Relatórios |
+| tests/sm189-74b-visibility.browser.test.js | A | test:sm189-74 | npm run test:sm189-74 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.74 (visibilidade): contador de pendências nos grupos recolhidos, resumo por carteira, |
+| tests/sm189-75-flows.browser.test.js | A | test:sm189-75 | npm run test:sm189-75 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.75: compra, venda, conciliação, falha de gravação e múltiplas carteiras pela INTERFACE do app, |
+| tests/sm189-76-engine.test.js | A | test:sm189-76 | npm run test:sm189-76 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.76: contratos do motor para resolução explícita de venda pendente e criação controlada de posição. |
+| tests/sm189-76-flows.browser.test.js | A | test:sm189-76 | npm run test:sm189-76 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.76: resolução explícita de venda pendente e criação controlada de posição, pela INTERFACE, |
+| tests/sm189-77-cross-tab.browser.test.js | A | test:sm189-77 | npm run test:sm189-77 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77: consistência entre abas após compra e venda, pela interface, com fixture determinística |
+| tests/sm189-77b-flows.browser.test.js | A | test:sm189-77 | npm run test:sm189-77 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77B: resultado realizado, não realizado e total na Rentabilidade; rótulos de caixa não controlado; |
+| tests/sm189-77b-realized.test.js | A | test:sm189-77 | npm run test:sm189-77 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.77B: resultado realizado de vendas por reprodução do histórico completo (sem schema novo). |
+| tests/sm189-77e-reports-semantics.browser.test.js | A | test:sm189-77e | npm run test:sm189-77e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77E: contrato semântico dos KPIs e da contagem de movimentações em Relatórios. |
+| tests/sm189-77e-responsive-edges.browser.test.js | A | test:sm189-77e | npm run test:sm189-77e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77E: cobertura responsiva de borda (320, 360, 390, 412, 430 px). |
+| tests/sm189-77f-income-coverage.browser.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77F: semântica de Proventos por cobertura (UNKNOWN != ZERO) e separação de registros do badge. |
+| tests/sm189-77g-suzb3-reconciliation.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77G: SUZB3 com fixture sintética. Motor puro (sem navegador) e contrato de persistência. |
+| tests/sm189-77i-valuation.browser.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77I: contrato de avaliação. Posição positiva sem cotação válida é DESCONHECIDA (nunca zero nem custo). |
+| tests/sm189-77j-b3-import.browser.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77J (Fase 3): importação B3 com itens sintéticos. Preço de aquisição NÃO é cotação atual; |
+| tests/sm189-77j-real-noquote.browser.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77J (Fase 1): regressão real de posição SEM cotação, a partir da fixture rica. |
+| tests/sm189-77k-reload-suzb3.browser.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77K (blocos 5 e 6): reload REAL do boot do app com adaptador isolado de teste. |
+| tests/sm189-77k-resolved-value.browser.test.js | A | test:sm189-77f | npm run test:sm189-77f | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador, fonte-mercado-texto | npm test (gate oficial) | SM189.77K (F1): resolvedValue. Igualdade com o custo NÃO prova origem; valor explícito só vale como mercado |
+| tests/sm189-77l-irpf-informational.browser.test.js | A | test:sm189-77m | npm run test:sm189-77m | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.77L: IRPF informativo. Custo fiscal é preservado; valor de mercado sem cotação válida fica indisponível. |
+| tests/sm189-77l-save-recovery.browser.test.js | A | test:sm189-77m | npm run test:sm189-77m | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador, firebase-texto | npm test (gate oficial) | SM189.77L: falha recuperável de gravação no app real (harness isolado civ5__localtest). |
+| tests/sm189-77l-save-recovery.test.js | A | test:sm189-77m | npm run test:sm189-77m | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | SM189.77L: exercita o save() real de produção (ramo não-harness) com dependências simuladas. |
+| tests/sm189-77m-cloud-sync-status.test.js | A | test:sm189-77m | npm run test:sm189-77m | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | SM189.77M: separação entre gravação local e sincronização na nuvem. Executa o save() e saveSyncStatus() reais |
+| tests/sm189-77m-persistence-negative-controls.test.js | A | test:sm189-77m | npm run test:sm189-77m | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | SM189.77M: controles negativos do guard sobre mutações reais do index.html (cópia descartável em repositório temporário). |
+| tests/sm189-78k-keyboard-contracts.browser.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.78J (Fase 5): contratos funcionais de teclado e foco nos fluxos de movimentação e navegação inferior. |
+| tests/sm189-78k-responsive-contracts.browser.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.78J (Fase 4): contratos responsivos permanentes do mobile de Ativos e da navegação inferior. |
+| tests/sm189-78k-sidebar-a11y.browser.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.78K (Fase 4): sidebar desktop em 1366×768 — ordem de Tab, Enter/Espaço nos grupos, foco visível, |
+| tests/sm189-79a-functional.browser.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.79A: contratos funcionais recuperados — Detalhes de ativo, Movimentar em Renda Fixa e acordeão de Ativos. |
+| tests/sm189-79a-homologacao.browser.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | SM189.79A (Fase 8): homologação funcional inicial com fixture sintética. |
+| tests/tablet-tab-overflow.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: Tabs overflow 1024px - ${viewport.label} |
+| tests/tax-cost-basis-intelligence.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: calcula custo médio ponderado e venda parcial sem tratar venda como lucro |
+| tests/touch-targets.smoke.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: Touch targets 44px - ${viewport.label} |
+| tests/ui-touch-targets-44px.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: utility touch targets - ${viewport.label} |
+| tests/utility-touch-targets.smoke.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | O modo de teste exige o marcador de runtime QA injetado pelo servidor oficial (tests/local-http-server.js). |
+| tests/v16-ativos-premium.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | rentabilidade decrescente: +29,9% (QAAA3), +16,3% (QABB4), -7,4% (QADD3), -20,9% (QACC3) |
+| tests/v16-axe-interactive.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Estados que só existem após interação: tabela de Ativos aberta, modal de cadastro, formulário de edição e matriz anual. |
+| tests/v16-e1-passive-income-projection.test.js | A | test:v16-e1 | npm run test:v16-e1 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | v1.6 E1 — testes determinísticos da renda prevista e da meta mensal. |
+| tests/v16-e21-passive-income-read-contract.test.js | A | test:v16-e21 | npm run test:v16-e21 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: realized receipts and projection remain separate without a combined total |
+| tests/v16-global-quality.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: V16 - títulos de página consistentes em todas as rotas (24–28px, peso 700) |
+| tests/v16-lancamentos-premium.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Mesma sessão QA isolada do teste financeiro V317: memória apenas, sem rede externa e sem persistência. |
+| tests/v17-financial-screens.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Qualidade visual das quatro telas financeiras: sem overflow, texto legível, sem cor inline legada e sem erro de página. |
+| tests/v18-remaining-screens.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Qualidade visual das quatro telas financeiras: sem overflow, texto legível, sem cor inline legada e sem erro de página. |
+| tests/v19-dashboard-dividends.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Legibilidade, overflow e cores inline nas telas da V19 (conteúdo recolhido aberto para auditar também o que está escondido). |
+| tests/v190-release-usability.test.js | F | — | — | FAIL | FAIL | FAIL | — | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: V190 Renda Fixa keeps a semantic page heading and provenance helper |
+| tests/v198-daily-use-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V198 Renda Fixa expõe proveniência progressiva sem alterar o valor |
+| tests/v20-premium-experience.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: V20 - Dashboard: chip aponta para o aviso sem mover o painel (${width}px) |
+| tests/v200-dashboard-assets-ux.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V200 mantém contexto de filtros e contagem da leitura de Ativos |
+| tests/v201-cloud-sync-resilience.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: production loads the explicit cloud sync state machine |
+| tests/v208-income-transactions.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V208 ordena o histórico de movimentações sem alterar os registros |
+| tests/v210-income-quality.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V210 integra qualidade factual e fluxo semântico no produto |
+| tests/v213-asset-detail-trust.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: reuses the V213 helper for asset history and provenance |
+| tests/v213-transaction-trust.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | fonte-mercado-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Contrato local de transações; sem rede. |
+| tests/v213-transactions-ui.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Contrato V16: filtro por tipo e ordenação por data de Lançamentos validados pelo comportamento (a UI usa lógica própria). |
+| tests/v215-fixed-income-trust.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Leitura estática de confiança de renda fixa; sem rede. |
+| tests/v215-fixed-income-ui.test.js | F | — | — | TIMEOUT | TIMEOUT | TIMEOUT | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: V262 Renda Fixa layout and trust controls remain usable at ${viewport.width}px |
+| tests/v219-qa-guard.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: versioned QA marker is part of the reproducible page identity contract |
+| tests/v245-import-center-2.test.js | A | test:import-center, test:ui | npm run test:import-center, npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: detector distingue B3 por evidência e rejeita extensão sozinha |
+| tests/v246-market-data.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | fonte-mercado-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Normalização de cotação com dado sintético; 'yahoo-chart' é provider textual, sem fetch. |
+| tests/v247-corporate-events-center.test.js | A | test:ui, test | npm run test:ui, npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Corporate Events Center expõe estado shadow, proveniência e reconciliação |
+| tests/v247-corporate-events-index.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: index integra Corporate Events Center em modo shadow read-only |
+| tests/v247-corporate-events-shadow.test.js | A | test:ui, test | npm run test:ui, npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | url-externa-texto | npm test (gate oficial) | Testes: normaliza split com impactos explícitos e provenance |
+| tests/v248-history-performance-ui.test.js | A | test:performance, test:v248 | npm run test:performance, npm run test:v248 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V248 carrega o engine histórico puro na superfície legada |
+| tests/v249-backup-recovery.test.js | A | test:performance, test:v249 | npm run test:performance, npm run test:v249 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Enhanced V267 manifest fields |
+| tests/v249-backup-ui.test.js | A | test:performance, test:v249 | npm run test:performance, npm run test:v249 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | M761: assinatura evoluiu para exportBackup({encrypted=true}={}) — localizar pelo |
+| tests/v250-performance-offline-pwa.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V250 versiona app shell e evita cache indefinido de HTML e scripts |
+| tests/v250b-offline-authenticated-shell.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: offline session marker is metadata-only and fails closed for cold offline |
+| tests/v253-dividend-ui.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V253 carrega engine puro antes do bootstrap da tela |
+| tests/v254-tax-ui.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V254 carrega o motor fiscal derivado antes da tela de relatórios |
+| tests/v255-historical-reconstruction-ui.test.js | A | test:ui, test:performance | npm run test:ui, npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V255 carrega a camada de reconstrução histórica antes do painel fiscal |
+| tests/v255-historical-reconstruction.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: reconcilia compras e vendas com a posição atual sem escrever ou inventar dados |
+| tests/v256-asset-detail-ui.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V256 carrega o modelo read-only de inteligência do detalhe |
+| tests/v257-data-quality-remediation.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: model exposes explicit remediation states and never writes |
+| tests/v258-portfolio-monitoring.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: first run initializes baseline without false NEW alerts |
+| tests/v259-historical-reconstruction-completeness.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V259 replays weighted average, partial sell and rebuy without writes |
+| tests/v259-historical-reconstruction-ui.test.js | A | test:ui, test:performance | npm run test:ui, npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V259 expõe completude do replay dentro do painel fiscal existente |
+| tests/v260-asset-detail-intelligence-ui.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V260 conecta os motores certificados ao detalhe do ativo sem duplicar cálculo |
+| tests/v262-legacy-fixed-income-diagnostics.test.js | B | test:modern | npm run test:modern | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: legacy V262 bridge exposes only factual IPCA diagnostics |
+| tests/v262-protected-offline-cache.test.js | A | test:performance | npm run test:performance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | fonte-mercado-texto | npm test (gate oficial) | Testes: protected offline snapshot round-trips the selected wallet by stable id without writing civ5 |
+| tests/v271-history-auto-capture-sufficiency.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | ===== AUTO-CAPTURE TESTS ===== |
+| tests/v273-reporting-ui-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V273 readiness is loaded before the report model and stays on the existing Reports route |
+| tests/v274-accessibility-contract.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.78I (decisão do proprietário): botões primários em azul (--fp-accent / --fp-on-accent). Contrato atualizado; contraste em tokens: claro 7,08:1; escuro 5,2 |
+| tests/v283-behavioral-runtime.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | V283 Wave A - Behavioral Runtime Tests |
+| tests/v283-legacy-source-guard.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | CLASSIFICATION=SOURCE_GUARD_TESTS |
+| tests/v284-legacy-write-boundary.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | SM189.77L: lê a falha recuperável registrada por save() (variável de escopo do script, fora de S). |
+| tests/v285-import-center-workflow.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: workflow module loads in browser without CommonJS globals |
+| tests/v289-assets-analysis.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Navegação agrupada: abre o grupo recolhido que contém a rota antes de clicar (SM189.79A). |
+| tests/v289-dashboard-hybrid.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Exactly 3 KPI units in first fold |
+| tests/v289-goals-import.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: E1 Metas: objetivo, patrimônio atual e distância lideram antes da edição e dos resumos |
+| tests/v289-income-performance.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: V292 D1 Dividendos leads with received income and exposes its distinct modes and action |
+| tests/v289-reliability.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: Wave F: reliability summary and at most three priority gaps lead the evidence |
+| tests/v289-visual-fixtures.test.js | F | — | — | FAIL | FAIL | FAIL | navegador, url-externa-texto | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Fixtures visuais sintéticas; sem rede. |
+| tests/v289-visual-regression.test.js | F | test:visual-regression | npm run test:visual-regression | FAIL | FAIL | FAIL | navegador, firebase-texto, google-api-texto | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Browser contra harness local; firebaseRequests monitora chamadas, não as faz. |
+| tests/v289-visual-shell.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: all direct content routes remain discoverable in the shell |
+| tests/v296-xlsx-integration.test.js | B | test:import-xlsx | npm run test:import-xlsx | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto, google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser local; xlsx CDN interceptado por page.route (abort/fulfill). |
+| tests/v296-xlsx-loader.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: ensureXLSX resolves only after the dynamically loaded library is available and reuses its promise |
+| tests/v311-auth-emulator.test.js | C | test:auth-emulator | npm run test:auth-emulator | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | navegador, firebase-texto, google-api-texto, url-externa-texto | ambiente externo: não executado localmente; requisito documentado | Chama 127.0.0.1:9099 (Auth emulator) via fetch; emulador ausente. |
+| tests/v311-security-emulator.test.js | C | test:auth-emulator | npm run test:auth-emulator | BLOCKED_ENVIRONMENT | NAO_MEDIDO | BLOCKED_ENVIRONMENT | google-api-texto | ambiente externo: não executado localmente; requisito documentado | Chama o emulador de segurança via fetch; emulador ausente. |
+| tests/v317-financial-action-e2e.test.js | A | test:functional-e2e | npm run test:functional-e2e | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | M568: browsers em npm test no CI rodam ANTES da etapa "Resolve Chromium" do workflow — |
+| tests/v320-wallet-retry.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: wallet switch restores previous state on failed save and succeeds once after reload |
+| tests/v323-source-detector.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V323: explicitly identified XP movement workbook is never routed to a B3 parser |
+| tests/v324-backup-lifecycle.test.js | A | test:v324-backup | npm run test:v324-backup | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V324 backup manifest declares complete required domains and counts |
+| tests/v327-manual-transaction-entry.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | ── Static contract checks on the V327 surface (index.html) ──────────────── |
+| tests/v330-brokerage-note-reconciliation.test.js | A | test:v330 | npm run test:v330 | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | firebase-texto | npm test (gate oficial) | Testes: V330 preserves four split raw executions under one normalized sell without inferring profit |
+| tests/v330-browser-qa.test.js | B | test:v330:browser | npm run test:v330:browser | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto, google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser contra harness local; regex googleapis só registra requisições. |
+| tests/v333-dividend-month-coverage.browser.test.js | B | test:visual-regression | npm run test:visual-regression | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto, google-api-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser local; menção a firebase é texto de fixture. |
+| tests/v333-dividend-month-coverage.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | "Parcial" removido conforme solicitação do usuário - não deve mais aparecer na matriz de dividendos |
+| tests/v333-passive-income-coverage.test.js | A | test:finance | npm run test:finance | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: Dividendos asset and monthly summaries include only classified received rows |
+| tests/v345-sale-fees-validation.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | V345: sale branch must read the fees input that the sale form actually renders. |
+| tests/v346-responsive-gap-matrix.test.js | B | test:visual-regression | npm run test:visual-regression | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Matriz responsiva local; firebaseRequests é monitoramento. |
+| tests/v348-dashboard-highlights.browser.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | navegador, firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Browser local; menção a firebase é texto de fixture. |
+| tests/v348-dashboard-highlights.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | V348: the Dashboard must render the highs/lows panel again using the |
+| tests/v349-income-state-contract.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | V349: pin the income-state classification contract used by all received |
+| tests/v350-avg-price-audit.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Auditoria de preço médio com dado sintético; sem rede. |
+| tests/v407-firebase-precheck.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | firebase-texto | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Subprocesso com execFileSync e taskkill mockados; nenhum processo real é encerrado. Não passa --kill-confirmed fora do mock. |
+| tests/v561-passive-income-mom.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Extract passiveIncomeMonthOverMonth as pure source and evaluate with stubs. |
+| tests/v588-health-check.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | V588: health-check pure helpers (no network in tests). |
+| tests/v592-backup-verify.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V592: supported app backup with fresh mtime and matching sidecar passes |
+| tests/v666-backup-missing.test.js | A | test:ui | npm run test:ui | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: V666 RED->GREEN: empty backup root must NOT report healthy (BACKUP_MISSING) |
+| tests/v674-deploy-divergence.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: V674 RED: health-check compares served HTML to local index.html (normalized) for deploy divergence |
+| tests/v84-asset-detail.smoke.test.js | A | test | npm run test | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | navegador | npm test (gate oficial) | Testes: V84 detalhe ${item.label} ${viewport.suffix} |
+| tests/v97-cloud-read-stabilization.test.js | B | — | — | PASS | NAO_MEDIDO | PASS | — | cadeia complementar test:complementar (scripts/qa/complementary-chain.json) | Testes: authenticated read-only cloud sync is enabled without cloud writes |
+| tests/verify-recovery-tool.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M911-M920 — teste da ferramenta verify-recovery com backup SINTÉTICO (formato idêntico ao app). |
+| tests/visual-master-parity-11.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: visual master parity keeps the shared executive shell |
+| tests/zero-cost-guards.test.js | A | test:zero-cost-guards | npm run test:zero-cost-guards | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: CI concurrency isolates PR runs and never cancels main runs |
