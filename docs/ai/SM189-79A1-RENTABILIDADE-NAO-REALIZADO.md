@@ -41,3 +41,22 @@ Sonda: `C:/Projetos/_mission-logs/sm189-79a/rent-probe.js` (resultado em `rent-p
 3. Atualizar o golden de `noquotes` somente após aprovação específica do owner.
 
 Não alterar golden nem fórmula sem essa autorização.
+
+## Tentativa de correção nesta rodada (revertida, não entregue)
+
+Evidência do que foi medido (sonda somente leitura em 45ad4dd e HEAD):
+
+- **rich** (cotações presentes): o valor R$ 4.575,00 permanece, com nota "Todas as posições com cotação válida". Coerente com o chip.
+- **noquotes**: a versão corrigida mostra Indisponível com "Cobertura incompleta", e o chip concorda. Era o comportamento pretendido.
+- **partial** (fixture V17): a versão corrigida mostrou **R$ 4.815,00 como conhecido** com a nota "Todas as posições com cotação válida". O baseline mostra Indisponível com "6 posições sem cotação válida". Regressão financeira: valor conhecido novo, com rótulo falso.
+
+Achados que explicam o problema:
+
+- `v252PerformanceIntelligence()` devolve o HTML da seção, não o modelo. Foi preciso extrair `v252CanonicalModel(engine)` para obter o modelo canônico.
+- A regra de origem de preço (`MARKET_QUOTE_SOURCES`, linha ~33511) não é aplicada no modelo canônico. Aplicá-la em `knownAssetValues` altera patrimônio, valores atuais e retornos em todos os estados, o que está fora do escopo autorizado.
+- A origem `brapi` é gravada pelo próprio app em `quoteSource` e não consta em `MARKET_QUOTE_SOURCES`. Aplicar a regra sem ela descartaria preços reais de produção.
+- O chip e o detalhe, que deveriam usar o mesmo modelo, divergiram no cenário `partial`. A causa ainda não foi isolada. Antes de qualquer nova tentativa, é preciso explicar por que o chip não mostra o mesmo valor que o detalhe nesse estado.
+
+Estado: nada desta tentativa foi commitado. O `HEAD` (`7e596d3`) mantém o comportamento original. O defeito continua aberto e documentado.
+
+Próximo passo proposto: isolar, no estado `partial`, por que o chip e o detalhe calculam valores diferentes a partir do mesmo `v252CanonicalModel`; depois restringir a origem de preço ao resultado não realizado, sem tocar patrimônio, valores atuais ou retornos.
