@@ -504,7 +504,10 @@ function buildQuoteUiHarness() {
     bind: () => {},
     debugError: () => {},
     debugWarn: () => {},
-    app: () => '<div>rendered</div>'
+    app: () => '<div>rendered</div>',
+    // render() chama estas funções; sem stub o ReferenceError é engolido pelo try e a restauração de details não roda.
+    fitDashboardKpiLayout: () => {},
+    fitAssetAccordionHeaders: () => {}
   };
   const bundle = 'let bodyScrollLockY=null;\nlet scrollRestorePoint=null;\n' + buildBundle(html, ['snapshotQuoteUi', 'restoreQuoteUi', 'disarmQuoteUi', 'render']);
   const exported = vm.runInNewContext(

@@ -29,6 +29,7 @@ const metadataSource = [
 ].join('\n');
 
 const flowSource = [
+  extractFunctionSource('quickMovementEscape', 'function openQuickMovement'),
   extractFunctionSource('normalizeQuickMovementKind', 'function quickMovementKindLabel'),
   extractFunctionSource('findQuickMovementAssetByTicker', 'function quickMovementDefaultDraft'),
   extractFunctionSource('quickMovementDefaultDraft', 'function quickMovementKindOptions'),
@@ -50,6 +51,9 @@ assert.notEqual(metaEnd, -1);
 
 function makeContext(overrides = {}) {
   const context = {
+    // Ambiente mínimo do navegador: openQuickMovement lê document/window (foco e ESC). Mesmo stub de quick-movement-inline-errors.test.js.
+    document: { activeElement: null, body: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} },
+    window: {},
     S: {
       assets: [],
       learnMeta: {},

@@ -196,8 +196,8 @@ for (const viewport of viewports) {
       assert.equal(await actionTrigger.getAttribute('aria-expanded'), 'true', `ponteiro não abriu o menu em ${viewport.label}`);
       assert.equal(await menu.getAttribute('role'), 'menu', `menu sem semântica em ${viewport.label}`);
       const expectedMenuItems = viewport.width <= 430
-        ? ['Comprar', 'Vender', 'Editar', 'Excluir ativo']
-        : ['Editar', 'Excluir ativo'];
+        ? ['Detalhes', 'Comprar', 'Vender', 'Editar', 'Excluir ativo']
+        : ['Detalhes', 'Editar', 'Excluir ativo'];
       assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts(), expectedMenuItems, `ações incompletas em ${viewport.label}`);
       await page.keyboard.press('Escape');
 
