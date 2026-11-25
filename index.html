@@ -19256,15 +19256,23 @@ function openQuickMovement(kind='compra'){
       if(lookup.sector && !S.quickMovementDraft.manualSector) S.quickMovementDraft.sector=String(lookup.sector).trim();
     }
   }
+  // Troca de alternativa com o diálogo já aberto: o foco permanece na alternativa escolhida (não volta ao primeiro controle).
+  const __qmWasOpen=!!document.querySelector('.quick-movement-modal');
+  const __qmActive=document.activeElement;
+  const __qmKeepKey=__qmWasOpen && __qmActive && __qmActive.closest && __qmActive.closest('.quick-movement-modal') && __qmActive.getAttribute ? __qmActive.getAttribute('onclick') : null;
   S.quickMovementOpen=true;
   const __qmReturn=document.activeElement;
   render();
   // Foco entra no diálogo ao abrir e volta ao gatilho ao fechar (SM189.78G, teclado).
-  window.__qmReturnFocus=__qmReturn && __qmReturn!==document.body ? __qmReturn : null;
-  const __qmTrig=__qmReturn && __qmReturn.closest ? __qmReturn.closest('[onclick]') : null;
-  window.__qmReturnKey=__qmTrig ? __qmTrig.getAttribute('onclick') : null;
+  if(!__qmWasOpen){
+    window.__qmReturnFocus=__qmReturn && __qmReturn!==document.body ? __qmReturn : null;
+    const __qmTrig=__qmReturn && __qmReturn.closest ? __qmReturn.closest('[onclick]') : null;
+    window.__qmReturnKey=__qmTrig ? __qmTrig.getAttribute('onclick') : null;
+  }
+  const __qmKeep=__qmKeepKey ? [...document.querySelectorAll('.quick-movement-modal button[onclick]')].find(b=>b.getAttribute('onclick')===__qmKeepKey) : null;
   const __qmFirst=document.querySelector('.quick-movement-modal button:not([disabled]), .quick-movement-modal input:not([disabled]), .quick-movement-modal select:not([disabled]), .quick-movement-modal textarea:not([disabled])');
-  if(__qmFirst && typeof __qmFirst.focus==='function') __qmFirst.focus({preventScroll:true});
+  const __qmTarget=__qmKeep || __qmFirst;
+  if(__qmTarget && typeof __qmTarget.focus==='function') __qmTarget.focus({preventScroll:true});
   // M878/M903: snapshot diferido do draft (350ms) — cobre prefills pós-render; listener
   // de input marca edição do usuário e bloqueia tanto o ESC quanto a re-captura tardia.
   if(typeof window!=='undefined' && typeof document!=='undefined'){
@@ -43776,6 +43784,9 @@ html body .reports-premium-shell select.reports-period-select{display:none}
     html body .assets-premium-shell .assets-filter-summary{margin:2px 0 0}
     html body .assets-premium-shell details.recon-summary{margin:4px 0;padding:6px 10px}
   }
+  /* Renda Fixa (SM189.78K): textos funcionais do cartão expandido em 12px (contrato de legibilidade ≥12px). */
+  html body .assets-premium-shell .rf-category-identity span,
+  html body .assets-premium-shell .rf-category-metric small{font-size:12px}
 /* SM189.78C: Lançamentos mobile — compactação vertical (≤640px). Somente layout; contagens, filtros e ações preservados. */
 @media (max-width:640px){
   html body .aporte-premium .aporte-count-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
