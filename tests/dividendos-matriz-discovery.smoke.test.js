@@ -50,25 +50,27 @@ for (const viewport of viewports) {
     try {
       await page.goto(harness.url, { waitUntil: 'networkidle' });
       await page.evaluate(() => go('dividendos'));
-      await page.waitForSelector('.canon-div-history .div-mat-table', { state: 'attached' });
+      // 'auto' mostra lista em viewport compacto: a matriz é escolha explícita do usuário (botão Matriz).
+      await page.evaluate(() => { const b = [...document.querySelectorAll('.div-monthly-toggle-btn')].find(x => x.textContent.trim() === 'Matriz'); if (b && !b.classList.contains('on')) b.click(); });
+      await page.waitForSelector('.div-monthly-table-block .div-mat-table', { state: 'attached' });
       const before = await page.evaluate(() => ({
         total: S.proventos.reduce((sum, item) => sum + Number(item.valor || 0), 0),
         records: S.proventos.length,
-        headers: [...document.querySelectorAll('.canon-div-history .div-mat-table thead th')].map(cell => cell.textContent.trim()),
-        rows: document.querySelectorAll('.canon-div-history .div-mat-table tbody tr').length,
-        futureCells: document.querySelectorAll('.canon-div-history .div-mat-table .mat-future').length,
-        absentCells: document.querySelectorAll('.canon-div-history .div-mat-table .mat-absent').length,
+        headers: [...document.querySelectorAll('.div-monthly-table-block .div-mat-table thead th')].map(cell => cell.textContent.trim()),
+        rows: document.querySelectorAll('.div-monthly-table-block .div-mat-table tbody tr').length,
+        futureCells: document.querySelectorAll('.div-monthly-table-block .div-mat-table .mat-future').length,
+        absentCells: document.querySelectorAll('.div-monthly-table-block .div-mat-table .mat-absent').length,
       }));
       assert.deepEqual(before.headers, ['Ano', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez', 'Média', 'Total']);
       assert.ok(before.rows > 0, 'A matriz deve exibir ao menos um ano');
       assert.ok(before.futureCells + before.absentCells > 0, 'Ausência/futuro deve permanecer explícita');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'overflow horizontal');
-      const yearButtons = page.locator('.canon-div-history .canon-year-chip');
+      const yearButtons = page.locator('.canon-year-chips .canon-year-chip');
       assert.ok(await yearButtons.count() >= 2, 'Filtro anual precisa existir');
       await yearButtons.filter({ hasText: '2026' }).click();
       await page.waitForTimeout(50);
-      assert.equal(await page.locator('.canon-div-history .canon-year-chip.on').innerText(), '2026');
-      assert.ok(await page.locator('.canon-div-history .div-mat-table tbody tr').count() >= 1);
+      assert.equal(await page.locator('.canon-year-chips .canon-year-chip.on').innerText(), '2026');
+      assert.ok(await page.locator('.div-monthly-table-block .div-mat-table tbody tr').count() >= 1);
       const after = await page.evaluate(() => ({
         total: S.proventos.reduce((sum, item) => sum + Number(item.valor || 0), 0),
         records: S.proventos.length,
