@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, buildExecutionPlan, runOne } = require('../scripts/qa/test-runner-policy.js');
+const { parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity } = require('../scripts/qa/test-runner-policy.js');
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
 test('runner requires complete TAP and rejects skips as PASS', () => {
@@ -113,4 +113,225 @@ test('whole-batch preflight rejects when any item lacks approval before executio
   assert.equal(plan.canRun, false);
   assert.equal(plan.targets.length, 0, 'allowed candidates must be withheld when any item is denied');
   assert.deepEqual(plan.denied.map(entry => entry.item.PATH), ['tests/b.test.js']);
+});
+
+test('runner registra e valida o grafo de dependências transitivas (hashes dos helpers)', () => {
+  const sub = 'require("./deep.js");\n';
+  const deep = 'const y = 2;\n';
+  const item = 'require("./sub.js");\n';
+  const mem = {
+    'tests/item.test.js': item,
+    'tests/sub.js': sub,
+    'tests/deep.js': deep,
+  };
+  const repoRoot = path.resolve(__dirname, '..');
+  const readSource = it => mem[it.PATH] || null;
+  const readFile = p => {
+    const rel = path.relative(repoRoot, p).split(path.sep).join('/');
+    const src = mem[rel];
+    if (src === undefined) throw new Error('ENOENT: ' + rel);
+    return src;
+  };
+  const approvals = {
+    'tests/item.test.js': { SHA256: sha256(item) },
+    'tests/sub.js': { SHA256: sha256(sub) },
+    'tests/deep.js': { SHA256: sha256(deep) },
+  };
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    { readSource, authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }), approvals, readFile }
+  );
+  assert.equal(plan.canRun, true);
+  assert.equal(plan.targets.length, 1);
+  const depPaths = plan.targets[0].dependencies.map(d => d.path).sort();
+  assert.deepEqual(depPaths, ['tests/deep.js', 'tests/sub.js']);
+  for (const dep of plan.targets[0].dependencies) {
+    assert.equal(dep.SHA256, sha256(mem[dep.path]));
+    assert.equal(dep.reason, undefined);
+  }
+});
+
+test('runner nega quando hash de dependência importada diverge da aprovação', () => {
+  const sub = 'require("./deep.js");\n';
+  const deep = 'const y = 2;\n';
+  const item = 'require("./sub.js");\n';
+  const mem = {
+    'tests/item.test.js': item,
+    'tests/sub.js': sub,
+    'tests/deep.js': deep,
+  };
+  const repoRoot = path.resolve(__dirname, '..');
+  const readSource = it => mem[it.PATH] || null;
+  const readFile = p => {
+    const rel = path.relative(repoRoot, p).split(path.sep).join('/');
+    const src = mem[rel];
+    if (src === undefined) throw new Error('ENOENT: ' + rel);
+    return src;
+  };
+  const approvals = {
+    'tests/item.test.js': { SHA256: sha256(item) },
+    'tests/sub.js': { SHA256: '0'.repeat(64) },
+    'tests/deep.js': { SHA256: sha256(deep) },
+  };
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    { readSource, authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }), approvals, readFile }
+  );
+  assert.equal(plan.canRun, false);
+  assert.equal(plan.denied[0].reason, 'DEPENDENCY_HASH_MISMATCH: tests/sub.js');
+});
+
+test('runner nega quando dependência importada não tem aprovação registrada', () => {
+  const item = 'require("./sub.js");\n';
+  const mem = { 'tests/item.test.js': item, 'tests/sub.js': 'const x = 1;\n' };
+  const repoRoot = path.resolve(__dirname, '..');
+  const readSource = it => mem[it.PATH] || null;
+  const readFile = p => {
+    const rel = path.relative(repoRoot, p).split(path.sep).join('/');
+    const src = mem[rel];
+    if (src === undefined) throw new Error('ENOENT: ' + rel);
+    return src;
+  };
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    {
+      readSource,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      approvals: { 'tests/item.test.js': { SHA256: sha256(item) } },
+      readFile,
+    }
+  );
+  assert.equal(plan.canRun, false);
+  assert.equal(plan.denied[0].reason, 'DEPENDENCY_UNAPPROVED: tests/sub.js');
+});
+
+test('runner nega quando dependência importada não pode ser resolvida', () => {
+  const item = 'require("./nao-existe.js");\n';
+  const mem = { 'tests/item.test.js': item };
+  const repoRoot = path.resolve(__dirname, '..');
+  const readSource = it => mem[it.PATH] || null;
+  const readFile = () => {
+    throw new Error('ENOENT');
+  };
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    {
+      readSource,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      approvals: { 'tests/item.test.js': { SHA256: sha256(item) } },
+      readFile,
+    }
+  );
+  assert.equal(plan.canRun, false);
+  assert.match(plan.denied[0].reason, /UNRESOLVED_DEPENDENCY/);
+});
+
+test('runner invalida plano quando snapshot anterior tem hash diferente do conteúdo atual', () => {
+  const source = 'const x = 1;\n';
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/x.test.js' }],
+    {
+      readSource: () => source,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      previousByFile: { 'tests/x.test.js': { SHA256: '0'.repeat(64) } },
+    }
+  );
+  assert.equal(plan.canRun, false);
+  assert.match(plan.denied[0].reason, /SNAPSHOT_INVALIDATED/);
+});
+
+test('runner invalida plano quando HEAD do snapshot difere do HEAD atual', () => {
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/x.test.js' }],
+    {
+      readSource: () => 'const x = 1;\n',
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      previousHead: 'a'.repeat(40),
+      currentHead: 'b'.repeat(40),
+    }
+  );
+  assert.equal(plan.canRun, false);
+  assert.match(plan.denied[0].reason, /HEAD_MISMATCH/);
+});
+
+test('runner aceita plano quando snapshot e HEAD são compatíveis', () => {
+  const source = 'const x = 1;\n';
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/x.test.js' }],
+    {
+      readSource: () => source,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      approvals: { 'tests/x.test.js': { SHA256: sha256(source) } },
+      previousByFile: { 'tests/x.test.js': { SHA256: sha256(source) } },
+      previousHead: 'a'.repeat(40),
+      currentHead: 'a'.repeat(40),
+    }
+  );
+  assert.equal(plan.canRun, true);
+  assert.equal(plan.targets.length, 1);
+});
+
+test('runner grava resultados de forma atômica e não deixa arquivo temporário', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm189-runner-atomic-'));
+  const out = path.join(dir, 'run-1.json');
+  const payload = { generatedAt: '2026-01-01T00:00:00.000Z', HEAD: 'a'.repeat(40), byFile: {} };
+  atomicWriteJson(out, payload);
+  assert.equal(fs.existsSync(out), true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')), payload);
+  assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('.tmp-')).length, 0, 'sem arquivo temporário sobrando');
+  atomicWriteJson(out, { ...payload, byFile: { 'tests/x.test.js': { status: 'PASS', SHA256: 'b'.repeat(64) } } });
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).byFile['tests/x.test.js'].status, 'PASS');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('runner nega import dinâmico com alvo literal ausente (destino não resolvível)', () => {
+  const item = "import('./nao-existe.js');\n";
+  const mem = { 'tests/item.test.js': item };
+  const repoRoot = path.resolve(__dirname, '..');
+  const readSource = it => mem[it.PATH] || null;
+  const readFile = () => { throw new Error('ENOENT'); };
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    {
+      readSource,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      approvals: { 'tests/item.test.js': { SHA256: sha256(item) } },
+      readFile,
+    }
+  );
+  assert.equal(plan.canRun, false);
+  assert.match(plan.denied[0].reason, /UNRESOLVED_DEPENDENCY.*nao-existe/);
+});
+
+test('runner nega import dinâmico com alvo fora da raiz do repositório', () => {
+  const item = "import('../../../outside/evil.js');\n";
+  const mem = { 'tests/item.test.js': item };
+  const repoRoot = path.resolve(__dirname, '..');
+  const readSource = it => mem[it.PATH] || null;
+  const readFile = () => { throw new Error('ENOENT'); };
+  const plan = buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    {
+      readSource,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      approvals: { 'tests/item.test.js': { SHA256: sha256(item) } },
+      readFile,
+    }
+  );
+  assert.equal(plan.canRun, false);
+  assert.match(plan.denied[0].reason, /UNRESOLVED_DEPENDENCY.*outside\/evil/);
+});
+
+test('resultado: hash de integridade muda quando byFile é adulterado (detecção de violação)', () => {
+  const byFile = { 'tests/a.test.js': { status: 'PASS', SHA256: 'a'.repeat(64) } };
+  const antes = computeIntegrity(byFile);
+  const adulterado = { ...byFile, 'tests/a.test.js': { status: 'FAIL', SHA256: 'a'.repeat(64) } };
+  const depois = computeIntegrity(adulterado);
+  assert.notEqual(antes, depois, 'adulteração de byFile deve alterar o integridade');
+  assert.notEqual(depois, computeIntegrity({}), 'integridade deve refletir conteúdo');
+});
+
+test('resultado: hash de integridade é estável para o mesmo byFile (determinismo)', () => {
+  const byFile = { 'tests/a.test.js': { status: 'PASS', SHA256: 'a'.repeat(64) } };
+  assert.equal(computeIntegrity(byFile), computeIntegrity({ ...byFile }));
 });

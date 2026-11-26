@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const { decide, sha256 } = require('../scripts/qa/test-execution-policy.js');
+const { decide, sha256, scanSource } = require('../scripts/qa/test-execution-policy.js');
 const { build } = require('../scripts/qa/test-inventory.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -90,6 +90,20 @@ test('divergência: arquivos referenciados pelo package.json existem em disco', 
     }
   }
   assert.deepEqual([...new Set(missing)], []);
+});
+
+test('import dinâmico com alvo não literal é sinal de revisão e não bloqueia por si só', () => {
+  const src = "const modulo = import(caminho);\n";
+  const scan = scanSource(src);
+  assert.ok(scan.review.includes('DYNAMIC_IMPORT'), 'deve registrar DYNAMIC_IMPORT na revisão');
+  assert.equal(scan.blocking.length, 0, 'não é sinal bloqueante');
+  const approvals = { 'tests/d.test.js': { SHA256: sha256(src) } };
+  assert.equal(decide('tests/d.test.js', src, { approvals, decisions: {} }).action, 'RUN');
+});
+
+test('import dinâmico com alvo literal não é sinal de revisão desconhecido', () => {
+  const src = "import('./helper.js');\n";
+  assert.equal(scanSource(src).review.includes('DYNAMIC_IMPORT'), false);
 });
 
 test('divergência: complementary-chain.json contém apenas arquivos existentes e fora da cadeia oficial', () => {
