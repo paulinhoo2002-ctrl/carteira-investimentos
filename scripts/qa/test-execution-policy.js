@@ -25,6 +25,9 @@ const REVIEW = {
   FS_WRITE: /writeFileSync|appendFileSync|rmSync|unlinkSync|rmdirSync|mkdirSync/,
   NETWORK_CALL: /\bfetch\(|https?\.(?:get|request)\(|new WebSocket\(|\bnet\.connect\(/,
   BROWSER_EXTERNAL_GOTO: /\.goto\(\s*['"`]https?:\/\/(?!localhost|127\.0\.0\.1)/,
+  // Import dinâmico com alvo não literal: alvo não pode ser pinado por hash estático (não resolvido).
+  // Sinal de revisão somente — não é bloqueio por si só.
+  DYNAMIC_IMPORT: /import\s*\(\s*(?!['"])/,
 };
 
 function externalUrls(src) {
