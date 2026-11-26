@@ -1835,6 +1835,32 @@
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "scan-comportamental-revisao-individual"
+    },
+    "scripts/qa/test-execution-policy.js": {
+      "SHA256": "6377193c09c0e79b7faedc73bc34de6082a2f5212c70bef93ce87553e1400be6",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-dependencia-infraestrutura-individual"
+    },
+    "scripts/qa/test-runner-policy.js": {
+      "SHA256": "eb8ed953acc6ba1a194f98193b6a4ad50485d908d8934ea0b11acd8f26df341d",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE",
+        "DYNAMIC_IMPORT"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-dependencia-infraestrutura-individual"
+    },
+    "scripts/qa/test-inventory.js": {
+      "SHA256": "f8b4c53a8bcf06d0db00b7930e11ab7c1d991af3bba416861c31bf4c1c13761f",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-dependencia-infraestrutura-individual"
     }
   }
 }

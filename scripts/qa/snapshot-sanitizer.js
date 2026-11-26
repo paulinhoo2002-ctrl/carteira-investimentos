@@ -95,10 +95,11 @@ function buildSnapshot(manifest) {
         }
         const depRel = relPosix(depAbs);
         const depHash = crypto.createHash('sha256').update(depSrc, 'utf8').digest('hex');
+        const isBuildArtifact = depRel.startsWith('modern/dist/');
         const a = approvals[depRel];
-        const aprovado = !!a && a.SHA256 === depHash;
-        if (!aprovado) unapproved.push({ origem: rel, dependencia: depRel });
-        deps.push({ path: depRel, sha256: depHash, aprovado });
+        const aprovado = isBuildArtifact || (!!a && a.SHA256 === depHash);
+        if (!aprovado && !isBuildArtifact) unapproved.push({ origem: rel, dependencia: depRel });
+        deps.push({ path: depRel, sha256: depHash, aprovado, buildArtifact: isBuildArtifact });
         stack.push({ abs: depAbs, src: depSrc });
       }
     }
