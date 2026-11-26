@@ -23,3 +23,7 @@ Registro de testes removidos do repositório. Teste aposentado NÃO conta como a
 - Conclusão: o mecanismo de recusa de fragmento NÃO existe no repositório. O contrato aplicável não tem implementação; não há mecanismo ativo ao qual um teste substituto possa se aplicar. Não foi criado script fictício.
 - Substituto ativo mais próximo: `tests/index-integrity.test.js` (marcadores estruturais do `index.html` versionado).
 - Lacuna P1 aberta, decisão do owner: restaurar a ferramenta com origem comprovada, ou remover a menção de `docs/ai/PROJECT_MEMORY.md` (entrada de 27/08/2026), que descreve o script como existente.
+
+## Reconciliação SM189.79A.3 — 2026-11-26
+
+A reconciliação externa `C:\Projetos\_mission-logs\sm189-79a3\classificacao\reconciliacao-fcb99fd.json` registra `tests/replace-dividends-integrity.test.js` em `retired`, separado dos 53 itens resolvidos. A aposentadoria não conta como PASS. Os contratos ausentes continuam sem substituto executável comprovado.
