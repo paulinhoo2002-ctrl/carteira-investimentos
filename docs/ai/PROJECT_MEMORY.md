@@ -1032,6 +1032,14 @@ O fluxo automatizado deve usar `http://127.0.0.1:<porta>/index.html?testMode=1` 
 ## Recuperacao de integridade do index.html
 
 Em 27/08/2026, `index.html` foi encontrado totalmente sobrescrito por um fragmento de `overviewBody` de Dividendos, removendo o shell, `go()` e o bootstrap. A recuperacao usou `HEAD:index.html` como base integra; o fragmento nao continha mudancas exclusivas ausentes da base. A copia foi preservada em `output/index-corrupted-dividends.html`. `replace_dividends.py` agora recusa executar quando faltam `<!DOCTYPE html>`, `<html>`, `function go(` ou `</html>`, e `tests/index-integrity.test.js` protege esses marcadores. O incidente nao alterou logica financeira, persistencia ou autenticacao.
+### Reconciliação SM189.79A.3 (commit 064f232 e documentação noturna) — replace_dividends.py
+
+- Referência histórica obsoleta: o texto acima descreve `replace_dividends.py` como existente. A ferramenta não foi localizada: nenhum arquivo rastreado, nenhum commit no histórico Git para o caminho, nenhum arquivo no disco (busca em C:\Projetos, profundidade 4).
+- Ausência de mecanismo ativo equivalente: nenhum script do repositório substitui `index.html` por fragmento. O único escritor de `index.html` é o gerador de golden, que grava cópia de baseline em árvore temporária.
+- Teste órfão aposentado: `tests/replace-dividends-integrity.test.js`, registrado em `docs/ai/TEST_RETIREMENTS.md`. Teste aposentado não conta como aprovado.
+- Evidência: `C:\Projetos\_mission-logs\sm189-79a3\classification\prova-replace-dividends-inexistente.md` (commit 064f232).
+- Classificação: NOT_APPLICABLE_TO_CURRENT_IMPLEMENTATION para o contrato de recusa de fragmento via script. Não foi restaurada ferramenta sem origem comprovada e não foi criado script fictício.
+- Risco residual real (preservado): o incidente de 27/08/2026 comprova que `index.html` já foi sobrescrito por fragmento. A proteção ativa remanescente é a verificação de marcadores estruturais em `tests/index-integrity.test.js`, que integra a cadeia complementar. Ela detecta o estado corrompido no arquivo versionado, mas não impede a escrita. Essa lacuna de prevenção continua registrada.
 ### 2026-08-27 - integridade do transformador de Dividendos
 
 - A validação final usa `tests/index-integrity.test.js` e `tests/replace-dividends-integrity.test.js`.
