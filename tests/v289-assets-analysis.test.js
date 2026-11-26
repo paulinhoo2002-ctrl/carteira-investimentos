@@ -4,6 +4,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 const chrome = require('./helpers/chrome-path').resolveChromePath();
 
@@ -27,13 +28,16 @@ async function withPage(viewport, run) {
 }
 
 async function openDesktopRoute(page, label) {
-  // Navegação agrupada: abre o grupo recolhido que contém a rota antes de clicar (SM189.79A).
-  const item = page.locator(`.tabs-desktop button.tab[aria-label="${label}"]`);
-  const group = item.locator('xpath=ancestor::details[1]');
-  if (await group.count()) {
-    if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();
-  }
-  await item.click();
+  const route = {
+    Ativos: 'ativos',
+    Patrimônio: 'patrimonio',
+    Rentabilidade: 'rentabilidade',
+    'Análise': 'analise',
+    Lançamentos: 'aportes',
+    Resumo: 'dashboard',
+  }[label];
+  assert.ok(route, `unknown desktop route label: ${label}`);
+  await navigateToVisibleRoute(page, route);
 }
 
 test('V289 C1 Ativos owns grouped positions, discoverable filters, and detail access', async () => {

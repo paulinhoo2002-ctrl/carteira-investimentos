@@ -8,6 +8,7 @@ const test = require('node:test');
 const { resolveChromePath } = require('./helpers/chrome-path');
 const { applyRichFixture } = require('./helpers/fp-rich-fixture');
 const { FROZEN_NOW } = require('./helpers/fase1-snapshot');
+const { navigateToVisibleRoute, openDisclosureByUser } = require('./helpers/grouped-navigation');
 const { startLocalHttpServer } = require('./local-http-server');
 
 const FROZEN_PRICE = 45;
@@ -76,7 +77,7 @@ test.describe('SM189.77 — consistência entre abas após compra e venda', () =
     return { ctx, page, errors };
   }
   async function openMovement(page, kindLabel) {
-    await page.evaluate(() => go('aportes'));
+    await navigateToVisibleRoute(page, 'aportes');
     await page.getByRole('button', { name: '+ Nova movimentação' }).first().click();
     const d = page.locator('[aria-label="Nova movimentação"]');
     await d.locator('button.dash-chip').filter({ hasText: kindLabel }).first().click();
@@ -104,7 +105,8 @@ test.describe('SM189.77 — consistência entre abas após compra e venda', () =
     if (await d.count()) await d.locator('button', { hasText: 'Cancelar' }).first().click();
   }
   async function openAssetDialog(page) {
-    await page.evaluate(() => { go('ativos'); document.querySelectorAll('details[data-asset-group]').forEach(d => { d.open = true; }); });
+    await navigateToVisibleRoute(page, 'ativos');
+    await openDisclosureByUser(page.locator('details[data-asset-group="Ação"]'));
     const chip = page.locator('.recon-chip[data-ticker="SUZB3"]:visible');
     if (await chip.count()) { await chip.first().click(); return; }
     await page.locator('details.asset-premium-card[data-id="9100"] > summary').first().click();
@@ -132,17 +134,18 @@ test.describe('SM189.77 — consistência entre abas após compra e venda', () =
   // Lê as telas dependentes no texto renderizado.
   async function readTabs(page) {
     const text = async route => {
-      await page.evaluate(r => go(r), route);
+      await navigateToVisibleRoute(page, route);
       await page.waitForTimeout(350);
       return page.evaluate(() => document.body.innerText);
     };
     const ativos = await text('ativos');
     const lanc = await text('aportes');
     const dash = await text('dashboard');
+    const dashHighlights = await page.locator('.dashboard-home-highlights').innerText();
     const pat = await text('patrimonio');
     const rel = await text('relatorios');
     const rent = await text('rentabilidade');
-    const reb = await text('rebalancear');
+    const reb = await text('ajudar');
     const irpf = await text('irpf');
     const rf = await text('renda-fixa');
     const div = await text('dividendos');
@@ -154,7 +157,7 @@ test.describe('SM189.77 — consistência entre abas após compra e venda', () =
         movements: S.aportes.filter(x => x.ticker === 'SUZB3').map(x => ({ id: String(x.id), op: x.operation || 'compra', date: x.date, status: x.reconciliationStatus || '' })),
       };
     });
-    return { ativos, lanc, dash, pat, rel, rent, reb, irpf, rf, div, state };
+    return { ativos, lanc, dash, dashHighlights, pat, rel, rent, reb, irpf, rf, div, state };
   }
 
   test('venda parcial 36 → 26 propaga às telas dependentes sem duplicidade nem números contraditórios', async () => {
@@ -184,7 +187,7 @@ test.describe('SM189.77 — consistência entre abas após compra e venda', () =
       // Dashboard: patrimônio, investido e linha da SUZB3 (preço médio e atual).
       assert.equal(moneyAfter(after.dash, 'Valor das posições'), 83727.00, 'Dashboard: patrimônio');
       assert.equal(moneyAfter(after.dash, 'Valor investido'), 79090.47, 'Dashboard: investido');
-      const suz = after.dash.slice(after.dash.indexOf('SUZB3'));
+      const suz = after.dashHighlights.slice(after.dashHighlights.indexOf('SUZB3'));
       assert.match(suz.slice(0, 80), /PM\s*R\$\s*42,63/, 'Dashboard: preço médio da SUZB3');
       assert.match(suz.slice(0, 120), /Atual\s*R\$\s*45,00/, 'Dashboard: preço atual congelado');
 
@@ -275,6 +278,8 @@ test.describe('SM189.77 — consistência entre abas após compra e venda', () =
       await page.locator('button.recon-sale-review').first().click();
       assert.match(await page.locator('#recon-dialog').innerText(), /Confirme primeiro a base/);
       assert.equal(await page.locator('#recon-sale-confirm').isDisabled(), true);
+      await page.getByRole('button', { name: 'Cancelar' }).click();
+      await page.locator('#recon-dialog').waitFor({ state: 'hidden' });
       const s = await readTabs(page);
       assert.equal(s.state.qty, 21, 'posição sem base preservada');
       assert.deepEqual(errors, []);
@@ -326,14 +331,14 @@ test.describe('SM189.77 — ativo novo: custo de aquisição não é apresentado
     try {
       await page.goto(`${server.url}${server.url.includes('?') ? '&' : '?'}testMode=1`, { waitUntil: 'networkidle' });
       await applyRichFixture(page, new Date(FROZEN_NOW));
-      await page.evaluate(() => go('aportes'));
+      await navigateToVisibleRoute(page, 'aportes');
       await page.getByRole('button', { name: '+ Nova movimentação' }).first().click();
       const d = page.locator('[aria-label="Nova movimentação"]');
       await d.locator('button.dash-chip').filter({ hasText: 'Compra' }).first().click();
       await d.locator('#qm-ti').fill('NOVA3'); await d.locator('#qm-dt').fill('2026-08-05');
       await d.locator('#qm-qty').fill('10'); await d.locator('#qm-price').fill('20');
       await d.locator('button.bsv').click(); await page.waitForTimeout(250);
-      await page.evaluate(() => go('aportes'));
+      await navigateToVisibleRoute(page, 'aportes');
       await page.locator('button.recon-create-btn:visible').first().click();
       await page.locator('#recon-create-ack').check();
       await page.locator('#recon-create-confirm').click();
@@ -341,9 +346,11 @@ test.describe('SM189.77 — ativo novo: custo de aquisição não é apresentado
       const asset = await page.evaluate(() => { const a = S.assets.find(x => x.ticker === 'NOVA3'); return { cp: a.current_price, q: a.quoteSource }; });
       assert.equal(asset.cp, null, 'sem cotação registrada');
       assert.equal(asset.q, 'indisponivel');
-      const dash = await page.evaluate(() => { go('dashboard'); return new Promise(r => setTimeout(() => r(document.body.innerText), 350)); });
+      await navigateToVisibleRoute(page, 'dashboard');
+      const dash = await page.evaluate(() => document.body.innerText);
       assert.match(dash, /indisponível/, 'Dashboard informa valor atual indisponível');
-      const patrimonio = await page.evaluate(() => { go('patrimonio'); return new Promise(r => setTimeout(() => r(document.body.innerText), 350)); });
+      await navigateToVisibleRoute(page, 'patrimonio');
+      const patrimonio = await page.evaluate(() => document.body.innerText);
       assert.match(patrimonio, /indisponível/, 'Patrimônio não trata o custo como valor de mercado');
       assert.deepEqual(errors, []);
     } finally {
@@ -388,7 +395,8 @@ test.describe('SM189.77 — auditoria visual do diálogo de venda', () => {
           S.aportes.unshift({ id: '7500', ticker: 'SUZB3', type: 'Ação', sector: 'Papel e celulose', date: '2026-08-20', qty: 10, price: 45, totalValue: 450, operation: 'venda', source: 'manual', reconciliationStatus: 'PENDING_RECONCILIATION' });
           render();
         });
-        await page.evaluate(() => { go('ativos'); document.querySelectorAll('details[data-asset-group]').forEach(d => { d.open = true; }); });
+        await navigateToVisibleRoute(page, 'ativos');
+        await openDisclosureByUser(page.locator('details[data-asset-group="Ação"]'));
         if (await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').count()) await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').first().click();
         else { await page.locator('details.asset-premium-card[data-id="9100"] > summary').first().click(); await page.locator('.recon-review-btn:visible').first().click(); }
         await page.locator('button.recon-sale-review').first().click();

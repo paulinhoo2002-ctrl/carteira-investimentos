@@ -231,7 +231,7 @@ test('Dashboard HYBRID V2 - allocation class opens the corresponding Ativos filt
 test('Dashboard HYBRID V2 - availability follows authoritative allocation values', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     const proof = await page.evaluate(() => {
-      S.assets = [{ id:'QA_EXPLICIT_CURRENT', ticker:'QAEX3', type:'Ação', qty:1, current_price:null, currentValue:20 }];
+      S.assets = [{ id:'QA_EXPLICIT_CURRENT', ticker:'QAEX3', type:'Ação', qty:1, current_price:null, currentValue:20, quoteSource:'manual' }];
       const availability = dashboardCurrentValueAvailability();
       const allocation = portfolioAllocationSnapshot();
       render();
@@ -258,7 +258,7 @@ test('Dashboard HYBRID V2 - priorities do not infer missing income as zero', asy
     assert.equal(await page.locator('.dashboard-v3-priority').count(), 0, 'Carteira vazia não deve criar alerta grande');
   });
   await withPage({ width: 1366, height: 768 }, async page => {
-    await applyV289VisualFixture(page, 'priority-one');
+    await applyV289VisualFixture(page, 'goal-without-income');
     assert.equal(await page.evaluate(() => S.goals.proventos.monthly), 1200);
     const priority = page.locator('.dashboard-v3-priority');
     assert.equal(await page.evaluate(() => S.proventos.length), 0);

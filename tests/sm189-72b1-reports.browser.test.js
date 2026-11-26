@@ -8,6 +8,7 @@ const { resolveChromePath } = require('./helpers/chrome-path');
 const { applyRichFixture } = require('./helpers/fp-rich-fixture');
 const { FROZEN_NOW } = require('./helpers/fase1-snapshot');
 const { startLocalHttpServer } = require('./local-http-server');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 test.describe('SM189.72-B1 — Relatórios', () => {
   let server;
@@ -28,7 +29,7 @@ test.describe('SM189.72-B1 — Relatórios', () => {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(server.url, { waitUntil: 'networkidle' });
     await applyRichFixture(page, new Date(FROZEN_NOW));
-    await page.evaluate(() => go('relatorios'));
+    await navigateToVisibleRoute(page, 'relatorios');
     await page.waitForSelector('#reports-export-details', { state: 'attached' });
     return page;
   }
@@ -57,7 +58,7 @@ test.describe('SM189.72-B1 — Relatórios', () => {
       const note = await page.evaluate(() => document.querySelector('.reports-export-context-note')?.textContent || '');
       assert.match(note, /Não inclui:\s*backup de restauração/);
       assert.match(note, /CSV, JSON e PDF/);
-      const footnote = await page.evaluate(() => document.querySelector('.reports-footnote')?.textContent || '');
+      const footnote = await page.locator('.reports-footnote').filter({ hasText: /Exportações são somente para consulta/ }).innerText();
       assert.match(footnote, /não substituem o Backup/);
     } finally {
       await page.close();

@@ -30593,6 +30593,7 @@ if(typeof window!=='undefined' && !window.__kpiFitBound){
 function render(){
   const root=document.getElementById('root');
   if(!root) return;
+  const restoreRouteHeadingFocus=root.contains(document.activeElement)&&document.activeElement.matches('h1,h2,h3,h4,h5,h6,[role="heading"]');
   try{
     S._dashboardHighlightsCache=null;
     if(S._rmpTrace) console.log('[rmP] render() chamado');
@@ -30609,6 +30610,13 @@ function render(){
     renderPortfolioSearch();
     maskSensitiveRenderedValues(root);
     localizeUiCodes(root);
+    if(restoreRouteHeadingFocus){
+      const heading=[...root.querySelectorAll('.wrap h1,.wrap h2,.wrap h3,.wrap h4,.wrap h5,.wrap h6,.wrap [role="heading"]')].find(node=>{
+        const style=getComputedStyle(node),rect=node.getBoundingClientRect();
+        return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0;
+      });
+      if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
+    }
     if(preserveQuoteUI) restoreQuoteUi();
     else if(preserveScroll) restoreScroll();
   }catch(error){
@@ -30812,7 +30820,7 @@ function navTabGroup(label, items, idSuffix='main'){
   const parentActive=currentChild;
   const panelId=`nav-group-${idSuffix}-${items[0]?.[0] || 'menu'}`;
   return `<details class="tab-menu" ontoggle="this.querySelector('summary')?.setAttribute('aria-expanded', this.open ? 'true' : 'false')">
-    <summary class="tab${parentActive?' on':''}" aria-controls="${panelId}" aria-expanded="${currentChild?'true':'false'}">${label}</summary>
+    <summary class="tab${parentActive?' on':''}" aria-controls="${panelId}" aria-expanded="false">${label}</summary>
     <div class="tab-menu-panel" id="${panelId}">
       ${items.map(([key,itemLabel])=>`<button class="tab${navTabActive(key)?' on':''}" onclick="go('${key}')"${navCurrentAttr(key)}>${fpNavLabel(key,itemLabel)}</button>`).join('')}
     </div>
@@ -31011,6 +31019,7 @@ function app(){
         <div style="font-size:11px;color:var(--muted)">${now}</div>
         <div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;margin-top:2px">
           <span class="qdot${S.qLoad?' spin':''}"></span>
+          <span role="status" aria-live="polite" aria-atomic="true" aria-busy="${S.qInFlight?'true':'false'}" style="font-size:10px;color:var(--muted)">${S.qInFlight?'Atualizando cotações...':''}</span>
           <span style="font-size:10px;color:var(--muted)">Cotações ${lu} · <span id="cd-span">${S.cd}</span>s</span>
         </div>
       </div>
@@ -34233,7 +34242,6 @@ ${!S.assets.length ? `<div class="dashboard-empty-cta" role="region" aria-label=
           <button type="button" class="btn bgh" onclick="go('importacao')">⬆ Importar dados</button>
         </div>
       </div>` : ''}
-      ${dashboardHomeHighsLowsPanel()}
       <div class="dashboard-analytical-primary canon-dash-row-b">
         <div class="fp-dash-main">
           ${dashboardPerformancePanel(data)}
@@ -34245,6 +34253,7 @@ ${!S.assets.length ? `<div class="dashboard-empty-cta" role="region" aria-label=
         ${dashboardUpcomingDividendsPanel()}
         ${dashboardRecentTransactionsPanel()}
       </div>
+      ${dashboardHomeHighsLowsPanel()}
       ${dashboardV3PriorityPanel(data)}
       ${dashboardQuickActions()}
     </div>
@@ -38438,22 +38447,28 @@ function v253DividendIntelligencePanel(rows){
   const calendar=(model.calendar||[]).slice(0,6);
   const months=(model.monthly?.rows||[]).slice(-12).reverse();
   const list=(items,render,empty)=>items.length?items.map(render).join(''):`<div class="v253-income-empty" role="status">${esc(empty)}</div>`;
-  const coverageLabel={FULL_COVERAGE:'Cobertura completa',PARTIAL_COVERAGE:'Cobertura parcial',UNAVAILABLE:'Cobertura indisponível',UNKNOWN:'Cobertura desconhecida'}[model.monthly?.coverage]||'Cobertura desconhecida';
-  // Zero só é exibido como zero quando a cobertura é completa; senão é "sem registro" (desconhecido ≠ zero).
-  const coverageConfirmed=model.monthly?.coverage==='FULL_COVERAGE';
-  const paidMoney=value=>value==null?'—':(value===0&&!coverageConfirmed?'—':fmt(value));
-  const paidNote=(value,base)=>value===0&&!coverageConfirmed?`sem registros · ${esc(coverageLabel.toLowerCase())}`:base;
+  const coverageLabel='Cobertura mensal não confirmada';
+  const now=new Date();
+  const currentYear=String(now.getFullYear());
+  const trailingStart=new Date(now.getFullYear(),now.getMonth()-11,1);
+  const trailingStartKey=`${trailingStart.getFullYear()}-${String(trailingStart.getMonth()+1).padStart(2,'0')}`;
+  const currentMonthKey=`${currentYear}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const paidEvents=model.paidEvents||[];
+  const ytdEventCount=paidEvents.filter(event=>event.date?.startsWith(currentYear)).length;
+  const trailingEventCount=paidEvents.filter(event=>event.month>=trailingStartKey&&event.month<=currentMonthKey).length;
+  const paidMoney=(value,eventCount)=>value==null||(value===0&&!eventCount)?'—':fmt(value);
+  const paidNote=(value,base,eventCount)=>value===0&&!eventCount?`sem registros · ${esc(coverageLabel.toLowerCase())}`:value===0?`evento PAID registrado · ${esc(base)}`:base;
   return `<section class="v253-income-intelligence" aria-labelledby="v253-income-title">
-    <div class="v253-income-head"><div><div class="premium-panel-title" id="v253-income-title">Inteligência de renda</div><div class="premium-panel-sub">Pagamentos registrados no ledger canônico; anunciados ficam fora do recebido.</div></div><span class="div-premium-status neutral">${esc(coverageLabel)}</span></div>
+    <div class="v253-income-head"><div><div class="premium-panel-title" id="v253-income-title">Inteligência de renda</div><div class="premium-panel-sub">Pagamentos registrados no ledger canônico; anunciados ficam fora do recebido. A cobertura mensal não foi confirmada.</div></div><span class="div-premium-status neutral">${esc(coverageLabel)}</span></div>
     <div class="v253-income-kpis" aria-label="Resumo da inteligência de renda">
-      <article><span>YTD pago</span><strong>${paidMoney(model.ytdPaidIncome)}</strong><small>${paidNote(model.ytdPaidIncome,'somente PAID')}</small></article>
-      <article><span>Últimos 12 meses</span><strong>${paidMoney(model.ttmPaidIncome)}</strong><small>${paidNote(model.ttmPaidIncome,'janela móvel · PAID')}</small></article>
+      <article><span>YTD pago</span><strong>${paidMoney(model.ytdPaidIncome,ytdEventCount)}</strong><small>${paidNote(model.ytdPaidIncome,'somente PAID',ytdEventCount)}</small></article>
+      <article><span>Últimos 12 meses</span><strong>${paidMoney(model.ttmPaidIncome,trailingEventCount)}</strong><small>${paidNote(model.ttmPaidIncome,'janela móvel · PAID',trailingEventCount)}</small></article>
       <article><span>Eventos pagos</span><strong>${model.paidEvents?.length||0}</strong><small>${esc(coverageLabel)}</small></article>
       <article><span>Anunciados</span><strong>${(model.calendar||[]).filter(row=>row.state==='ANNOUNCED').length}</strong><small>não somados à renda</small></article>
     </div>
     <div class="v253-income-grid">
-      <div class="v253-income-card"><h3>Renda mensal</h3><p class="v253-income-note">Valores recebidos por mês · período coberto</p><div class="v253-month-list">${list(months,row=>`<div class="v253-month-row"><span>${esc(row.month)}</span><i><b style="width:${Math.max(2,Math.min(100,model.monthly.total?row.paidTotal/model.monthly.total*100:0)).toFixed(1)}%"></b></i><strong>${money(row.paidTotal)}</strong></div>`,'Sem pagamentos pagos no período.')}</div></div>
-      <div class="v253-income-card"><h3>Quem mais gerou renda</h3><p class="v253-income-note">Contribuição histórica do período coberto</p><div class="v253-ranked-list">${list(topAssets,row=>`<div><span>${esc(row.name)}</span><strong>${money(row.paidIncome)}</strong><small>${(row.shareOfCoveredIncome*100).toFixed(1).replace('.',',')}%</small></div>`,'Sem contribuição classificável.')}</div></div>
+      <div class="v253-income-card"><h3>Renda mensal</h3><p class="v253-income-note">Valores PAID registrados; cobertura mensal não confirmada</p><div class="v253-month-list">${list(months,row=>`<div class="v253-month-row"><span>${esc(row.month)}</span><i><b style="width:${Math.max(2,Math.min(100,model.monthly.total?row.paidTotal/model.monthly.total*100:0)).toFixed(1)}%"></b></i><strong>${money(row.paidTotal)}</strong></div>`,'Sem pagamentos pagos no período.')}</div></div>
+      <div class="v253-income-card"><h3>Quem mais gerou renda</h3><p class="v253-income-note">Contribuição histórica dos registros analisados</p><div class="v253-ranked-list">${list(topAssets,row=>`<div><span>${esc(row.name)}</span><strong>${money(row.paidIncome)}</strong><small>${(row.shareOfCoveredIncome*100).toFixed(1).replace('.',',')}%</small></div>`,'Sem contribuição classificável.')}</div></div>
       <div class="v253-income-card"><h3>Por classe</h3><p class="v253-income-note">Sem recomendação; apenas composição observada</p><div class="v253-ranked-list">${list(topClasses,row=>`<div><span>${esc(row.name)}</span><strong>${money(row.paidIncome)}</strong><small>${(row.shareOfCoveredIncome*100).toFixed(1).replace('.',',')}%</small></div>`,'Classe indisponível.')}</div></div>
       <div class="v253-income-card"><h3>Calendário de renda</h3><p class="v253-income-note">Data, status e valor do ledger; anunciados não são recebimentos</p><div class="v253-ranked-list">${list(calendar,row=>`<div><span>${esc(row.ticker)} · ${esc(row.type)}</span><strong>${row.date?brDate(row.date):'Data indisponível'}</strong><small>${row.state}${row.state==='PAID'?` · ${money(row.value)}`:''}</small></div>`,'Nenhum evento de renda disponível.')}</div></div>
     </div>
@@ -40398,7 +40413,7 @@ function mobileBottomNav(){
     <button class="${S.tab==='ativos'?'act':''}" onclick="go('ativos')"${S.tab==='ativos'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('ativos')}</span><span>Ativos</span></button>
     <button class="${S.tab==='aportes'?'act':''}" onclick="go('aportes')"${S.tab==='aportes'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('aportes')}</span><span class="nav-lbl" data-short="Lanç.">Lançamentos</span></button>
     <button class="${S.tab==='dividendos'?'act':''}" onclick="go('dividendos')"${S.tab==='dividendos'?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('dividendos')}</span><span>Dividendos</span></button>
-    <button class="${['renda-fixa','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?'act':''}" onclick="mobileMenuOpen()" aria-label="Abrir navegação complementar" aria-controls="investMenuDrawer" aria-expanded="${S.mobileMenuOpen?'true':'false'}"${['patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('menu')}</span><span>Mais</span></button>
+    <button class="${['renda-fixa','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?'act':''}" onclick="mobileMenuOpen()" aria-label="Abrir navegação complementar" aria-controls="investMenuDrawer" aria-expanded="${S.mobileMenuOpen?'true':'false'}"${['renda-fixa','patrimonio','metas','rentabilidade','ajudar','auditoria','relatorios','ia','analise','irpf','settings','confiabilidade','importacao','corporate-eventos'].includes(S.tab)?' aria-current="page"':''}><span class="ni" aria-hidden="true">${fpIcon('menu')}</span><span>Mais</span></button>
   </nav>`;
 }
 function mobileMenuDrawer(){
@@ -40432,6 +40447,18 @@ function mobileMenuDrawer(){
 function go(t){
   return goInternal(t,true);
 }
+function focusRouteHeading(){
+  if(typeof document==='undefined'||typeof document.querySelectorAll!=='function'||typeof requestAnimationFrame!=='function') return;
+  requestAnimationFrame(()=>{
+    const heading=[...document.querySelectorAll('#root .wrap h1, #root .wrap h2, #root .wrap h3, #root .wrap h4, #root .wrap h5, #root .wrap h6, #root .wrap [role="heading"]')].find(node=>{
+      const style=getComputedStyle(node), rect=node.getBoundingClientRect();
+      return style.display!=='none' && style.visibility!=='hidden' && rect.width>0 && rect.height>0;
+    });
+    if(!heading) return;
+    heading.setAttribute('tabindex','-1');
+    heading.focus();
+  });
+}
 function goInternal(t,persistNavigation){
   const persistRoute=persistNavigation && !(typeof isLocalTestReadOnlyMode==='function' && isLocalTestReadOnlyMode()) && !(typeof isProtectedReadOnlyQaBoot==='function' && isProtectedReadOnlyQaBoot());
   S.tabSeq = (Number(S.tabSeq)||0) + 1;
@@ -40443,6 +40470,7 @@ function goInternal(t,persistNavigation){
     S.mobileTopMenuOpen=false;
     if(persistRoute) save();
     render();
+    focusRouteHeading();
     return 0;
   }
   if(t==='ativos'){
@@ -40465,6 +40493,7 @@ function goInternal(t,persistNavigation){
   const routeTitleMap={dashboard:'Resumo',ativos:'Ativos',patrimonio:'Patrimônio',dividendos:'Dividendos','renda-fixa':'Renda Fixa',aportes:'Aportes',rentabilidade:'Rentabilidade',analise:'Análise',metas:'Metas',relatorios:'Relatórios',irpf:'IRPF',importacao:'Importar dados',auditoria:'Auditoria',confiabilidade:'Confiabilidade',settings:'Configurações',ajudar:'Ajuda',ia:'IA'};
   if(typeof document!=='undefined') document.title=((routeTitleMap[S.tab]||'Carteira')+' · Carteira de Investimentos');
   render();
+  focusRouteHeading();
   if(persistRoute && t==='dividendos') runAutoProventosGratis('tab');
 }  // ← FIX: salva tab ao navegar
 

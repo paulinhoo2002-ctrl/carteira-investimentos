@@ -4,6 +4,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
@@ -125,9 +126,7 @@ test('V292 D1 Dividendos stays usable across approved viewport sizes and themes'
 
 test('V292 D2 Rentabilidade leads with result, period, benchmark basis, coverage, then chart', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
-    // O grupo Planejamento da barra lateral é recolhível (fechado por padrão): o usuário o expande antes de navegar.
-    await page.evaluate(() => { const g = document.querySelector('[data-nav-group="planejamento"]'); if (g && 'open' in g) g.open = true; });
-    await page.locator('.tabs-desktop button.tab[aria-label="Rentabilidade"]').click();
+    await navigateToVisibleRoute(page, 'rentabilidade');
     const route = page.locator('.rent-premium');
     await route.waitFor({ state: 'attached' }).catch(async () => {
       const state = await page.evaluate(() => ({ tab: S.tab, root: document.getElementById('root')?.innerText.slice(0, 300) || '', renderError:(()=>{try{rentabilidadeTab();return ''}catch(error){return error.stack}})() }));
@@ -173,9 +172,7 @@ test('V292 D2 Rentabilidade leads with result, period, benchmark basis, coverage
 
 test('V292 D2 Rentabilidade stays readable across approved viewport sizes and themes', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
-    // O grupo Planejamento da barra lateral é recolhível (fechado por padrão): o usuário o expande antes de navegar.
-    await page.evaluate(() => { const g = document.querySelector('[data-nav-group="planejamento"]'); if (g && 'open' in g) g.open = true; });
-    await page.locator('.tabs-desktop button.tab[aria-label="Rentabilidade"]').click();
+    await navigateToVisibleRoute(page, 'rentabilidade');
     const viewports = [[390,844],[430,932],[768,1024],[1366,768],[1440,900],[1536,864],[1920,1080]];
     for (const [width,height] of viewports) {
       await page.setViewportSize({ width, height });

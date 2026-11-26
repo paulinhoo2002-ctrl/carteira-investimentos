@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const { startLocalHttpServer } = require('./local-http-server');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 function resolveBrowser() {
   return [
@@ -100,17 +101,17 @@ for (const viewport of viewports) {
           assert.ok(matches[i], `tab '${mainTabs[i].label}' (${mainTabs[i].route}) acessivel via tabs-mobile em ${viewport.label}`);
         }
         assert.ok(result.groupLabel.includes('Relatórios'), `grupo 'Relatórios' acessivel via tabs-mobile em ${viewport.label}`);
-        const groupItems = await page.evaluate(() => {
-          const group = document.querySelector('.tabs-mobile details.tab-menu');
-          group.setAttribute('open', '');
-          return [...group.querySelectorAll('.tab-menu-panel button')].map(b => b.textContent.trim());
-        });
+        const reportGroup = page.locator('.tabs-mobile details.tab-menu');
+        const reportSummary = reportGroup.locator(':scope > summary');
+        if (!(await reportGroup.evaluate(element => element.open))) await reportSummary.click();
+        await page.waitForFunction(() => document.querySelector('.tabs-mobile details.tab-menu')?.open === true);
+        assert.equal(await reportGroup.evaluate(element => element.open), true, `grupo Relatórios deve abrir por interação em ${viewport.label}`);
+        const groupItems = await reportGroup.locator('.tab-menu-panel button').allInnerTexts();
         assert.equal(groupItems.length, 4, `grupo Relatórios com 4 itens em ${viewport.label}`);
         for (const item of reportGroupItems) {
           assert.ok(groupItems.some(text => text.includes(item)), `item '${item}' do grupo acessivel em ${viewport.label}`);
         }
-        await page.click('.tabs-mobile details.tab-menu .tab-menu-panel button:text("Auditoria")');
-        await page.waitForTimeout(60);
+        await navigateToVisibleRoute(page, 'auditoria');
         assert.equal(await page.evaluate(() => S.tab), 'auditoria', `navegacao via grupo funciona em ${viewport.label}`);
         await page.click('.tabs-mobile button.tab:text("Dividendos")');
         await page.waitForTimeout(60);
@@ -128,11 +129,11 @@ for (const viewport of viewports) {
         await page.waitForTimeout(60);
         assert.equal(await page.evaluate(() => S.tab), 'settings', `Configurações acessíveis no tablet em ${viewport.label}`);
       } else {
-        const desktopCount = await page.evaluate(() => document.querySelectorAll('.tabs-desktop button.tab, .tabs-desktop summary.tab').length);
-        assert.ok(desktopCount >= mainTabs.length + reportGroupItems.length, `tabs desktop renderizadas em ${viewport.label}`);
-        await page.click('.tabs-desktop button.tab[onclick="go(\'rentabilidade\')"]');
-        await page.waitForTimeout(60);
-        assert.equal(await page.evaluate(() => S.tab), 'rentabilidade', `navegacao desktop funciona em ${viewport.label}`);
+        const desktopRouteCount = await page.locator('.tabs-desktop [onclick*="go("]').count();
+        const desktopGroupCount = await page.locator('.tabs-desktop details.nav-group > summary').count();
+        assert.ok(desktopRouteCount >= mainTabs.length + reportGroupItems.length, `destinos desktop mantidos nos grupos em ${viewport.label}: ${desktopRouteCount}`);
+        assert.ok(desktopGroupCount >= 2, `grupos desktop recolhíveis disponíveis em ${viewport.label}: ${desktopGroupCount}`);
+        await navigateToVisibleRoute(page, 'rentabilidade');
       }
 
       assert.deepEqual(errors, []);

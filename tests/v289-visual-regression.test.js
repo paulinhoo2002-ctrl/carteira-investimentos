@@ -7,26 +7,26 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToGroupedRouteByKeyboard, navigateToVisibleRoute, tabToControl } = require('./helpers/grouped-navigation');
 
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const THEMES = ['dark', 'light'];
-const ROUTE_VIEWPORTS = [
+const MATRIX_VIEWPORTS = [
+  { width: 320, height: 800 },
   { width: 360, height: 800 },
   { width: 390, height: 844 },
-  { width: 1366, height: 768 },
-];
-const MATRIX_VIEWPORTS = [
-  { width: 360, height: 800 },
   { width: 412, height: 915 },
   { width: 430, height: 932 },
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1280, height: 800 },
+  { width: 1366, height: 768 },
   { width: 1440, height: 900 },
   { width: 1536, height: 864 },
   { width: 1920, height: 1080 },
 ];
-const INTERNAL_ROUTES = new Set(['ranking', 'desempenho', 'patrimonio']);
+const ROUTE_VIEWPORTS = MATRIX_VIEWPORTS;
+const INTERNAL_ROUTES = new Set(['ranking', 'desempenho']);
 
 async function createRuntime(viewport) {
   const harness = await startLocalHttpServer(path.join(__dirname, '..'));
@@ -176,11 +176,11 @@ async function inspectLayout(page) {
   });
 }
 
-test('V289 final route matrix renders every route in both themes at 390 and 1366', async () => {
+test('V289 final route matrix renders 18 routes at 12 viewports in both themes', async () => {
   const runtime = await createRuntime({ width: 1366, height: 768 });
   try {
     const routes = await directRoutes(runtime.page);
-    assert.ok(routes.length >= 15, `route dispatch inventory unexpectedly small (${routes.length})`);
+    assert.equal(routes.length, 18, `route dispatch inventory changed (${routes.length})`);
     for (const viewport of ROUTE_VIEWPORTS) {
       await runtime.page.setViewportSize(viewport);
       for (const theme of THEMES) {
@@ -216,14 +216,11 @@ test('V328 Patrimônio abre pela navegação desktop e mobile', async () => {
   const runtime = await createRuntime({ width: 1366, height: 768 });
   try {
     await applyV289VisualFixture(runtime.page, 'baseline');
-    await runtime.page.locator('.tabs-desktop').getByRole('button', { name: 'Patrimônio' }).click();
-    await runtime.page.waitForFunction(() => S.tab === 'patrimonio');
+    await navigateToVisibleRoute(runtime.page, 'patrimonio');
     assert.equal(await runtime.page.locator('.patrimonio-premium').count(), 1);
 
     await runtime.page.setViewportSize({ width: 390, height: 844 });
-    await runtime.page.getByRole('button', { name: 'Abrir navegação complementar' }).click();
-    await runtime.page.locator('#investMenuDrawer').getByRole('button', { name: /Patrimônio/ }).click();
-    await runtime.page.waitForFunction(() => S.tab === 'patrimonio');
+    await navigateToVisibleRoute(runtime.page, 'patrimonio');
     assert.equal(await runtime.page.locator('.patrimonio-premium').count(), 1);
     await assertSyntheticReadOnlyRuntime(runtime);
   } finally {
@@ -633,15 +630,17 @@ test('V289 final route matrix keeps Dashboard first-fold, mobile order and navig
   try {
     await setThemeAndRoute(runtime.page, 'dark', 'dashboard');
     const desktop = await runtime.page.evaluate(() => {
-      const selectors = ['.dashboard-executive-kpis', '.dashboard-home-highlights'];
-      return Object.fromEntries(selectors.map(selector => [selector, document.querySelector(selector)?.getBoundingClientRect().bottom ?? null]));
+      const bottom = selector => document.querySelector(selector)?.getBoundingClientRect().bottom ?? null;
+      const top = selector => document.querySelector(selector)?.getBoundingClientRect().top ?? null;
+      return {
+        kpisBottom: bottom('.dashboard-executive-kpis'),
+        upcomingIncomeTop: top('.home-upcoming'),
+        highlightsTop: top('.dashboard-home-highlights'),
+      };
     });
-    // O Resumo abre com o bloco "Quanto eu tenho hoje?" (resposta simples primeiro). KPIs e os rankings de
-    // maiores altas/baixas seguem inteiros na primeira dobra (redesign do Início aprovado); o gráfico de
-    // evolução e a alocação precisam começar dentro dela (topo visível), mas podem terminar abaixo.
-    for (const [selector, bottom] of Object.entries(desktop)) {
-      assert.ok(bottom !== null && bottom <= 768, `${selector} is below the 1366x768 first fold (${bottom})`);
-    }
+    // A primeira dobra prioriza KPIs e início da evolução/alocação; destaques vêm após renda recebida, conforme o canon.
+    assert.ok(desktop.kpisBottom !== null && desktop.kpisBottom <= 768, `Dashboard KPIs are below the 1366x768 first fold (${desktop.kpisBottom})`);
+    assert.ok(desktop.upcomingIncomeTop !== null && desktop.highlightsTop !== null && desktop.upcomingIncomeTop < desktop.highlightsTop, `upcoming-income panel must precede highlights: ${JSON.stringify(desktop)}`);
     const belowFoldAllowedTop = await runtime.page.evaluate(() => Object.fromEntries(['.dashboard-evolution-card', '.dashboard-v3-allocation'].map(selector => [selector, document.querySelector(selector)?.getBoundingClientRect().top ?? null])));
     for (const [selector, top] of Object.entries(belowFoldAllowedTop)) {
       assert.ok(top !== null && top < 768, `${selector} must start inside the 1366x768 first fold (${top})`);
@@ -658,17 +657,15 @@ test('V289 final route matrix keeps Dashboard first-fold, mobile order and navig
     assert.ok(mobile.positions.every((top, index) => index === 0 || top >= mobile.positions[index - 1]), `mobile Dashboard order changed: ${mobile.positions}`);
     assert.equal(mobile.tables, 0, 'mobile Dashboard must not use a wide table');
 
-    const navigation = await runtime.page.evaluate(() => {
-      document.querySelector('#investBottomNav > button:last-child')?.click();
-      const drawer = document.querySelector('#investMenuDrawer');
-      return { opened:drawer?.getAttribute('aria-hidden') === 'false', destinations:[...(drawer?.querySelectorAll('.sheet-grid button') || [])].map(button => button.innerText.trim()) };
-    });
-    assert.equal(navigation.opened, true, 'Mais should open its real drawer');
-    assert.ok(navigation.destinations.length > 0, 'Mais should expose labeled routes');
+    await runtime.page.locator('#investBottomNav > button:last-child').click();
+    await runtime.page.waitForFunction(() => document.querySelector('#investMenuDrawer')?.getAttribute('aria-hidden') === 'false');
+    const drawer = runtime.page.locator('#investMenuDrawer');
+    assert.equal(await drawer.isVisible(), true, 'Mais should open its real drawer');
+    assert.ok(await drawer.locator('.sheet-grid button').count() > 0, 'Mais should expose labeled routes');
     await runtime.page.keyboard.press('Escape');
     assert.equal(await runtime.page.locator('#investMenuDrawer').getAttribute('aria-hidden'), 'true', 'Escape should close the real Mais drawer');
 
-    await runtime.page.evaluate(() => go('confiabilidade'));
+    await navigateToVisibleRoute(runtime.page, 'confiabilidade');
     assert.equal(await runtime.page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'theme should survive route rendering');
     await assertSyntheticReadOnlyRuntime(runtime);
   } finally {
@@ -694,7 +691,7 @@ test('V2 tablet navigation stays in one reachable row without page overflow', as
     assert.ok(before.pageWidth <= 768, 'tablet navigation must not create document overflow');
 
     const first = runtime.page.locator('.tabs-mobile > button.tab').first();
-    await first.focus();
+    await tabToControl(runtime.page, first, 'tablet first navigation destination');
     await runtime.page.keyboard.press('Tab');
     const keyboardFocus = await runtime.page.evaluate(() => ({
       isNavigationItem: document.activeElement?.matches('.tabs-mobile > button.tab'),
@@ -707,7 +704,7 @@ test('V2 tablet navigation stays in one reachable row without page overflow', as
 
     const navigationItems = runtime.page.locator('.tabs-mobile > button.tab');
     const lastNavigationItem = navigationItems.last();
-    await lastNavigationItem.focus();
+    await tabToControl(runtime.page, lastNavigationItem, 'tablet last navigation destination');
     await lastNavigationItem.evaluate(element => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const lastItemReachable = await lastNavigationItem.evaluate(element => {
       const viewport = element.parentElement.getBoundingClientRect();
@@ -716,8 +713,7 @@ test('V2 tablet navigation stays in one reachable row without page overflow', as
     });
     assert.equal(lastItemReachable, true, 'keyboard focus must scroll the last navigation destination fully into view');
 
-    await runtime.page.getByRole('button', { name: /Patrimônio/ }).click();
-    await runtime.page.waitForFunction(() => S.tab === 'patrimonio');
+    await navigateToVisibleRoute(runtime.page, 'patrimonio');
     assert.ok(await runtime.page.locator('#root .wrap').innerText().then(text => text.trim().length > 0), 'tablet route should render after navigation');
     await assertSyntheticReadOnlyRuntime(runtime);
   } finally {
@@ -789,7 +785,7 @@ test('tablet navigation exposes its scroll affordance and every route by keyboar
         assert.equal(initial.scrollbarWidth, 'thin', `${width}px: overflowing tablet navigation must show a scroll affordance`);
         assert.equal(initial.continuationHint, '"›"', `${width}px: overflowing tablet navigation must show a visible continuation cue`);
       }
-      await controls.first().focus();
+      await tabToControl(runtime.page, controls.first(), `${width}px: first navigation control`);
       for (let index = 0; index < count; index += 1) {
         if (index > 0) await runtime.page.keyboard.press('Tab');
         const control = runtime.page.locator('.tabs-mobile :focus');
@@ -808,7 +804,7 @@ test('tablet navigation exposes its scroll affordance and every route by keyboar
       }
       const fixedIncomeRoute = nav.locator(':scope > button.tab').filter({ hasText: 'Renda Fixa' });
       assert.equal(await fixedIncomeRoute.count(), 1, `${width}px: Renda Fixa must be directly discoverable in tablet navigation`);
-      await fixedIncomeRoute.focus();
+      await tabToControl(runtime.page, fixedIncomeRoute, `${width}px: Renda Fixa navigation control`, 'Shift+Tab');
       await runtime.page.keyboard.press('Enter');
       await runtime.page.waitForFunction(() => S.tab === 'renda-fixa');
       await fixedIncomeRoute.click();
@@ -816,7 +812,7 @@ test('tablet navigation exposes its scroll affordance and every route by keyboar
 
       const reportGroup = nav.locator(':scope > details.tab-menu');
       const reportSummary = reportGroup.locator(':scope > summary');
-      await reportSummary.focus();
+      await tabToControl(runtime.page, reportSummary, `${width}px: Relatórios group summary after route change`, 'Shift+Tab');
       await runtime.page.keyboard.press('Enter');
       await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu')?.open === true);
       await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu > summary')?.getAttribute('aria-expanded') === 'true');
@@ -825,13 +821,32 @@ test('tablet navigation exposes its scroll affordance and every route by keyboar
       assert.ok(await reportAction.isVisible(), `${width}px: keyboard must reveal nested routes`);
       const reportRoute = (await reportAction.getAttribute('onclick')).match(/go\('([^']+)'\)/)?.[1];
       assert.ok(reportRoute, `${width}px: nested navigation action must map to a route`);
-      await reportAction.focus();
+      const { action: keyboardReportAction, summary: keyboardReportSummary, group: keyboardReportGroup } =
+        await navigateToGroupedRouteByKeyboard(runtime.page, reportRoute);
+      assert.equal(await keyboardReportGroup.evaluate(element => element.open), false, `${width}px: selected route should leave its disclosure collapsed`);
+      assert.equal(await keyboardReportSummary.getAttribute('aria-expanded'), 'false', `${width}px: collapsed group must expose its actual state`);
+      assert.equal(await keyboardReportAction.isVisible(), false, `${width}px: nested route must be hidden while its group is collapsed`);
+      await tabToControl(runtime.page, keyboardReportSummary, `${width}px: report group summary after route activation`, 'Shift+Tab');
+      await runtime.page.keyboard.press('Enter');
+      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu')?.open === true);
+      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu > summary')?.getAttribute('aria-expanded') === 'true');
+      assert.equal(await keyboardReportSummary.getAttribute('aria-expanded'), 'true', `${width}px: reopened report group must expose its expanded state`);
+      assert.equal(await keyboardReportAction.isVisible(), true, `${width}px: opening group must reveal its nested route`);
+      await runtime.page.keyboard.press('Enter');
+      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu')?.open === false);
+      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu > summary')?.getAttribute('aria-expanded') === 'false');
+      assert.equal(await keyboardReportSummary.getAttribute('aria-expanded'), 'false', `${width}px: closed report group must expose its collapsed state`);
+      assert.equal(await keyboardReportAction.isVisible(), false, `${width}px: closing group must hide its nested route`);
+      assert.equal(await keyboardReportSummary.evaluate(element => document.activeElement === element), true, `${width}px: closing group must retain focus on its summary`);
+      await runtime.page.keyboard.press('Enter');
+      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu')?.open === true);
+      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu > summary')?.getAttribute('aria-expanded') === 'true');
+      await runtime.page.keyboard.press('Tab');
+      assert.equal(await keyboardReportAction.evaluate(element => document.activeElement === element), true, `${width}px: Tab must reach the first nested route`);
       await runtime.page.keyboard.press('Enter');
       await runtime.page.waitForFunction(route => S.tab === route, reportRoute);
-      await reportSummary.click();
-      await runtime.page.waitForFunction(() => document.querySelector('.tabs-mobile > details.tab-menu')?.open === true);
-      await reportGroup.locator('.tab-menu-panel button').first().click();
-      await runtime.page.waitForFunction(route => S.tab === route, reportRoute);
+      assert.equal(await keyboardReportGroup.evaluate(element => element.open), false, `${width}px: route selection must collapse the disclosure`);
+      assert.equal(await keyboardReportSummary.getAttribute('aria-expanded'), 'false', `${width}px: collapsed selection must remain accurately announced`);
       assert.ok(await runtime.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px: selecting nested routes must not overflow the page`);
       await assertSyntheticReadOnlyRuntime(runtime);
     } finally {
@@ -865,7 +880,7 @@ test('Relatórios mantém detalhes secundários fechados e abre exportação pel
     assert.equal(await runtime.page.locator('.reports-export-grid').isVisible(), true, 'ação principal deve revelar relatórios e formatos');
     const firstReport = runtime.page.locator('.reports-export-grid details.report-export-card').first();
     assert.equal(await firstReport.getAttribute('open'), null, 'formatos de um relatório não devem aparecer antes da seleção');
-    await firstReport.locator(':scope > summary').focus();
+    await tabToControl(runtime.page, firstReport.locator(':scope > summary'), 'first report summary');
     await runtime.page.keyboard.press('Enter');
     await runtime.page.waitForFunction(() => document.querySelector('.reports-export-grid details.report-export-card')?.open === true);
     assert.equal(await firstReport.locator('.report-export-actions').isVisible(), true, 'teclado deve abrir os formatos do relatório escolhido');
@@ -914,7 +929,7 @@ test('Ativos tabela rola por teclado sem ampliar a pagina e preserva cards mobil
     await setThemeAndRoute(runtime.page, 'dark', 'ativos');
     await openFirstAssetCategory(runtime.page);
     const table = runtime.page.locator('.assets-table-wrap').first();
-    await table.focus();
+    await tabToControl(runtime.page, table, 'assets table scroll region');
     const before = await table.evaluate(element => ({
       focused: document.activeElement === element,
       scrollWidth: element.scrollWidth,
@@ -1008,10 +1023,17 @@ test('Ativos inicia por categoria e concentra acoes contextuais em um menu acess
     const menuId = await menuTrigger.getAttribute('aria-controls');
     const menu = runtime.page.locator(`#${menuId}`);
     assert.equal(await menu.getAttribute('role'), 'menu');
-    assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts(), ['Editar', 'Excluir ativo']);
+    assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts(), ['Detalhes', 'Editar', 'Excluir ativo']);
     assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'true');
     await runtime.page.keyboard.press('Escape');
-    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false', 'Escape must close the asset action menu');
+    assert.equal(await menu.isVisible(), false, 'Escape must hide the asset action menu');
+    assert.equal(await runtime.page.evaluate(() => document.activeElement?.getAttribute('aria-controls')), menuId, 'Escape must restore focus to the menu trigger');
+    await menuTrigger.click();
+    assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'true');
+    await menu.getByRole('menuitem', { name: 'Detalhes', exact: true }).click();
+    await runtime.page.locator('.asset-detail-page').waitFor({ state: 'visible' });
+    assert.ok((await runtime.page.locator('.asset-detail-page').innerText()).includes(searchedTicker), 'Detalhes must open for the active synthetic asset');
     await assertSyntheticReadOnlyRuntime(runtime);
     assert.deepEqual(runtime.pageErrors, []);
     assert.deepEqual(runtime.consoleErrors, []);
@@ -1052,7 +1074,7 @@ test('Auditoria em tablet não amplia a página pelo submenu Relatórios', async
     assert.ok(itemBounds.x >= 0 && itemBounds.x + itemBounds.width <= 768, 'submenu item must stay within viewport width');
     assert.ok(itemBounds.y >= 0 && itemBounds.y + itemBounds.height <= 1024, 'submenu item must stay within viewport height');
     assert.ok(itemLayout.scrollWidth <= itemLayout.clientWidth, `submenu label must not clip horizontally: ${JSON.stringify(itemLayout)}`);
-    await corporateEvents.focus();
+    await tabToControl(runtime.page, corporateEvents, 'Eventos societários route');
     await runtime.page.keyboard.press('Enter');
     await runtime.page.waitForFunction(() => S.tab === 'corporate-eventos');
     assert.ok(await runtime.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'keyboard navigation must preserve page width');
@@ -1065,13 +1087,16 @@ test('Auditoria em tablet não amplia a página pelo submenu Relatórios', async
 test('V289 changed routes pass axe in dark/light and respect reduced motion', async () => {
   const runtime = await createRuntime({ width: 1366, height: 768 });
   try {
-    for (const theme of THEMES) {
-      for (const route of await directRoutes(runtime.page)) {
-        await setThemeAndRoute(runtime.page, theme, route);
-        const result = await runtime.page.evaluate(async () => axe.run('#root .wrap', {
-          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-        }));
-        assert.deepEqual(result.violations.map(item => ({ id:item.id, nodes:item.nodes.map(node => ({ target:node.target, failureSummary:node.failureSummary })) })), [], `${route}/${theme} axe violations`);
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 }]) {
+      await runtime.page.setViewportSize(viewport);
+      for (const theme of THEMES) {
+        for (const route of await directRoutes(runtime.page)) {
+          await setThemeAndRoute(runtime.page, theme, route);
+          const result = await runtime.page.evaluate(async () => axe.run('#root .wrap', {
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+          }));
+          assert.deepEqual(result.violations.map(item => ({ id:item.id, nodes:item.nodes.map(node => ({ target:node.target, failureSummary:node.failureSummary })) })), [], `${route}/${theme}/${viewport.width}px axe violations`);
+        }
       }
     }
     await runtime.page.emulateMedia({ reducedMotion: 'reduce' });

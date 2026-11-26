@@ -7,6 +7,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { resolveChromePath } = require('./helpers/chrome-path');
 const { FROZEN_NOW } = require('./helpers/fase1-snapshot');
+const { navigateToVisibleRoute, openDisclosureByUser } = require('./helpers/grouped-navigation');
 const { startLocalHttpServer } = require('./local-http-server');
 
 // Carteira sintética apenas com SUZB3 (sem outros ativos), para que os totais sejam completos.
@@ -45,7 +46,7 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     return { ctx, page, errors };
   }
   async function openMovement(page, kindLabel) {
-    await page.evaluate(() => go('aportes'));
+    await navigateToVisibleRoute(page, 'aportes');
     await page.getByRole('button', { name: '+ Nova movimentação' }).first().click();
     const d = page.locator('[aria-label="Nova movimentação"]');
     await d.locator('button.dash-chip').filter({ hasText: kindLabel }).first().click();
@@ -72,7 +73,7 @@ test.describe('SM189.77B — fechamento financeiro', () => {
   async function createFromHistory(page) {
     await submitBuy(page, { date: '2026-08-05', qty: 21, price: 42.85 });
     await submitBuy(page, { date: '2026-08-14', qty: 15, price: 42.33 });
-    await page.evaluate(() => go('aportes'));
+    await navigateToVisibleRoute(page, 'aportes');
     await page.locator('button.recon-create-btn:visible').first().click();
     await page.locator('#recon-create-ack').check();
     await page.locator('#recon-create-confirm').click();
@@ -80,7 +81,8 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     await page.evaluate(() => { const a = S.assets.find(x => x.ticker === 'SUZB3'); a.id = 9100; a.current_price = 45; S.quotes = S.quotes || {}; S.quotes['SUZB3'] = { price: 45, source: 'QA_SYNTHETIC', updatedAt: new Date().toISOString() }; render(); }); // cotação de teste congelada com procedência válida
   }
   async function resolveSale(page) {
-    await page.evaluate(() => { go('ativos'); document.querySelectorAll('details[data-asset-group]').forEach(d => { d.open = true; }); });
+    await navigateToVisibleRoute(page, 'ativos');
+    await openDisclosureByUser(page.locator('details[data-asset-group="Ação"]'));
     const chip = page.locator('.recon-chip[data-ticker="SUZB3"]:visible');
     if (await chip.count()) await chip.first().click();
     else { await page.locator('details.asset-premium-card[data-id="9100"] > summary').first().click(); await page.locator('.recon-review-btn:visible').first().click(); }
@@ -89,7 +91,7 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     await page.locator('#recon-sale-confirm').click();
     await page.waitForTimeout(200);
   }
-  const text = async (page, route) => { await page.evaluate(r => go(r), route); await page.waitForTimeout(350); return page.evaluate(() => document.body.innerText); };
+  const text = async (page, route) => { await navigateToVisibleRoute(page, route); return page.evaluate(() => document.body.innerText); };
   const rentSection = t => t.slice(t.indexOf('Resultado por venda'), t.indexOf('Resultado por venda') + 700);
 
   test('venda parcial: realizado R$ 23,67 antes de taxas, não realizado R$ 61,53 e total R$ 85,20 (sem dupla contagem)', async () => {
@@ -138,7 +140,7 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     const { ctx, page, errors } = await openApp();
     try {
       await submitBuy(page, { ticker: 'NOVA3', date: '2026-08-05', qty: 10, price: 20 });
-      await page.evaluate(() => go('aportes'));
+      await navigateToVisibleRoute(page, 'aportes');
       await page.locator('button.recon-create-btn:visible').first().click();
       await page.locator('#recon-create-ack').check();
       await page.locator('#recon-create-confirm').click();
@@ -173,8 +175,8 @@ test.describe('SM189.77B — fechamento financeiro', () => {
       const rel = await text(page, 'relatorios');
       assert.match(rel, /Valor das posições/);
       assert.match(rel, /Caixa não controlado pelo app/);
-      await page.evaluate(() => go('relatorios'));
-      await page.evaluate(() => { document.getElementById('reports-export-details').open = true; });
+      await navigateToVisibleRoute(page, 'relatorios');
+      await openDisclosureByUser(page.locator('#reports-export-details'));
       const exp = await page.evaluate(() => document.getElementById('reports-export-details').innerText);
       for (const f of ['CSV', 'JSON', 'PDF']) assert.match(exp, new RegExp(f), `exportação ${f}`);
       assert.deepEqual(errors, []);
@@ -202,12 +204,11 @@ test.describe('SM189.77B — fechamento financeiro', () => {
         await submitSale(page, { parcial: true, qty: 10, price: 45, date: '2026-08-20' });
         await resolveSale(page);
         for (const route of ['rentabilidade', 'patrimonio']) {
-          await page.evaluate(r => go(r), route);
-          await page.waitForTimeout(300);
+          await navigateToVisibleRoute(page, route);
           const ov = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, (document.querySelector('.shell') ? document.querySelector('.shell').scrollWidth - document.querySelector('.shell').clientWidth : 0)));
           assert.equal(ov, 0, `overflow em ${route} ${w}px`);
         }
-        await page.evaluate(() => go('rentabilidade'));
+        await navigateToVisibleRoute(page, 'rentabilidade');
         await page.addScriptTag({ content: axeSource });
         for (const theme of ['light', 'dark']) {
           await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);

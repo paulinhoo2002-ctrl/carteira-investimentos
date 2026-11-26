@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute, openDisclosureByUser } = require('./helpers/grouped-navigation');
 
 for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
   test(`Dividendos: cobertura desconhecida nunca vira zero (${viewport.width})`, async () => {
@@ -21,10 +22,25 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.evaluate(() => {
         const year = new Date().getFullYear() - 1;
         S.proventos = [{ id: 'QA_COVERAGE', ticker: 'QAFI11', type: 'Rendimento', date: `${year}-01-10`, value: 100, state: 'PAID', source: 'QA_SYNTHETIC' }];
-        go('dividendos');
-        setDividendViewMode('monthly');
-        setDividendMonthlyHistoryView('matrix');
+        render();
       });
+      await navigateToVisibleRoute(page, 'dividendos');
+      const incomeSummary = page.locator('details.dividend-secondary-disclosure');
+      await openDisclosureByUser(incomeSummary);
+      const intelligence = page.locator('.v253-income-intelligence');
+      const coverageStatus = intelligence.locator('.div-premium-status');
+      assert.equal(await coverageStatus.isVisible(), true);
+      assert.match(await coverageStatus.innerText(), /Cobertura mensal não confirmada/);
+      const statusBounds = await coverageStatus.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const parent = element.parentElement.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, parentLeft: parent.left, parentRight: parent.right };
+      });
+      assert.ok(statusBounds.left >= statusBounds.parentLeft - 1 && statusBounds.right <= statusBounds.parentRight + 1, 'coverage status stays inside the panel header');
+      assert.doesNotMatch(await intelligence.locator('.v253-income-head').innerText(), /Cobertura completa/);
+      if (viewport.width >= 641) assert.match(await intelligence.locator('.premium-panel-sub').innerText(), /cobertura mensal não foi confirmada/);
+      await page.getByRole('button', { name: 'Histórico', exact: true }).click();
+      await page.getByRole('button', { name: 'Matriz', exact: true }).click();
       const matrix = page.locator('.div-mat-table');
       await matrix.waitFor();
       assert.match(await matrix.textContent(), /—/);
@@ -39,7 +55,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
       await page.screenshot({ path: path.join(out, `dividendos-${viewport.width}.png`), fullPage: true });
       await matrix.scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(out, `matriz-${viewport.width}.png`), fullPage: true });
-      await page.evaluate(() => setDividendViewMode('overview'));
+      await page.getByRole('button', { name: 'Calendário', exact: true }).click();
       const kpiDetails = page.locator('.div-exec-kpis .dividend-executive-kpi-info', { has: page.locator('summary[aria-label="Mais informações sobre Média mensal"]') });
       const coverageSummary = kpiDetails.locator('summary');
       const coverageDetail = kpiDetails.locator('.dividend-executive-kpi-sub');

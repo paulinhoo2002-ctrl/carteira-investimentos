@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server.js');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation.js');
 
 function browserPath() {
   return [
@@ -37,7 +38,7 @@ for (const viewport of [
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     try {
       await page.goto(harness.url, { waitUntil: 'networkidle' });
-      await page.evaluate(() => go('renda-fixa'));
+      await navigateToVisibleRoute(page, 'renda-fixa');
       await page.waitForSelector('.premium-rf-position-row', { state: 'visible' });
       const filterDetails=page.locator('.premium-rf-filter-details');
       if(viewport.width<768){
@@ -123,7 +124,7 @@ test('mobile fixed income filters collapse, stay usable, and unknown values stay
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   try {
     await page.goto(harness.url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => go('renda-fixa'));
+    await navigateToVisibleRoute(page, 'renda-fixa');
     const filters = page.locator('.premium-rf-filter-details');
     assert.equal(await filters.evaluate(node => node.open), false, 'filtros devem iniciar recolhidos no celular');
     assert.equal(await page.getByLabel('Buscar título de renda fixa').isVisible(), true);
@@ -173,7 +174,7 @@ test('fixed income result stays unknown when the applied base is missing', async
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   try {
     await page.goto(harness.url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => go('renda-fixa'));
+    await navigateToVisibleRoute(page, 'renda-fixa');
     await page.waitForSelector('.premium-rf-primary-kpi');
     const kpis = await page.evaluate(() => {
       S.rfIssuerFilter = '';
