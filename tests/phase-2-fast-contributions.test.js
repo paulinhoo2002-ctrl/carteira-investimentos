@@ -30,6 +30,6 @@ test('quick contribution keeps the existing official save path', () => {
   assert.notEqual(end, -1);
   const handler = source.slice(start, end);
   assert.match(handler, /S\.aportes\.unshift\(reg\)/);
-  assert.match(handler, /syncAssetsFromAportes\(false\)/);
+  assert.match(handler, /const syncResult=syncAssetsFromAportes\(false,false\);\s*if\(!persistFinancialImportState\(financialSnapshot\)\) throw new Error\('QUICK_MOVEMENT_PERSIST_FAILED'\)/);
   assert.match(handler, /S\.quickMovementSaving/);
 });
