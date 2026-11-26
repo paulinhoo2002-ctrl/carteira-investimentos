@@ -276,10 +276,23 @@ function tokenizeModuleSource(source) {
   return tokens;
 }
 
+const DANGEROUS_NAMES = new Set(['require', 'eval', 'Function', 'createRequire', '_load', '_compile', 'runInThisContext', 'runInNewContext', 'runInContext', 'compileFunction', 'Script', 'constructor', 'mainModule']);
+const EXPRESSION_KEYWORDS = new Set(['return', 'typeof', 'void', 'delete', 'throw', 'case', 'in', 'of', 'instanceof', 'new', 'yield', 'await', 'else', 'do']);
+
+// Colchete de acesso (obj[...], obj?.[...], f()[...], a[b][...]) em oposição a array literal.
+function isMemberBracketPrevious(previous) {
+  if (!previous) return false;
+  if (previous.type === 'identifier') return !EXPRESSION_KEYWORDS.has(previous.value);
+  if (previous.type === 'string' || previous.type === 'template') return true;
+  return [')', ']', '?.'].includes(previous.value);
+}
+
 function scanModuleSpecifiers(source) {
   const tokens = tokenizeModuleSource(source);
   const specifiers = [];
   const unresolved = [];
+  const bracketStack = [];
+  const isMemberBracket = cursor => isMemberBracketPrevious(tokens[cursor - 1]);
   const addLiteral = token => {
     if (!token || token.type !== 'string') return false;
     if (token.escaped) unresolved.push('IMPORT_LITERAL_ESCAPADO_NAO_RESOLVIDO');
@@ -301,7 +314,7 @@ function scanModuleSpecifiers(source) {
     const token = tokens[cursor];
     const previous = tokens[cursor - 1];
     const next = tokens[cursor + 1];
-    if (token.type === 'identifier' && ['eval', 'Function', 'createRequire', '_load', '_compile', 'runInThisContext', 'runInNewContext', 'runInContext', 'compileFunction', 'Script'].includes(token.value)) {
+    if (token.type === 'identifier' && ['eval', 'Function', 'createRequire', '_load', '_compile', 'runInThisContext', 'runInNewContext', 'runInContext', 'compileFunction', 'Script', 'Reflect'].includes(token.value)) {
       unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
       continue;
     }
@@ -318,8 +331,19 @@ function scanModuleSpecifiers(source) {
       unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
       continue;
     }
-    if (token.type === 'string' && ['require', 'eval', 'Function', 'createRequire', '_load', '_compile', 'runInThisContext', 'runInNewContext', 'runInContext', 'compileFunction', 'Script', 'constructor'].includes(token.value)
-      && previous?.value === '[') {
+    if (token.type === 'punct' && token.value === '[') bracketStack.push(isMemberBracket(cursor));
+    else if (token.type === 'punct' && token.value === ']') bracketStack.pop();
+    if (token.type === 'identifier' && token.value === 'process' && next?.value === '[') {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    // Chave dinâmica: string perigosa dentro de colchete de acesso (obj[...]), em qualquer posição da chave.
+    // Array literal como ['require', 'eval'] fora de acesso não é código dinâmico.
+    if (token.type === 'string' && DANGEROUS_NAMES.has(token.value) && bracketStack.some(Boolean)) {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type === 'string' && DANGEROUS_NAMES.has(token.value) && previous?.value === '[' && bracketStack.some(Boolean)) {
       unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
       continue;
     }
