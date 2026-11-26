@@ -410,10 +410,11 @@ test('snapshot-sanitizer: hash no manifesto nao substitui aprovacao individual d
 test('snapshot-sanitizer: SHA atualizado no manifesto nao aprova helper fora do blob do HEAD', () => {
   cleanup();
   const original = Buffer.from('export const value = "original";\n', 'utf8');
-  const abs = writeFileRel('scripts/helper.js', original.toString('utf8'));
+  const checkoutBytes = Buffer.from('export const value = "original";\r\n', 'utf8');
+  const abs = writeFileRel('scripts/helper.js', checkoutBytes.toString('utf8'));
   const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({});
-  const headTree = new Map([[rel, { mode: '100644', type: 'blob', oid: gitBlobHash(original) }]]);
+  const headTree = new Map([[rel, { mode: '100644', type: 'blob', oid: gitBlobHash(original), indexEol: 'lf', worktreeEol: 'crlf' }]]);
   const manifest = { head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] };
   const options = {
     root: FIXTURE_ROOT,
@@ -427,7 +428,7 @@ test('snapshot-sanitizer: SHA atualizado no manifesto nao aprova helper fora do 
   assert.equal(valid.executavel, true);
   assert.equal(valid.files[rel].aprovado, true);
 
-  const tampered = Buffer.from('export const value = "tampered";\n', 'utf8');
+  const tampered = Buffer.from('export const value = "tampered";\r\n', 'utf8');
   fs.writeFileSync(abs, tampered);
   const forgedManifest = { ...manifest, files: [fileEntry(rel)] };
   const rejected = sanitizeSnapshot(forgedManifest, options);

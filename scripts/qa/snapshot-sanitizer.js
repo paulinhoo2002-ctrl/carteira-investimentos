@@ -25,6 +25,27 @@ function gitBlobHash(bytes) {
   return crypto.createHash('sha1').update(header).update(bytes).digest('hex');
 }
 
+function normalizeCrLf(bytes) {
+  if (bytes.includes(0)) return null;
+  const normalized = Buffer.allocUnsafe(bytes.length);
+  let offset = 0;
+  for (let index = 0; index < bytes.length; index += 1) {
+    if (bytes[index] === 0x0d) {
+      if (bytes[index + 1] !== 0x0a) return null;
+      continue;
+    }
+    normalized[offset++] = bytes[index];
+  }
+  return normalized.subarray(0, offset);
+}
+
+function matchesHeadBlob(bytes, expected) {
+  if (gitBlobHash(bytes) === expected.oid) return true;
+  if (expected.indexEol !== 'lf' || expected.worktreeEol !== 'crlf') return false;
+  const normalized = normalizeCrLf(bytes);
+  return normalized !== null && gitBlobHash(normalized) === expected.oid;
+}
+
 function readHeadTree(root, head) {
   if (!HEAD.test(head || '')) throw new Error('HEAD_INVALIDO');
   const raw = execFileSync('git', ['ls-tree', '-r', '-z', '--full-tree', head], {
@@ -41,6 +62,23 @@ function readHeadTree(root, head) {
     const rel = entry.slice(tab + 1);
     if (!rel || !/^[a-f0-9]{40}$/i.test(oid || '') || tree.has(rel)) throw new Error('ARVORE_GIT_INVALIDA');
     tree.set(rel, { mode, type, oid: oid.toLowerCase() });
+  }
+  const eolRaw = execFileSync('git', ['ls-files', '--eol', '-z'], {
+    cwd: root,
+    encoding: null,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  for (const entry of eolRaw.toString('utf8').split('\0')) {
+    if (!entry) continue;
+    const tab = entry.indexOf('\t');
+    if (tab < 1) throw new Error('METADADO_EOL_GIT_INVALIDO');
+    const [indexState, worktreeState] = entry.slice(0, tab).trim().split(/\s+/);
+    const rel = entry.slice(tab + 1);
+    const record = tree.get(rel);
+    if (record) {
+      record.indexEol = (indexState || '').slice(2);
+      record.worktreeEol = (worktreeState || '').slice(2);
+    }
   }
   return tree;
 }
@@ -179,7 +217,7 @@ function buildSnapshot(manifest, options = {}) {
       unapproved.push({ path: item.rel, reason });
       headMatches = false;
     } else {
-      if (gitBlobHash(bytes) !== expected.oid) {
+      if (!matchesHeadBlob(bytes, expected)) {
         const reason = 'BLOB_DIVERGENTE_DA_ARVORE_HEAD';
         errors.push({ path: item.rel, reason });
         unapproved.push({ path: item.rel, reason });
@@ -407,4 +445,4 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 1; }
 }
 
-module.exports = { buildSnapshot, sha256, gitBlobHash, readHeadTree, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };
+module.exports = { buildSnapshot, sha256, gitBlobHash, matchesHeadBlob, readHeadTree, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };
