@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { buildSnapshot: sanitizeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+const { buildSnapshot: sanitizeSnapshot, gitBlobHash } = require('../scripts/qa/snapshot-sanitizer.js');
 
 const ROOT = path.resolve(__dirname, '..');
 let FIXTURE_ROOT = null;
@@ -55,6 +55,24 @@ function writeTempApprovals(approvalsMap) {
   return tempPath;
 }
 
+function fixtureHeadTree() {
+  const tree = new Map();
+  const visit = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) visit(abs);
+      else if (entry.isFile()) {
+        const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+        const bytes = fs.readFileSync(abs);
+        tree.set(rel, { mode: '100644', type: 'blob', oid: gitBlobHash(bytes) });
+      }
+    }
+  };
+  visit(ensureFixtureRoot());
+  return tree;
+}
+
 function cleanup() {
   if (FIXTURE_ROOT && fs.existsSync(FIXTURE_ROOT)) fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
   FIXTURE_ROOT = null;
@@ -64,7 +82,7 @@ function buildFixtureSnapshot(manifest, options = {}) {
   ensureFixtureRoot();
   const approvalsPath = options.approvalsPath || writeTempApprovals({});
   const head = manifest.head === 'HEAD-ANTIGO' ? manifest.head : FIXTURE_HEAD;
-  return sanitizeSnapshot({ ...manifest, head }, { root: FIXTURE_ROOT, approvalsPath, actualHead: FIXTURE_HEAD, actualBranch: 'test', generatedAt: options.generatedAt });
+  return sanitizeSnapshot({ ...manifest, head }, { root: FIXTURE_ROOT, approvalsPath, actualHead: FIXTURE_HEAD, actualBranch: 'test', headTree: fixtureHeadTree(), generatedAt: options.generatedAt });
 }
 
 test('snapshot-sanitizer: snapshot valido com arquivo existente e aprovado', (t) => {
@@ -389,6 +407,36 @@ test('snapshot-sanitizer: hash no manifesto nao substitui aprovacao individual d
   cleanup();
 });
 
+test('snapshot-sanitizer: SHA atualizado no manifesto nao aprova helper fora do blob do HEAD', () => {
+  cleanup();
+  const original = Buffer.from('export const value = "original";\n', 'utf8');
+  const abs = writeFileRel('scripts/helper.js', original.toString('utf8'));
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({});
+  const headTree = new Map([[rel, { mode: '100644', type: 'blob', oid: gitBlobHash(original) }]]);
+  const manifest = { head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] };
+  const options = {
+    root: FIXTURE_ROOT,
+    approvalsPath,
+    actualHead: FIXTURE_HEAD,
+    actualBranch: 'test',
+    headTree,
+  };
+
+  const valid = sanitizeSnapshot(manifest, options);
+  assert.equal(valid.executavel, true);
+  assert.equal(valid.files[rel].aprovado, true);
+
+  const tampered = Buffer.from('export const value = "tampered";\n', 'utf8');
+  fs.writeFileSync(abs, tampered);
+  const forgedManifest = { ...manifest, files: [fileEntry(rel)] };
+  const rejected = sanitizeSnapshot(forgedManifest, options);
+  assert.equal(rejected.executavel, false);
+  assert.equal(rejected.files[rel].aprovado, false);
+  assert.ok(rejected.erros.some(error => error.reason === 'BLOB_DIVERGENTE_DA_ARVORE_HEAD'));
+  cleanup();
+});
+
 test('snapshot-sanitizer: manifesto vazio ou com HEAD/branch divergentes falha fechado', () => {
   cleanup();
   const empty = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [] });
@@ -400,6 +448,7 @@ test('snapshot-sanitizer: manifesto vazio ou com HEAD/branch divergentes falha f
     approvalsPath: writeTempApprovals({}),
     actualHead: FIXTURE_HEAD,
     actualBranch: 'test',
+    headTree: fixtureHeadTree(),
   });
   assert.equal(branch.executavel, false);
   assert.ok(branch.erros.some(error => error.reason === 'BRANCH_DIVERGENTE'));

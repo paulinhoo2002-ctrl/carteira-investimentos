@@ -20,6 +20,31 @@ function sha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
+function gitBlobHash(bytes) {
+  const header = Buffer.from(`blob ${bytes.length}\0`, 'utf8');
+  return crypto.createHash('sha1').update(header).update(bytes).digest('hex');
+}
+
+function readHeadTree(root, head) {
+  if (!HEAD.test(head || '')) throw new Error('HEAD_INVALIDO');
+  const raw = execFileSync('git', ['ls-tree', '-r', '-z', '--full-tree', head], {
+    cwd: root,
+    encoding: null,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const tree = new Map();
+  for (const entry of raw.toString('utf8').split('\0')) {
+    if (!entry) continue;
+    const tab = entry.indexOf('\t');
+    if (tab < 1) throw new Error('ARVORE_GIT_INVALIDA');
+    const [mode, type, oid] = entry.slice(0, tab).split(' ');
+    const rel = entry.slice(tab + 1);
+    if (!rel || !/^[a-f0-9]{40}$/i.test(oid || '') || tree.has(rel)) throw new Error('ARVORE_GIT_INVALIDA');
+    tree.set(rel, { mode, type, oid: oid.toLowerCase() });
+  }
+  return tree;
+}
+
 function relPosix(abs, root = ROOT) {
   return path.relative(root, abs).split(path.sep).join('/');
 }
@@ -100,9 +125,12 @@ function buildSnapshot(manifest, options = {}) {
   const entries = Array.isArray(manifest?.files) ? manifest.files : [];
 
   if (!HEAD.test(manifest?.head || '')) errors.push({ path: '<manifest>', reason: 'HEAD_INVALIDO' });
-  if (options.actualHead && manifest.head !== options.actualHead) errors.push({ path: '<manifest>', reason: 'HEAD_DIVERGENTE' });
+  if (!HEAD.test(options.actualHead || '')) errors.push({ path: '<manifest>', reason: 'HEAD_REAL_AUSENTE_OU_INVALIDO' });
+  else if (manifest.head !== options.actualHead) errors.push({ path: '<manifest>', reason: 'HEAD_DIVERGENTE' });
   if (typeof manifest?.branch !== 'string' || !manifest.branch.trim()) errors.push({ path: '<manifest>', reason: 'BRANCH_AUSENTE' });
-  if (options.actualBranch && manifest.branch !== options.actualBranch) errors.push({ path: '<manifest>', reason: 'BRANCH_DIVERGENTE' });
+  if (typeof options.actualBranch !== 'string' || !options.actualBranch.trim()) errors.push({ path: '<manifest>', reason: 'BRANCH_REAL_AUSENTE' });
+  else if (manifest.branch !== options.actualBranch) errors.push({ path: '<manifest>', reason: 'BRANCH_DIVERGENTE' });
+  if (!(options.headTree instanceof Map)) errors.push({ path: '<manifest>', reason: 'ARVORE_HEAD_AUSENTE' });
   if (!entries.length) errors.push({ path: '<manifest>', reason: 'MANIFESTO_VAZIO' });
 
   const seen = new Set();
@@ -143,12 +171,27 @@ function buildSnapshot(manifest, options = {}) {
     const approval = item.rootFile
       ? manifestApprovalFor(item.manifestEntry, item.rel, bytes, approvals, errors, unapproved)
       : approvalFor(approvals, item.rel, bytes, errors, unapproved);
+    let headMatches = true;
+    const expected = options.headTree instanceof Map ? options.headTree.get(item.rel) : null;
+    if (!expected || expected.type !== 'blob' || !['100644', '100755'].includes(expected.mode)) {
+      const reason = 'ARQUIVO_AUSENTE_NA_ARVORE_HEAD';
+      errors.push({ path: item.rel, reason });
+      unapproved.push({ path: item.rel, reason });
+      headMatches = false;
+    } else {
+      if (gitBlobHash(bytes) !== expected.oid) {
+        const reason = 'BLOB_DIVERGENTE_DA_ARVORE_HEAD';
+        errors.push({ path: item.rel, reason });
+        unapproved.push({ path: item.rel, reason });
+        headMatches = false;
+      }
+    }
     const record = {
       sha256: approval.hash,
       bytes: bytes.length,
       readonly: true,
-      aprovado: approval.approved,
-      hashAprovadoConferido: approval.approved,
+      aprovado: approval.approved && headMatches,
+      hashAprovadoConferido: approval.approved && headMatches,
       contentBase64: bytes.toString('base64'),
     };
     if (item.rootFile) files[item.rel] = record;
@@ -227,6 +270,7 @@ function buildSnapshot(manifest, options = {}) {
 }
 
 function snapshotIntegrity(snapshot) {
+  // Checksum de consistencia, nao assinatura. A confianca do executor vem do blob do HEAD e da aprovacao individual do teste.
   return sha256(Buffer.from(JSON.stringify({
     generatedAt: snapshot.generatedAt,
     head: snapshot.head || '',
@@ -323,7 +367,8 @@ function main() {
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
   const actualHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const actualBranch = execFileSync('git', ['branch', '--show-current'], { cwd: ROOT, encoding: 'utf8' }).trim();
-  const snapshot = buildSnapshot(manifest, { actualHead, actualBranch, nodeVersion: process.version });
+  const headTree = readHeadTree(ROOT, actualHead);
+  const snapshot = buildSnapshot(manifest, { actualHead, actualBranch, headTree, nodeVersion: process.version });
   console.log(JSON.stringify({ pastaSaida: saidaDir, arquivos: Object.keys(snapshot.files).length, dependenciasNaoAprovadas: snapshot.dependenciasNaoAprovadas.length, erros: snapshot.erros.length, executavel: snapshot.executavel, integridade: snapshot.integridade }));
   if (!snapshot.executavel) {
     process.exitCode = 1;
@@ -362,4 +407,4 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 1; }
 }
 
-module.exports = { buildSnapshot, sha256, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };
+module.exports = { buildSnapshot, sha256, gitBlobHash, readHeadTree, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };
