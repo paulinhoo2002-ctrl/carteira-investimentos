@@ -84,7 +84,7 @@ for (const viewport of [
       await issuerSelect.selectOption('');
       await page.getByLabel('Buscar título de renda fixa').fill('CDI');
       await page.waitForTimeout(180);
-      await page.getByLabel('Filtrar status do valuation').selectOption('UNAVAILABLE');
+      await page.getByLabel('Filtrar status do avaliação').selectOption('UNAVAILABLE');
       await page.getByLabel('Ordenar posições de renda fixa').selectOption('value-desc');
       const snapshot = await page.evaluate(() => ({
         controls: document.querySelectorAll('.premium-rf-controls input, .premium-rf-controls select').length,
