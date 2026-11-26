@@ -12,7 +12,7 @@ O contrato V333 em `docs/ai/PRODUCT_CONTRACTS.md` exige confirmação explícita
 - **Estrutura derivada:** `dividendAnnualMatrixData(rows, coverage = {})` recebe um mapa mensal opcional (`YYYY-MM` → evidência de cobertura). A função valida os dados recebidos antes de marcar um mês vazio como completo.
 - **Estado na tela:** chamadas de produção à matriz, inclusive em `index.html` (`dividendAnnualMatrixData(filtered)`), não fornecem esse mapa; por isso a cobertura permanece `UNKNOWN` quando não há recebimentos suficientes.
 - **Persistência e importações:** não foi encontrado fluxo de confirmação mensal nem campo persistido que produza essa evidência. Importações existentes fornecem registros, não prova de que todos os eventos do mês foram representados.
-- **Motor e testes:** testes sintéticos passam um mapa explícito diretamente à função real. `tests/v333-dividend-month-coverage.test.js` cobre zero confirmado, parcial, desconhecido, estados não recebidos e a indisponibilidade da média sem cobertura.
+- **Motor e testes:** testes sintéticos passam um mapa explícito diretamente à função real. `tests/v333-dividend-month-coverage.test.js` cobre zero confirmado, parcial, desconhecido, estados não recebidos e a indisponibilidade da média sem cobertura. `tests/v333-dividend-month-coverage.browser.test.js` está escrito para navegar por controles visíveis e abrir a explicação de cobertura; a execução dessa suíte não foi confirmada nesta retomada.
 
 ## Impacto e severidade
 
@@ -26,7 +26,7 @@ O contrato V333 em `docs/ai/PRODUCT_CONTRACTS.md` exige confirmação explícita
 - **B — Funcionalidade operacional não implementada:** sim; falta fonte e confirmação mensal legítima.
 - **C — Integração incompleta:** não demonstrada; não há uma origem de cobertura existente para propagar.
 - **D — Defeito de propagação:** não encontrado no fluxo V333; as chamadas sem cobertura produzem `UNKNOWN` como especificado.
-- **E — Limitação de fixture:** parcial; os testes de cálculo fornecem o mapa diretamente. O browser test agora percorre navegação e disclosure reais com um recebimento sintético, mas não certifica persistência ou confirmação mensal, que não existem.
+- **E — Limitação de fixture:** parcial; os testes de cálculo fornecem o mapa diretamente. O browser test foi escrito para percorrer navegação e disclosure com estado sintético, mas ainda não certifica persistência ou confirmação mensal, que não existem.
 
 ## Próxima solução possível
 
