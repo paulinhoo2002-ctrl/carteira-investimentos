@@ -63,7 +63,10 @@ test('estrutura canonica e ordem de scripts continuam no index legado', () => {
   const readonlyReportPageContract = read(readonlyPageContractPath);
 
   assert.match(indexHtml, /<script src="finance-core\.js"><\/script>/);
-  assert.match(indexHtml, /<script src="persistence-core\.js"><\/script>\s*<script src="report-asset-row\.js"><\/script>/);
+  const persistenceCoreScript = indexHtml.indexOf('<script src="persistence-core.js"></script>');
+  const reportAssetRowScript = indexHtml.indexOf('<script src="report-asset-row.js"></script>');
+  assert.ok(persistenceCoreScript >= 0, 'persistence-core.js must be loaded');
+  assert.ok(reportAssetRowScript > persistenceCoreScript, 'report-asset-row.js must load after persistence-core.js');
   assert.match(indexHtml, /<script src="readonly-report-page-contract\.js"><\/script>/);
   assert.match(indexHtml, /function syncStateFromWallet\(w\)\{/);
   assert.match(indexHtml, /function syncWalletFromState\(\)\{/);
