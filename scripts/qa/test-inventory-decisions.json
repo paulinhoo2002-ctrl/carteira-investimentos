@@ -251,5 +251,9 @@
       "PROCESS_KILL"
     ],
     "ALLOW_JUSTIFICATION": "child.kill() apenas sobre processos filhos criados pelo próprio teste."
+  },
+  "tests/sm189-79a3-mobile-layout-contract.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Contrato visual estatico; le somente index.html e usa modulos node:test/assert/fs/path, sem rede, escrita ou subprocessos."
   }
 }
