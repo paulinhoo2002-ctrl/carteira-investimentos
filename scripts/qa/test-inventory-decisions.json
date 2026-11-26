@@ -267,5 +267,9 @@
   "tests/test-runner-policy.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Testes do runner endurecido: nenhuma execucao de processo no host (BLOCKED_ISOLATION sem executor isolado); fixtures em os.tmpdir removidas ao final; sem rede, sem Firebase, sem escrita financeira."
+  },
+  "tests/sandbox-pin-runtime.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes do pin externo do manifesto e do runtime dedicado do Sandbox (SM189.79A.3, Supermissao 19): fixtures somente em os.tmpdir, removidas ao final; nenhum processo externo, sem rede, sem Firebase, sem escrita no repositorio."
   }
 }

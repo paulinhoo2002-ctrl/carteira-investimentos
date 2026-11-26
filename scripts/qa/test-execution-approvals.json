@@ -1877,6 +1877,14 @@
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sandbox-pin-runtime.test.js": {
+      "SHA256": "6e09191a2fd4dcbf16976be82b0c37323c3cc964a6514483b12870e17aad39bf",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }
