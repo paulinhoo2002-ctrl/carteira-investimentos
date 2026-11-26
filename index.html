@@ -30354,7 +30354,7 @@ function reportsTab(){
           <button class="${reportsPeriod()==='year'?'on':''}" onclick="setReportsPeriod('year')">Ano atual</button>
           <button class="${reportsPeriod()==='12m'?'on':''}" onclick="setReportsPeriod('12m')">Últimos 12 meses</button>
           <button class="${reportsPeriod()==='all'?'on':''}" onclick="setReportsPeriod('all')">Todos</button>
-        </div><select class="reports-period-select" aria-label="Período do relatório" onchange="setReportsPeriod(this.value);const s=document.querySelector('select.reports-period-select');if(s)s.focus()"><option value="month"${reportsPeriod()==='month'?' selected':''}>Mês atual</option><option value="3m"${reportsPeriod()==='3m'?' selected':''}>3 meses</option><option value="6m"${reportsPeriod()==='6m'?' selected':''}>6 meses</option><option value="year"${reportsPeriod()==='year'?' selected':''}>Ano atual</option><option value="12m"${reportsPeriod()==='12m'?' selected':''}>Últimos 12 meses</option><option value="all"${reportsPeriod()==='all'?' selected':''}>Todos</option></select><button class="btn bp reports-export-cta" onclick="const d=document.getElementById('reports-export-details');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}">Exportar</button></div>
+        </div><select class="reports-period-select" aria-label="Período do relatório" onchange="setReportsPeriod(this.value);const s=document.querySelector('select.reports-period-select');if(s)s.focus()"><option value="month"${reportsPeriod()==='month'?' selected':''}>Mês atual</option><option value="3m"${reportsPeriod()==='3m'?' selected':''}>3 meses</option><option value="6m"${reportsPeriod()==='6m'?' selected':''}>6 meses</option><option value="year"${reportsPeriod()==='year'?' selected':''}>Ano atual</option><option value="12m"${reportsPeriod()==='12m'?' selected':''}>Últimos 12 meses</option><option value="all"${reportsPeriod()==='all'?' selected':''}>Todos</option></select></div>
       </div>
     <details class="reports-details reports-export-details" id="reports-export-details"><summary>Exportar relatórios <span>CSV, JSON e PDF conforme cada relatório</span></summary>${reportExportContext(data)}<div class="reports-grid reports-export-grid">${exportCards}</div></details>
       <div class="reports-kpis reports-premium-kpis">
@@ -43275,6 +43275,16 @@ html body .premium-rf-page .premium-rf-kpi-label{font-size:var(--fp-fs-ui);font-
 html body .premium-rf-page .premium-rf-kpi-value{margin-top:8px;font-size:clamp(20px,1.5vw,26px);font-weight:700;line-height:1.15}
 html body .premium-rf-page .premium-rf-kpi-note{margin-top:6px;font-size:var(--fp-fs-meta);line-height:1.4;color:var(--fp-text-3)}
 html body .premium-rf-page .premium-rf-primary-kpi .premium-rf-kpi-note{min-height:0}
+/* SM189.79A.3 — compactação mobile de Renda Fixa e Relatórios */
+@media (max-width: 430px){
+  html body .premium-rf-page .premium-rf-primary-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  html body .premium-rf-page .premium-rf-primary-kpi{min-width:0;padding:10px}
+  html body .premium-rf-page .premium-rf-primary-kpi .premium-rf-kpi-value{overflow-wrap:anywhere}
+  html body .premium-rf-page .premium-rf-primary-kpi .premium-rf-kpi-note{line-height:1.35}
+  html body .reports-premium-hero .reports-premium-head-actions{margin-top:8px}
+}
+@media (max-width: 340px){html body .premium-rf-page .premium-rf-primary-kpis{grid-template-columns:1fr}}
+html body .reports-premium-shell select.reports-period-select:focus-visible{outline:2px solid var(--focus,#2563eb);outline-offset:2px}
 
 /* painéis */
 html body .premium-rf-page .premium-rf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:var(--fp-s4,16px);align-items:start}

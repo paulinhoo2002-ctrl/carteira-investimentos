@@ -1791,6 +1791,12 @@
       "EXTERNAL_HOSTS": [],
       "METHOD": "scan-comportamental"
     },
+    "tests/sm189-79a3-mobile-layout-contract.test.js": {
+      "SHA256": "59e76fcfc02b4d8dad9df24309194c1fcb8fe02d12fa758e8bcc2d3378e9bd62",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao manual por arquivo: leitura estatica de index.html; somente node:test/assert/fs/path; sem rede, escrita ou subprocesso"
+    },
     "tests/v97-cloud-read-stabilization.test.js": {
       "SHA256": "740df57abfc99fef450f322ce6dc6c156fb6aab606611b0fae8e3afa2b8721bf",
       "REVIEW_SIGNALS": [],
