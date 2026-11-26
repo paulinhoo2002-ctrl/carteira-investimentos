@@ -10,11 +10,9 @@ const { isBuiltin } = require('node:module');
 const { readRegularFile } = require('./secure-file.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const LOCAL_IMPORT = /(?:\brequire\s*\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)|\bimport\s*\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)|\bimport\s*['"](\.\.?\/[^'"]+)['"]|\bfrom\s*['"](\.\.?\/[^'"]+)['"])/g;
-const MODULE_SPECIFIER = /(?:\brequire\s*\(\s*|\bimport\s*(?:\(\s*)?|\bfrom\s+)(['"])([^'"]+)\1/g;
-const NON_LITERAL_IMPORT = /\b(?:import|require)\s*\(\s*(?!['"])/g;
 const HASH = /^[a-f0-9]{64}$/i;
 const HEAD = /^[a-f0-9]{40}$/i;
+const snapshotProofs = new WeakMap();
 
 function sha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
@@ -83,6 +81,13 @@ function readHeadTree(root, head) {
   return tree;
 }
 
+function readGitIdentity(root) {
+  return {
+    head: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+    branch: execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim(),
+  };
+}
+
 function relPosix(abs, root = ROOT) {
   return path.relative(root, abs).split(path.sep).join('/');
 }
@@ -90,6 +95,260 @@ function relPosix(abs, root = ROOT) {
 function isWithinRoot(abs, root = ROOT) {
   const rel = path.relative(root, abs);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+function tokenizeModuleSource(source) {
+  const tokens = [];
+  let index = 0;
+  const isIdentifierStart = char => /[A-Za-z_$\u0080-\uFFFF]/.test(char || '');
+  const isIdentifierPart = char => /[A-Za-z0-9_$\u0080-\uFFFF]/.test(char || '');
+  const controlConditions = new Set(['if', 'while', 'for', 'with', 'switch', 'catch']);
+  const closesControlCondition = list => {
+    if (list[list.length - 1]?.value !== ')') return false;
+    let depth = 0;
+    for (let cursor = list.length - 1; cursor >= 0; cursor -= 1) {
+      if (list[cursor].value === ')') depth += 1;
+      else if (list[cursor].value === '(') {
+        depth -= 1;
+        if (depth === 0) return controlConditions.has(list[cursor - 1]?.value);
+      }
+    }
+    return false;
+  };
+  const matchingParenBeforeBlock = list => {
+    if (list[list.length - 1]?.value !== ')') return -1;
+    let depth = 0;
+    for (let cursor = list.length - 1; cursor >= 0; cursor -= 1) {
+      if (list[cursor].value === ')') depth += 1;
+      else if (list[cursor].value === '(') {
+        depth -= 1;
+        if (depth === 0) return cursor;
+      }
+    }
+    return -1;
+  };
+  const startsFunctionDeclaration = list => {
+    const openParen = matchingParenBeforeBlock(list);
+    if (openParen < 0) return false;
+    for (let cursor = openParen - 1; cursor >= 0; cursor -= 1) {
+      const value = list[cursor].value;
+      if (value === 'function') {
+        let beforeFunction = list[cursor - 1]?.value;
+        if (beforeFunction === 'async') beforeFunction = list[cursor - 2]?.value;
+        return !['=', 'return', 'yield', 'await', '(', '[', ':', ',', '?'].includes(beforeFunction);
+      }
+      if ([';', '{', '}', '=', '=>', 'return', 'yield', 'await'].includes(value)) return false;
+    }
+    return false;
+  };
+  const startsClassDeclaration = list => {
+    for (let cursor = list.length - 1; cursor >= 0; cursor -= 1) {
+      const value = list[cursor].value;
+      if (value === 'class') {
+        return !['=', 'return', 'yield', 'await', '(', '[', ':', ',', '?'].includes(list[cursor - 1]?.value);
+      }
+      if ([';', '{', '}', '=>', 'return', 'yield', 'await'].includes(value)) return false;
+    }
+    return false;
+  };
+  const canStartRegex = list => {
+    const previous = list[list.length - 1];
+    return !previous
+      || closesControlCondition(list)
+      || (previous.value === '}' && source[index + 1] === '\\')
+      || (previous.value === '}' && previous.blockClose === true)
+      || (previous.type === 'punct' && ![')', ']', '}', '++', '--'].includes(previous.value))
+      || (previous.type === 'identifier' && ['return', 'throw', 'case', 'delete', 'void', 'typeof', 'instanceof', 'in', 'of', 'yield', 'await', 'else', 'do'].includes(previous.value));
+  };
+  const startsBlock = list => closesControlCondition(list)
+    || ['else', 'try', 'finally', 'do'].includes(list[list.length - 1]?.value)
+    || startsFunctionDeclaration(list)
+    || startsClassDeclaration(list)
+    || list[list.length - 1]?.value === ';'
+    || list[list.length - 1]?.blockOpen === true
+    || list.length === 0;
+  const braceRoles = [];
+
+  function skipRegex() {
+    index += 1;
+    let inClass = false;
+    let closed = false;
+    while (index < source.length) {
+      const char = source[index++];
+      if (char === '\\') { index += 1; continue; }
+      if (char === '[') inClass = true;
+      else if (char === ']') inClass = false;
+      else if (char === '/' && !inClass) { closed = true; break; }
+      else if (char === '\n' || char === '\r') throw new Error('REGEX_JS_INVALIDA');
+    }
+    if (!closed) throw new Error('REGEX_JS_NAO_TERMINADA');
+    while (isIdentifierPart(source[index])) index += 1;
+    tokens.push({ type: 'regex', value: '<regex>' });
+  }
+
+  function skipTemplate() {
+    tokens.push({ type: 'template', value: '<template>' });
+    index += 1;
+    while (index < source.length) {
+      const char = source[index++];
+      if (char === '\\') {
+        if (source[index] === '\r' && source[index + 1] === '\n') index += 2;
+        else index += 1;
+      } else if (char === '`') return;
+      else if (char === '$' && source[index] === '{') {
+        index += 1;
+        parseCode(true);
+      }
+    }
+    throw new Error('TEMPLATE_JS_NAO_TERMINADO');
+  }
+
+  function parseCode(stopAtTemplateBrace = false) {
+    let braceDepth = 0;
+    while (index < source.length) {
+      const char = source[index];
+      if ((index === 0 || (index === 1 && source.charCodeAt(0) === 0xfeff)) && source.startsWith('#!', index)) {
+        while (index < source.length && source[index] !== '\n' && source[index] !== '\r') index += 1;
+        continue;
+      }
+      if (/\s/.test(char)) { index += 1; continue; }
+      if (stopAtTemplateBrace && char === '}' && braceDepth === 0) { index += 1; return; }
+      if (char === '/' && source[index + 1] === '/') {
+        index += 2;
+        while (index < source.length && source[index] !== '\n' && source[index] !== '\r') index += 1;
+        continue;
+      }
+      if (char === '/' && source[index + 1] === '*') {
+        const end = source.indexOf('*/', index + 2);
+        if (end < 0) throw new Error('COMMENT_JS_NAO_TERMINADO');
+        index = end + 2;
+        continue;
+      }
+      if (char === '\'' || char === '"') {
+        const quote = char;
+        const start = ++index;
+        let escaped = false;
+        while (index < source.length && source[index] !== quote) {
+          if (source[index] === '\n' || source[index] === '\r') throw new Error('STRING_JS_INVALIDA');
+          if (source[index] === '\\') {
+            escaped = true;
+            index += 1;
+            if (source[index] === '\r' && source[index + 1] === '\n') index += 2;
+            else index += 1;
+          } else index += 1;
+        }
+        if (source[index] !== quote) throw new Error('STRING_JS_NAO_TERMINADA');
+        tokens.push({ type: 'string', value: source.slice(start, index), escaped });
+        index += 1;
+        continue;
+      }
+      if (char === '`') { skipTemplate(); continue; }
+      if (char === '/' && canStartRegex(tokens)) { skipRegex(); continue; }
+      if (isIdentifierStart(char)) {
+        const start = index++;
+        while (isIdentifierPart(source[index])) index += 1;
+        tokens.push({ type: 'identifier', value: source.slice(start, index) });
+        continue;
+      }
+      let blockOpen = false;
+      let blockClose = false;
+      if (char === '{') {
+        braceDepth += 1;
+        blockOpen = startsBlock(tokens);
+        braceRoles.push(blockOpen);
+      } else if (char === '}' && braceDepth > 0) {
+        braceDepth -= 1;
+        blockClose = braceRoles.pop() === true;
+      }
+      const punct = source.slice(index, index + 2);
+      if (punct === '?.' || punct === '=>') {
+        tokens.push({ type: 'punct', value: punct });
+        index += 2;
+      } else {
+        tokens.push({ type: 'punct', value: char, ...(blockOpen ? { blockOpen: true } : {}), ...(blockClose ? { blockClose: true } : {}) });
+        index += 1;
+      }
+    }
+    if (stopAtTemplateBrace) throw new Error('TEMPLATE_EXPRESSION_NAO_TERMINADA');
+  }
+
+  parseCode();
+  return tokens;
+}
+
+function scanModuleSpecifiers(source) {
+  const tokens = tokenizeModuleSource(source);
+  const specifiers = [];
+  const unresolved = [];
+  const addLiteral = token => {
+    if (!token || token.type !== 'string') return false;
+    if (token.escaped) unresolved.push('IMPORT_LITERAL_ESCAPADO_NAO_RESOLVIDO');
+    else specifiers.push(token.value);
+    return true;
+  };
+  const findDeclarationSpecifier = start => {
+    for (let cursor = start + 1; cursor < tokens.length; cursor += 1) {
+      const token = tokens[cursor];
+      if (token.value === ';' || (cursor > start + 1 && ['import', 'export'].includes(token.value))) return;
+      if (token.value === 'from' && tokens[cursor + 1]?.type === 'string') {
+        addLiteral(tokens[cursor + 1]);
+        return;
+      }
+    }
+  };
+
+  for (let cursor = 0; cursor < tokens.length; cursor += 1) {
+    const token = tokens[cursor];
+    const previous = tokens[cursor - 1];
+    const next = tokens[cursor + 1];
+    if (token.type === 'identifier' && ['eval', 'Function', 'createRequire', '_load', '_compile', 'runInThisContext', 'runInNewContext', 'runInContext', 'compileFunction', 'Script'].includes(token.value)) {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type === 'identifier' && ['module', 'global', 'globalThis'].includes(token.value) && next?.value === '[') {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type === 'identifier' && token.value === 'process' && next?.value === '.'
+      && tokens[cursor + 2]?.value === 'mainModule' && tokens[cursor + 3]?.value === '[') {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type === 'string' && token.value === 'mainModule' && previous?.value === '[' && tokens[cursor - 2]?.value === 'process') {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type === 'string' && ['require', 'eval', 'Function', 'createRequire', '_load', '_compile', 'runInThisContext', 'runInNewContext', 'runInContext', 'compileFunction', 'Script', 'constructor'].includes(token.value)
+      && previous?.value === '[') {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type === 'identifier' && token.value === 'constructor'
+      && (previous?.value === '.' || previous?.value === '?.' || next?.value === '(' || (next?.value === '.' && tokens[cursor + 2]?.value === 'constructor'))) {
+      unresolved.push('CODIGO_DINAMICO_NAO_RESOLVIDO');
+      continue;
+    }
+    if (token.type !== 'identifier') continue;
+    if (token.value === 'require') {
+      if (next?.value === '(') {
+        const argument = tokens[cursor + 2];
+        if (argument?.type === 'string' && tokens[cursor + 3]?.value === ')') addLiteral(argument);
+        else unresolved.push('IMPORT_DINAMICO_NAO_RESOLVIDO');
+      } else if (!(next?.value === '.' && tokens[cursor + 2]?.value === 'main')) {
+        unresolved.push('IMPORT_DINAMICO_NAO_RESOLVIDO');
+      }
+    } else if (token.value === 'import') {
+      if (previous && ['.', '?.'].includes(previous.value)) continue;
+      if (next?.value === '.') continue;
+      if (next?.value === '(') {
+        const argument = tokens[cursor + 2];
+        if (argument?.type === 'string' && tokens[cursor + 3]?.value === ')') addLiteral(argument);
+        else unresolved.push('IMPORT_DINAMICO_NAO_RESOLVIDO');
+      } else if (next?.type === 'string') addLiteral(next);
+      else findDeclarationSpecifier(cursor);
+    } else if (token.value === 'export') findDeclarationSpecifier(cursor);
+  }
+  return { specifiers: [...new Set(specifiers)], unresolved: [...new Set(unresolved)] };
 }
 
 function loadApprovals(approvalsPath = path.join(ROOT, 'scripts/qa/test-execution-approvals.json'), root = ROOT) {
@@ -153,6 +412,13 @@ function manifestApprovalFor(entry, rel, bytes, approvals, errors, unapproved) {
 function buildSnapshot(manifest, options = {}) {
   const root = path.resolve(options.root || ROOT);
   const realRoot = fs.realpathSync(root);
+  const gitBacked = fs.existsSync(path.join(realRoot, '.git'));
+  let headTree = options.headTree;
+  let liveIdentity = null;
+  if (gitBacked) {
+    liveIdentity = readGitIdentity(realRoot);
+    headTree = readHeadTree(realRoot, liveIdentity.head);
+  }
   const approvals = loadApprovals(options.approvalsPath || path.join(root, 'scripts/qa/test-execution-approvals.json'), realRoot);
   const files = Object.create(null);
   const dependencies = Object.create(null);
@@ -162,13 +428,18 @@ function buildSnapshot(manifest, options = {}) {
   const queue = [];
   const entries = Array.isArray(manifest?.files) ? manifest.files : [];
 
+  if (gitBacked) {
+    if (liveIdentity.head !== options.actualHead) errors.push({ path: '<manifest>', reason: 'HEAD_REAL_DIVERGENTE' });
+    if (liveIdentity.branch !== options.actualBranch) errors.push({ path: '<manifest>', reason: 'BRANCH_REAL_DIVERGENTE' });
+  }
+
   if (!HEAD.test(manifest?.head || '')) errors.push({ path: '<manifest>', reason: 'HEAD_INVALIDO' });
   if (!HEAD.test(options.actualHead || '')) errors.push({ path: '<manifest>', reason: 'HEAD_REAL_AUSENTE_OU_INVALIDO' });
   else if (manifest.head !== options.actualHead) errors.push({ path: '<manifest>', reason: 'HEAD_DIVERGENTE' });
   if (typeof manifest?.branch !== 'string' || !manifest.branch.trim()) errors.push({ path: '<manifest>', reason: 'BRANCH_AUSENTE' });
   if (typeof options.actualBranch !== 'string' || !options.actualBranch.trim()) errors.push({ path: '<manifest>', reason: 'BRANCH_REAL_AUSENTE' });
   else if (manifest.branch !== options.actualBranch) errors.push({ path: '<manifest>', reason: 'BRANCH_DIVERGENTE' });
-  if (!(options.headTree instanceof Map)) errors.push({ path: '<manifest>', reason: 'ARVORE_HEAD_AUSENTE' });
+  if (!(headTree instanceof Map)) errors.push({ path: '<manifest>', reason: 'ARVORE_HEAD_AUSENTE' });
   if (!entries.length) errors.push({ path: '<manifest>', reason: 'MANIFESTO_VAZIO' });
 
   const seen = new Set();
@@ -210,7 +481,7 @@ function buildSnapshot(manifest, options = {}) {
       ? manifestApprovalFor(item.manifestEntry, item.rel, bytes, approvals, errors, unapproved)
       : approvalFor(approvals, item.rel, bytes, errors, unapproved);
     let headMatches = true;
-    const expected = options.headTree instanceof Map ? options.headTree.get(item.rel) : null;
+    const expected = headTree instanceof Map ? headTree.get(item.rel) : null;
     if (!expected || expected.type !== 'blob' || !['100644', '100755'].includes(expected.mode)) {
       const reason = 'ARQUIVO_AUSENTE_NA_ARVORE_HEAD';
       errors.push({ path: item.rel, reason });
@@ -236,15 +507,24 @@ function buildSnapshot(manifest, options = {}) {
     else dependencies[item.origin].push({ path: item.rel, ...record });
 
     const source = bytes.toString('utf8');
-    for (const match of source.matchAll(NON_LITERAL_IMPORT)) {
-      const finding = { path: item.rel, reason: 'IMPORT_DINAMICO_NAO_RESOLVIDO' };
+    if (!Buffer.from(source, 'utf8').equals(bytes)) {
+      errors.push({ path: item.rel, reason: 'FONTE_UTF8_INVALIDA' });
+      continue;
+    }
+    let imports;
+    try {
+      imports = scanModuleSpecifiers(source);
+    } catch {
+      errors.push({ path: item.rel, reason: 'ANALISE_DE_FONTE_FALHOU' });
+      continue;
+    }
+    for (const reason of imports.unresolved) {
+      const finding = { path: item.rel, reason };
       errors.push(finding);
       if (!item.rootFile) dependencies[item.origin].push(finding);
     }
-
     const localSpecs = new Set();
-    for (const match of source.matchAll(MODULE_SPECIFIER)) {
-      const specifier = match[2];
+    for (const specifier of imports.specifiers) {
       if (specifier.startsWith('./') || specifier.startsWith('../')) localSpecs.add(specifier);
       else if (!isBuiltin(specifier)) {
         const finding = { path: item.rel, dependency: specifier, reason: 'DEPENDENCIA_EXTERNA_NAO_PINADA' };
@@ -253,13 +533,8 @@ function buildSnapshot(manifest, options = {}) {
       }
     }
 
-    const childDeps = [];
-    for (const match of source.matchAll(LOCAL_IMPORT)) {
-      const specifier = match[1] || match[2] || match[3] || match[4];
-      if (localSpecs.has(specifier)) childDeps.push(specifier);
-    }
     dependencies[item.rel] = dependencies[item.rel] || [];
-    for (const specifier of new Set(childDeps)) {
+    for (const specifier of localSpecs) {
       const depAbs = path.resolve(path.dirname(item.abs), specifier);
       if (!isWithinRoot(depAbs, realRoot)) {
         const finding = { path: specifier, reason: 'DEPENDENCIA_FORA_DA_RAIZ' };
@@ -304,7 +579,25 @@ function buildSnapshot(manifest, options = {}) {
     dependenciasNaoAprovadas: unapproved,
     erros: errors,
   };
-  return { ...snapshot, integridade: snapshotIntegrity(snapshot) };
+  const result = { ...snapshot, integridade: snapshotIntegrity(snapshot) };
+  const sourceHashes = new Map();
+  const remember = (rel, record) => {
+    if (record?.contentBase64) sourceHashes.set(rel, record.sha256);
+  };
+  for (const [rel, record] of Object.entries(files)) remember(rel, record);
+  for (const list of Object.values(dependencies)) for (const record of list) if (record.contentBase64) remember(record.path, record);
+  freezeSnapshot(result);
+  snapshotProofs.set(result, {
+    integrity: result.integridade,
+    root: realRoot,
+    head: options.actualHead || '',
+    branch: options.actualBranch || '',
+    gitBacked,
+    sourceHashes,
+    headTree: new Map([...(headTree instanceof Map ? headTree : new Map())]
+      .map(([rel, entry]) => [rel, { ...entry }])),
+  });
+  return result;
 }
 
 function snapshotIntegrity(snapshot) {
@@ -324,6 +617,12 @@ function snapshotIntegrity(snapshot) {
     dependenciasNaoAprovadas: snapshot.dependenciasNaoAprovadas,
     erros: snapshot.erros,
   }), 'utf8'));
+}
+
+function freezeSnapshot(value) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value)) freezeSnapshot(child);
+  return Object.freeze(value);
 }
 
 function assertSafeDirectory(dir, root, { allowNonEmpty = false } = {}) {
@@ -351,8 +650,13 @@ function materializeSnapshot(snapshot, targetDir, root = ROOT) {
     throw new Error('SNAPSHOT_NAO_EXECUTAVEL');
   }
   if (!HASH.test(snapshot.integridade || '') || snapshotIntegrity(snapshot) !== snapshot.integridade) throw new Error('INTEGRIDADE_DO_SNAPSHOT_INVALIDA');
-  const target = assertSafeDirectory(targetDir, path.resolve(root));
-  assertSafeDirectory(target, root);
+  const proof = snapshotProofs.get(snapshot);
+  if (!proof || proof.integrity !== snapshot.integridade || fs.realpathSync(root) !== proof.root
+    || proof.head !== snapshot.head || proof.branch !== snapshot.branch) throw new Error('SNAPSHOT_PROVENIENCIA_INVALIDA');
+  if (proof.gitBacked) {
+    const liveIdentity = readGitIdentity(proof.root);
+    if (liveIdentity.head !== proof.head || liveIdentity.branch !== proof.branch) throw new Error('SNAPSHOT_GIT_DIVERGENTE');
+  }
   const entries = [];
   for (const [rel, record] of Object.entries(snapshot.files)) entries.push([rel, record]);
   for (const list of Object.values(snapshot.dependencies)) {
@@ -364,6 +668,21 @@ function materializeSnapshot(snapshot, targetDir, root = ROOT) {
     if (existing && (existing.sha256 !== record.sha256 || existing.contentBase64 !== record.contentBase64)) throw new Error('SNAPSHOT_PATH_CONFLICT');
     unique.set(rel, record);
   }
+  if (unique.size !== proof.sourceHashes.size) throw new Error('SNAPSHOT_PROVENIENCIA_INVALIDA');
+  for (const [rel, record] of unique) {
+    const expectedHash = proof.sourceHashes.get(rel);
+    if (!expectedHash || expectedHash !== record.sha256) throw new Error('SNAPSHOT_PROVENIENCIA_INVALIDA');
+    let source;
+    try {
+      source = readRegularFile(proof.root, rel);
+    } catch {
+      throw new Error('SNAPSHOT_FONTE_DIVERGENTE');
+    }
+    const expectedBlob = proof.headTree.get(rel);
+    if (sha256(source) !== expectedHash || !expectedBlob || !matchesHeadBlob(source, expectedBlob)) throw new Error('SNAPSHOT_FONTE_DIVERGENTE');
+  }
+  const target = assertSafeDirectory(targetDir, path.resolve(root));
+  assertSafeDirectory(target, root);
   for (const [rel, record] of unique) {
     const bytes = Buffer.from(record.contentBase64, 'base64');
     if (bytes.length !== record.bytes || sha256(bytes) !== record.sha256) throw new Error('HASH_DE_SNAPSHOT_INVALIDO');

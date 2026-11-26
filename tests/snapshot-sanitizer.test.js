@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const { buildSnapshot: sanitizeSnapshot, gitBlobHash } = require('../scripts/qa/snapshot-sanitizer.js');
 
@@ -97,6 +98,8 @@ test('snapshot-sanitizer: snapshot valido com arquivo existente e aprovado', (t)
   const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   assert.ok(snapshot.files[rel]);
+  assert.equal(Object.isFrozen(snapshot), true);
+  assert.equal(Object.isFrozen(snapshot.files[rel]), true);
   assert.equal(snapshot.files[rel].sha256, hash);
   assert.equal(snapshot.files[rel].aprovado, true);
   assert.equal(snapshot.files[rel].hashAprovadoConferido, true);
@@ -302,6 +305,161 @@ test('snapshot-sanitizer: import dinamico com alvo nao literal bloqueia snapshot
   assert.equal(snapshot.erros.some(e => e.reason === 'IMPORT_DINAMICO_NAO_RESOLVIDO'), true);
   assert.equal(snapshot.executavel, false);
   cleanup();
+});
+
+test('snapshot-sanitizer: imports em comentarios e strings de fixture nao viram dependencias', () => {
+  cleanup();
+  const source = [
+    'const example = \'require("./ghost.js") import(target)\';',
+    '// import(runtimePath); require("./comment-only.js");',
+    '/* import(runtimePath); require("./block-comment.js"); */',
+    'export const value = 1;',
+    '',
+  ].join('\n');
+  const abs = writeFileRel('fixtures/import-text.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, true);
+  assert.deepEqual(snapshot.dependencies[rel], []);
+  cleanup();
+});
+
+test('snapshot-sanitizer: alias de require sem alvo rastreavel falha fechado', () => {
+  cleanup();
+  const abs = writeFileRel('dynamic-loader/a.js', 'const load = require;\nload("./runtime-path.js");\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'IMPORT_DINAMICO_NAO_RESOLVIDO'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: regex depois de condicao nao esconde require seguinte', () => {
+  cleanup();
+  const source = "if (true) /\\/\\//.test('x'); require('./hidden.js');\n";
+  const abs = writeFileRel('regex-context/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-context/hidden.js'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: regex depois do bloco de controle nao esconde require seguinte', () => {
+  cleanup();
+  const source = "if (true) {} /\\/\\//.test('x'); require('./hidden.js');\n";
+  const abs = writeFileRel('regex-block-context/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-block-context/hidden.js'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: regex apos declaracao de funcao ou classe nao esconde require', () => {
+  cleanup();
+  const source = [
+    "function declared() {} /\\/\\//.test('x'); require('./function-hidden.js');",
+    "class Declared {} /\\/\\//.test('x'); require('./class-hidden.js');",
+    '',
+  ].join('\n');
+  const abs = writeFileRel('regex-declaration-context/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-declaration-context/function-hidden.js'));
+  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-declaration-context/class-hidden.js'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: divisao apos expressao async function preserva o require real', () => {
+  cleanup();
+  const source = "const expression = async function() {} / /\\/\\//.test('x'); require('./hidden.js');\n";
+  const abs = writeFileRel('regex-async-expression/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-async-expression/hidden.js'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: alias de eval, Function e require computado falham fechado', () => {
+  cleanup();
+  const source = [
+    'const run = eval; run("require(\\\'./eval-hidden.js\\\')");',
+    'const Build = Function; new Build("require(\\\'./function-hidden.js\\\')")();',
+    'const requireAlias = require;',
+    'const load = module["require"]; load("./computed-hidden.js");',
+    '',
+  ].join('\n');
+  const abs = writeFileRel('dynamic-aliases/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'CODIGO_DINAMICO_NAO_RESOLVIDO'));
+  assert.ok(snapshot.erros.some(error => error.reason === 'IMPORT_DINAMICO_NAO_RESOLVIDO'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: loaders do processo, Module e vm falham fechado', () => {
+  cleanup();
+  const source = [
+    'process.mainModule["require"]("./process-hidden.js");',
+    'process["mainModule"]["require"]("./computed-process-hidden.js");',
+    'Module._load("./module-hidden.js");',
+    'module._compile("require(\\\'./compile-hidden.js\\\')", "fixture.js");',
+    'const F = ({}).constructor; F("require(\\\'./constructor-hidden.js\\\')")();',
+    'vm.runInThisContext("require(\\\'./vm-hidden.js\\\')");',
+    'vm["runInThisContext"]("require(\\\'./computed-vm-hidden.js\\\')");',
+    '',
+  ].join('\n');
+  const abs = writeFileRel('dynamic-node-loaders/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'CODIGO_DINAMICO_NAO_RESOLVIDO'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: arvore HEAD de repositorio Git nao pode ser injetada pelo chamador', () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'carteira-snapshot-git-tree-'));
+  try {
+    execFileSync('git', ['init', '-b', 'test'], { cwd: tempRoot, stdio: 'ignore' });
+    execFileSync('git', ['-c', 'user.name=Snapshot Test', '-c', 'user.email=snapshot-test@example.invalid', 'config', 'core.autocrlf', 'false'], { cwd: tempRoot, stdio: 'ignore' });
+    fs.mkdirSync(path.join(tempRoot, 'scripts', 'qa'), { recursive: true });
+    const source = Buffer.from('export const pinned = true;\n');
+    fs.writeFileSync(path.join(tempRoot, 'source.js'), source);
+    fs.writeFileSync(path.join(tempRoot, 'scripts', 'qa', 'test-execution-approvals.json'), JSON.stringify({ approvals: {} }));
+    execFileSync('git', ['add', 'source.js', 'scripts/qa/test-execution-approvals.json'], { cwd: tempRoot, stdio: 'ignore' });
+    execFileSync('git', ['-c', 'user.name=Snapshot Test', '-c', 'user.email=snapshot-test@example.invalid', 'commit', '-m', 'fixture'], { cwd: tempRoot, stdio: 'ignore' });
+
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: tempRoot, encoding: 'utf8' }).trim();
+    const branch = execFileSync('git', ['branch', '--show-current'], { cwd: tempRoot, encoding: 'utf8' }).trim();
+    const manifest = { head, branch, files: [{ path: 'source.js', readonly: true, SHA256: crypto.createHash('sha256').update(source).digest('hex') }] };
+    const forgedTree = new Map([['source.js', { mode: '100644', type: 'blob', oid: '0'.repeat(40) }]]);
+    const snapshot = sanitizeSnapshot(manifest, { root: tempRoot, actualHead: head, actualBranch: branch, headTree: forgedTree });
+
+    assert.equal(snapshot.executavel, true);
+    assert.equal(snapshot.erros.length, 0);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
 });
 
 test('snapshot-sanitizer: build artifact adulterado (hash diverge do aprovado)', (t) => {
@@ -511,6 +669,56 @@ test('snapshot-sanitizer: materializacao rejeita metadata alterada antes de cria
   }
   assert.throws(() => materializeSnapshot({ ...snapshot, executavel: false }, target, FIXTURE_ROOT), /SNAPSHOT_NAO_EXECUTAVEL/);
   assert.equal(fs.existsSync(target), false, 'snapshot alterado nao deve criar arquivos de destino');
+  cleanup();
+});
+
+test('snapshot-sanitizer: metadata e bytes forjados com checksum recalculado sao rejeitados', () => {
+  cleanup();
+  const abs = writeFileRel('integrity/recomputed/a.js', 'export const a = 1;\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  const target = path.join(FIXTURE_ROOT, 'recomputed-tampered-snapshot');
+  const { materializeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+  const bytes = Buffer.from('export const a = 999;\n', 'utf8');
+  const forged = {
+    ...snapshot,
+    files: { ...snapshot.files, [rel]: { ...snapshot.files[rel], bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), contentBase64: bytes.toString('base64') } },
+  };
+  const proofFields = {
+    generatedAt: forged.generatedAt,
+    head: forged.head || '',
+    branch: forged.branch || '',
+    runtime: forged.runtime,
+    node: forged.node,
+    policy: forged.policy,
+    isolamento: forged.isolamento,
+    toctou: forged.toctou,
+    executavel: forged.executavel,
+    files: forged.files,
+    dependencies: forged.dependencies,
+    dependenciasNaoAprovadas: forged.dependenciasNaoAprovadas,
+    erros: forged.erros,
+  };
+  forged.integridade = crypto.createHash('sha256').update(Buffer.from(JSON.stringify(proofFields), 'utf8')).digest('hex');
+
+  assert.throws(() => materializeSnapshot(forged, target, FIXTURE_ROOT), /SNAPSHOT_PROVENIENCIA_INVALIDA/);
+  assert.equal(fs.existsSync(target), false, 'snapshot forjado nao deve criar arquivos de destino');
+  cleanup();
+});
+
+test('snapshot-sanitizer: fonte alterada apos validacao invalida a materializacao', () => {
+  cleanup();
+  const abs = writeFileRel('integrity/source/a.js', 'export const a = 1;\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  const target = path.join(FIXTURE_ROOT, 'source-changed-snapshot');
+  const { materializeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+  fs.writeFileSync(abs, 'export const a = 999;\n', 'utf8');
+
+  assert.throws(() => materializeSnapshot(snapshot, target, FIXTURE_ROOT), /SNAPSHOT_FONTE_DIVERGENTE/);
+  assert.equal(fs.existsSync(target), false, 'fonte divergente nao deve criar arquivos de destino');
   cleanup();
 });
 
