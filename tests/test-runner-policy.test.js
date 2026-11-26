@@ -53,27 +53,30 @@ test('test subprocess receives only the explicit non-secret environment allowlis
   assert.deepEqual(env, { PATH: 'safe-path', SystemRoot: 'windows-root', TEMP: 'temp', TMP: 'tmp', CI: 'true', TZ: 'UTC' });
 });
 
-test('runner refuses source changed after approval and detects mutation during execution', () => {
+test('runner fails closed without an OS-isolated executor', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm189-runner-hash-'));
   const file = path.join(dir, 'safe.test.js');
-  const original = "const test = require('node:test'); test('safe', () => {});\n";
+  const marker = path.join(dir, 'executed.marker');
+  const source = `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'executed');\n`;
   try {
-    fs.writeFileSync(file, original);
-    const approvedHash = sha256(original);
-    fs.writeFileSync(file, `${original}// changed before run\n`);
-    assert.equal(runOne('safe.test.js', 10000, null, dir, approvedHash).status, 'SOURCE_HASH_CHANGED_BEFORE_EXECUTION');
-
-    const mutating = "const fs = require('node:fs'); const test = require('node:test'); test('mutates source', () => fs.appendFileSync(__filename, '// changed during run\\n'));\n";
-    fs.writeFileSync(file, mutating);
-    const mutationResult = runOne('safe.test.js', 10000, null, dir, sha256(mutating));
-    assert.equal(mutationResult.status, 'SOURCE_HASH_CHANGED_DURING_EXECUTION', JSON.stringify(mutationResult));
+    fs.writeFileSync(file, source);
+    const result = runOne('safe.test.js', 10000, null, dir, sha256(source));
+    assert.equal(result.status, 'BLOCKED_ISOLATION');
+    assert.equal(fs.existsSync(marker), false, 'runner must not execute the test under the host identity');
+    assert.equal(fs.readFileSync(file, 'utf8'), source, 'blocked execution must leave source unchanged');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('runner refuses execution when the approved SHA is missing', () => {
-  assert.equal(runOne('not-created.test.js', 1000, null, os.tmpdir()).status, 'EXPECTED_HASH_REQUIRED');
+test('runner remains blocked even when an approved SHA is supplied', () => {
+  assert.equal(runOne('not-created.test.js', 1000, null, os.tmpdir(), 'a'.repeat(64)).status, 'BLOCKED_ISOLATION');
+});
+
+test('runner has no host-process execution path while isolation is unavailable', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'qa', 'test-runner-policy.js'), 'utf8');
+  assert.match(source, /status: 'BLOCKED_ISOLATION'/);
+  assert.doesNotMatch(source, /spawnSync\(|execFileSync\(|execSync\(/);
 });
 
 test('runner refuses skip-from because result JSON cannot attest prior execution', () => {

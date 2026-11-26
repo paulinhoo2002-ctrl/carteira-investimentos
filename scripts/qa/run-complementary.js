@@ -40,16 +40,22 @@ function main() {
   }
 
   const failures = [];
+  const blocked = [];
   const t0 = Date.now();
   for (const file of files) {
     const result = runOne(file, timeout, null, root, approvals[file].SHA256);
     const ok = result.status === 'PASS';
     console.log(`${result.status} ${file} tests=${result.tests} pass=${result.pass} fail=${result.fail} skipped=${result.skipped} cancelled=${result.cancelled}`);
     if (!ok) console.log(result.tail);
-    if (!ok) failures.push(file);
+    if (result.status === 'BLOCKED_ISOLATION') blocked.push(file);
+    else if (!ok) failures.push(file);
   }
   const seconds = Math.round((Date.now() - t0) / 1000);
-  console.log(`cadeia complementar: ${files.length - failures.length}/${files.length} arquivos aprovados em ${seconds}s`);
+  console.log(`cadeia complementar: ${files.length - failures.length - blocked.length}/${files.length} aprovados, ${blocked.length} bloqueados por isolamento, ${failures.length} falhas em ${seconds}s`);
+  if (blocked.length) {
+    console.log('BLOQUEADOS: executor isolado indisponível; nenhum arquivo de teste foi executado.');
+    process.exitCode = 2;
+  }
   if (failures.length) {
     console.log('falhas:\n' + failures.join('\n'));
     process.exitCode = 1;

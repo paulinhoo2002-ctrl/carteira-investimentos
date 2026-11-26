@@ -78,9 +78,17 @@ function main() {
     fs.closeSync(outputFd);
   }
   const tally = {};
-  for (const r of Object.values(res.byFile)) tally[r.status] = (tally[r.status] || 0) + 1;
+  const outcomes = Object.values(res.byFile);
+  for (const r of outcomes) tally[r.status] = (tally[r.status] || 0) + 1;
   console.log(JSON.stringify(tally));
-  if (Object.values(res.byFile).some(result => result.status !== 'PASS')) process.exitCode = 1;
+  if (outcomes.some(result => result.status !== 'PASS')) {
+    const isolationBlocked = outcomes.some(result => result.status === 'BLOCKED_ISOLATION')
+      && outcomes.every(result => result.status === 'PASS' || result.status === 'BLOCKED_ISOLATION');
+    if (isolationBlocked) {
+      console.error('TESTS_BLOCKED: OS-enforced test isolation is unavailable; no test source was executed.');
+      process.exitCode = 2;
+    } else process.exitCode = 1;
+  }
 }
 
 if (require.main === module) main();

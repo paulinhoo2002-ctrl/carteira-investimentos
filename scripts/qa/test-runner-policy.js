@@ -2,7 +2,6 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 const { sha256 } = require('./test-execution-policy.js');
 
 const RESULT_DIR = path.join('.qa-state', 'test-inventory-results');
@@ -85,8 +84,10 @@ function buildExecutionPlan(items, { readSource, authorize }) {
 
 function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash = null) {
   const started = Date.now();
-  const failBeforeRun = status => ({
-    status,
+  // No executor with OS-enforced network and filesystem isolation is available here.
+  // Do not spawn the approved source under the caller's host identity.
+  return {
+    status: 'BLOCKED_ISOLATION',
     exit: null,
     seconds: Math.round((Date.now() - started) / 100) / 10,
     pattern,
@@ -96,44 +97,7 @@ function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash
     cancelled: null,
     skipped: null,
     todo: null,
-    tail: status,
-  });
-  if (!/^[0-9a-f]{64}$/i.test(expectedHash || '')) return failBeforeRun('EXPECTED_HASH_REQUIRED');
-  let sourcePath;
-  try {
-    const lexicalPath = path.resolve(cwd, file);
-    const realRoot = fs.realpathSync(cwd);
-    sourcePath = fs.realpathSync(lexicalPath);
-    if (!isPathWithinRoot(realRoot, sourcePath) || fs.lstatSync(lexicalPath).isSymbolicLink()) return failBeforeRun('SOURCE_PATH_DENIED');
-    if (sha256(fs.readFileSync(sourcePath)) !== expectedHash) return failBeforeRun('SOURCE_HASH_CHANGED_BEFORE_EXECUTION');
-  } catch {
-    return failBeforeRun('SOURCE_PATH_UNAVAILABLE');
-  }
-  const args = ['--test', '--test-concurrency=1'];
-  if (pattern) args.push(`--test-name-pattern=${pattern}`);
-  args.push(file);
-  const result = spawnSync(process.execPath, args, { cwd, env: buildTestEnvironment(), encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 });
-  const text = `${result.stdout || ''}\n${result.stderr || ''}`;
-  const summary = parseSummary(result.stdout || '');
-  let status = classifyResult(result, summary, pattern);
-  let actualHash = null;
-  try {
-    const afterPath = fs.realpathSync(path.resolve(cwd, file));
-    if (!isPathWithinRoot(fs.realpathSync(cwd), afterPath) || afterPath !== sourcePath) status = 'SOURCE_PATH_CHANGED_DURING_EXECUTION';
-    actualHash = sha256(fs.readFileSync(afterPath));
-    if (actualHash !== expectedHash) status = 'SOURCE_HASH_CHANGED_DURING_EXECUTION';
-  } catch {
-    status = 'SOURCE_PATH_UNAVAILABLE_AFTER_EXECUTION';
-  }
-  return {
-    status,
-    exit: result.status,
-    seconds: Math.round((Date.now() - started) / 100) / 10,
-    pattern,
-    expectedSHA256: expectedHash,
-    actualSHA256: actualHash,
-    ...summary,
-    tail: text.trim().split(/\r?\n/).slice(-160).join('\n').slice(-18000),
+    tail: `OS_ISOLATION_REQUIRED: ${String(file || '')}`,
   };
 }
 
