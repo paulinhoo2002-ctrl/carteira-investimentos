@@ -12,10 +12,10 @@ test('desktop shell keeps a stable content gutter after the sidebar', () => {
 
 test('legacy assets navigation alias cannot render a blank primary route', () => {
   assert.match(html, /if\(t==='assets'\) t='ativos';/);
-  assert.match(html, /<h1 id="assets-page-title" class="st">Ativos<\/h1>/);
-  assert.match(html, /class="assets-premium-kpis"/);
+  assert.match(html, /<h1 id="ativos-page-title" class="st">Ativos<\/h1>/);
+  assert.match(html, /class="assets-kpi-grid"/);
+  assert.match(html, /class="assets-premium-controls"/);
   assert.match(html, /class="assets-premium-search"/);
-  assert.match(html, /class="assets-all-assets"/);
 });
 
 test('assets result states retain explicit semantic colors', () => {

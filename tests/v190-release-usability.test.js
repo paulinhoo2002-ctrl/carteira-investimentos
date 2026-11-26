@@ -28,7 +28,7 @@ test('V190 Import Center has a semantic heading and live simulation result', () 
   assert.match(fs.readFileSync(path.join(root, 'import-center-preview-renderer.js'), 'utf8'), /role="status" aria-live="polite"/);
 });
 
-test('V196 local test mode skips protected authority validation before its in-memory save', () => {
+test('V196 local test mode skips cloud authority and persists only through its isolated harness', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const saveStart = html.indexOf('function save(){');
   const saveEnd = html.indexOf('async function releaseCloudSyncAfterSuccessfulReconciliation', saveStart);
@@ -36,7 +36,7 @@ test('V196 local test mode skips protected authority validation before its in-me
   assert.notEqual(saveEnd, -1);
 
   const saveSource = html.slice(saveStart, saveEnd);
-  const testModeGuard = saveSource.search(/if\(isLocalTestMode\(\)\)\{\s*syncWalletFromState\(\);\s*return true;\s*\}/);
+  const testModeGuard = saveSource.search(/if\(isLocalTestMode\(\)\)\{\s*syncWalletFromState\(\);\s*if\(isLocalTestStorageHarness\(\)\)\s*writeStoredStateChecked\(localStorageKeyForState\(\),\s*serializeStateChecked\(\)\);\s*persistenceFailure=null;\s*return true;\s*\}/);
   const authorityValidation = saveSource.indexOf('const expectedAuthorityVersion=');
 
   assert.ok(testModeGuard >= 0, 'save() must keep local test mode in-memory');
