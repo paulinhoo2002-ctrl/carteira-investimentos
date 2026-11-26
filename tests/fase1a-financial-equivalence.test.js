@@ -163,7 +163,13 @@ test('Fase 1 - guard financeiro: escopo de arquivos, linhas financeiras, motores
   assert.deepEqual(violations.map(v => `${v.code}: ${v.message}`), []);
   // Zero diff nos arquivos financeiros protegidos, também contra o working tree (não só commits).
   ['finance-core.js', 'persistence-core.js', 'sw.js', 'manifest.json', 'firestore.rules', 'modern/src'].forEach(file => {
-    assert.equal(git(['diff', '--name-only', 'origin/main', '--', file]).toString().trim(), '', `${file} não pode mudar`);
+    const changed = git(['diff', '--name-only', 'origin/main', '--', file]).toString().trim().split(/\r?\n/).filter(Boolean);
+    if (file === 'modern/src') {
+      const approved = Object.keys(approval.allowedFiles).filter(path => path.startsWith('modern/src/'));
+      assert.deepEqual(changed.filter(path => !approved.includes(path)), [], 'modern/src may differ only at explicitly approved exact paths; runGuard verifies approved hashes');
+    } else {
+      assert.deepEqual(changed, [], `${file} não pode mudar`);
+    }
   });
 });
 
