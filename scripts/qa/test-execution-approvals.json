@@ -1861,6 +1861,25 @@
       ],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-dependencia-infraestrutura-individual"
+    },
+    "tests/snapshot-sanitizer.test.js": {
+      "SHA256": "155fd435dbdb93261a509b38091ee109d2fce151b936842f325d872baded9692",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE",
+        "DYNAMIC_IMPORT"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-individual-teste-sanitizador"
+    },
+    "tests/test-execution-approve.test.js": {
+      "SHA256": "d9855ac2d8bca5a78c286be48ce269ac714f6758b81db511348488d29e7116bc",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-individual-teste-gerador-aprovacoes"
     }
   }
 }

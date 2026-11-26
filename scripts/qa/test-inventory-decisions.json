@@ -255,5 +255,13 @@
   "tests/sm189-79a3-mobile-layout-contract.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Contrato visual estatico; le somente index.html e usa modulos node:test/assert/fs/path, sem rede, escrita ou subprocessos."
+  },
+  "tests/snapshot-sanitizer.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes de caracterizacao do snapshot-sanitizer.js sobre fixtures sinteticas temporarias; leitura de arquivos locais, computo de SHA-256, escrita em diretorio temporario sob .qa-state/sandbox-executor/ro/, sem rede, sem subprocessos, sem Firebase, sem escrita financeira."
+  },
+  "tests/test-execution-approve.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Teste do gerador de aprovacoes; executa o script em modo check (dry-run), nao modifica arquivo oficial, usa fixtures temporarias, sem rede, sem Firebase, sem escrita financeira."
   }
 }
