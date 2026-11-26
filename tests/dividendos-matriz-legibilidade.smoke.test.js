@@ -62,6 +62,8 @@ viewports.forEach(vp => {
       await page.goto(h.url, { waitUntil: 'networkidle' });
       await navigateToDividendos(page);
       await page.waitForFunction(() => document.querySelector('.div-premium') !== null, { timeout: 5000 });
+      // 'auto' mostra lista em viewport compacto: a matriz é escolha explícita do usuário (botão Matriz).
+      await page.evaluate(() => { const b = [...document.querySelectorAll('.div-monthly-toggle-btn')].find(x => x.textContent.trim() === 'Matriz'); if (b && !b.classList.contains('on')) b.click(); });
 
       // O Overview canônico não exibe tabs; a rota interna continua testável.
       await page.evaluate(() => setDividendViewMode('monthly'));
@@ -94,7 +96,7 @@ viewports.forEach(vp => {
         const ths = document.querySelectorAll('.div-mat-table th');
         const text = Array.from(ths).map(t => t.textContent).join(' ');
         const years = Array.from(document.querySelectorAll('.div-mat-table .mat-year')).map(t => t.textContent);
-        return text.includes('Jan') && text.includes('Dez') && text.includes('Média') && text.includes('Total') && years.includes('2026') && years.includes('2025');
+        return text.includes('Jan') && text.includes('Dez') && text.includes('Média') && text.includes('Total') && years.some(y => y.startsWith('2026')) && years.some(y => y.startsWith('2025')); // célula do ano traz cobertura: '2026 · 0/12 completos'
       });
       assert.equal(columnsOk, true, `Colunas/anos da matriz incorretos em ${vp.label}`);
 
@@ -105,14 +107,16 @@ viewports.forEach(vp => {
         return { totals, means };
       });
       assert.deepEqual(financials.totals, ['R$\u00a01.093,33', 'R$\u00a0210,60'], `Totais alterados em ${vp.label}: ${financials.totals.join(' | ')}`);
-      assert.deepEqual(financials.means, ['R$\u00a0121,48', 'R$\u00a0105,30'], `Medias alteradas em ${vp.label}: ${financials.means.join(' | ')}`);
+      // Média anual exige cobertura completa (PARTIAL != COMPLETE): 0/12 meses confirmados => média indisponível ('—'), nunca zero.
+      assert.deepEqual(financials.means, ['—', '—'], `Medias indevidas com cobertura parcial em ${vp.label}: ${financials.means.join(' | ')}`);
 
       // 4. Cabecalho compacto e semibold
       const th = await page.evaluate(() => {
         const s = getComputedStyle(document.querySelector('.div-mat-table th'));
         return { fs: s.fontSize, fw: s.fontWeight };
       });
-      assert.equal(th.fs, '11px', `Header font-size errado em ${vp.label}: ${th.fs}`);
+      // Cabeçalho do sistema FP de Dividendos (.fp-dividends .div-mat-table th): 12px/600.
+      assert.equal(th.fs, '12px', `Header font-size errado em ${vp.label}: ${th.fs}`);
       assert.equal(th.fw, '600', `Header font-weight errado em ${vp.label}: ${th.fw}`);
 
       // 5. Valores permanecem em escala legivel por viewport
