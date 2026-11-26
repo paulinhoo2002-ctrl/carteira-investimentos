@@ -262,6 +262,10 @@
   },
   "tests/test-execution-approve.test.js": {
     "RUN_POLICY": "run",
-    "JUSTIFICATION": "Teste do gerador de aprovacoes; executa o script em modo check (dry-run), nao modifica arquivo oficial, usa fixtures temporarias, sem rede, sem Firebase, sem escrita financeira."
+    "JUSTIFICATION": "Teste do gerador de aprovacoes, revisado em SM189.79A.3 (Supermissao 18): funcoes puras (parseArgs, parseExisting, createApprovalPlan) sobre fixtures em memoria; nao executa o script, nao grava arquivo oficial, nao usa rede nem Firebase."
+  },
+  "tests/test-runner-policy.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes do runner endurecido: nenhuma execucao de processo no host (BLOCKED_ISOLATION sem executor isolado); fixtures em os.tmpdir removidas ao final; sem rede, sem Firebase, sem escrita financeira."
   }
 }

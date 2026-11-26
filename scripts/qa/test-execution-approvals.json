@@ -1574,13 +1574,13 @@
       "METHOD": "scan-comportamental-revisao-individual"
     },
     "tests/test-runner-policy.test.js": {
-      "SHA256": "22815c504f38d1dbdc9a9b8e69611aeb4d5e1e725ce9806f9e2e77d979ca0384",
+      "SHA256": "dded63043186cca39c1b381ae28249a1e580260541a88e8f0e344bd9fecb163e",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"
       ],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental-revisao-individual"
+      "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/touch-targets.smoke.test.js": {
       "SHA256": "f31fb3cafa3e38277e847d38b70515ab9ff5cd37ab9ae7baad143440eab85f41",
@@ -1863,7 +1863,7 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "tests/snapshot-sanitizer.test.js": {
-      "SHA256": "613039639b0cb33931e8a64f662e74f3edd50b9cb7408abf9d9922abf44ece6f",
+      "SHA256": "b5f2daa7ab718eeca72a0e810f0a43126b3b07796ddf2287bb63ac9005912577",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE",
@@ -1873,13 +1873,10 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-execution-approve.test.js": {
-      "SHA256": "d9855ac2d8bca5a78c286be48ce269ac714f6758b81db511348488d29e7116bc",
-      "REVIEW_SIGNALS": [
-        "CHILD_PROCESS",
-        "FS_WRITE"
-      ],
+      "SHA256": "ea4bda03d2d8f0d347b5f9db3fae9d809cc9aaa04edc2948708a735cdcbabe8a",
+      "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "revisao-individual-teste-gerador-aprovacoes"
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }

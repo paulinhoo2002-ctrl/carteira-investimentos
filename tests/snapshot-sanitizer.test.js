@@ -744,3 +744,53 @@ test('snapshot-sanitizer: arquivo oficial de aprovacoes permanece inalterado', (
   assert.equal(beforeHash, afterHash, 'arquivo oficial de aprovacoes nao deve ser modificado pelos testes');
   cleanup();
 });
+
+test('snapshot-sanitizer: array literal com nomes perigosos nao e codigo dinamico; o proprio sanitizador passa no scanner', () => {
+  cleanup();
+  const abs = writeFileRel('literal-names/a.js', "const DANGEROUS = new Set(['require', 'eval', 'Function', 'Script']);\nconst L = ['require', 'eval'];\nexport { DANGEROUS, L };\n");
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, true);
+  assert.equal(snapshot.erros.some(error => error.reason === 'CODIGO_DINAMICO_NAO_RESOLVIDO'), false);
+  cleanup();
+});
+
+test('snapshot-sanitizer: chave dinamica perigosa em colchete de acesso falha fechado', () => {
+  cleanup();
+  const cases = [
+    "a['require']('./x.js');",
+    "a[(['require'])]('x');",
+    "a[['require'][0]]('x');",
+    "b?.['eval']('1');",
+    "const m = 'mainModule'; process[m];",
+    "module[k];",
+    "globalThis[k];",
+  ];
+  for (const [index, source] of cases.entries()) {
+    const abs = writeFileRel(`member-key-${index}/a.js`, source + '\n');
+    const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+    const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+    const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+    assert.equal(snapshot.executavel, false, `caso deveria falhar fechado: ${source}`);
+    assert.ok(snapshot.erros.some(error => error.reason === 'CODIGO_DINAMICO_NAO_RESOLVIDO'), `motivo ausente: ${source}`);
+  }
+  cleanup();
+});
+
+test('snapshot-sanitizer: acesso process.env e uso de Reflect falham fechado apenas no segundo caso', () => {
+  cleanup();
+  const env = writeFileRel('env-access/a.js', 'const v = process.env.NAME;\nexport { v };\n');
+  const envRel = path.relative(FIXTURE_ROOT, env).split(path.sep).join('/');
+  const envApprovals = writeTempApprovals({ [envRel]: { SHA256: sha256File(env) } });
+  const envSnapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(envRel)] }, { approvalsPath: envApprovals });
+  assert.equal(envSnapshot.executavel, true, 'process.env.NAME nao e acesso dinamico ao modulo');
+
+  const reflect = writeFileRel('reflect-access/a.js', "const m = Reflect.get(process, 'mainModule');\nexport { m };\n");
+  const reflectRel = path.relative(FIXTURE_ROOT, reflect).split(path.sep).join('/');
+  const reflectApprovals = writeTempApprovals({ [reflectRel]: { SHA256: sha256File(reflect) } });
+  const reflectSnapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(reflectRel)] }, { approvalsPath: reflectApprovals });
+  assert.equal(reflectSnapshot.executavel, false, 'Reflect e recusado por ser superficie de acesso dinamico');
+  cleanup();
+});
