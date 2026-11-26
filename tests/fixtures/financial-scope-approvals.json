@@ -123,6 +123,41 @@
       "purpose": "Classifica execução TAP completa e impede PASS parcial no runner QA.",
       "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
       "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/sandbox-pin.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Pin externo de revisão do executor isolado (vínculo do manifesto, HEAD, política, bootstrap, runtime e snapshot). Sem linhas financeiras."
+    },
+    "scripts/qa/sandbox-runtime.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Montagem e verificação do runtime dedicado somente leitura (node, playwright-core, chromium já instalados). Sem linhas financeiras."
+    },
+    "scripts/qa/sandbox-guest-bootstrap.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Bootstrap executado dentro do Windows Sandbox: provas de isolamento e verificação de bytes. Sem linhas financeiras."
+    },
+    "scripts/qa/sandbox-launch.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Lançador com preflight fail-closed; gera .wsb com LogonCommand e diagnóstico de heartbeat. Sem linhas financeiras."
+    },
+    "scripts/qa/snapshot-sanitizer.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Sanitizador do snapshot do executor (fail-closed; scanner de imports e chaves dinâmicas). Sem linhas financeiras."
+    },
+    "scripts/qa/secure-file.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Leitura de arquivo regular sem links simbólicos, usada pelo sanitizador e pelo gerador de aprovações. Sem linhas financeiras."
+    },
+    "scripts/qa/test-execution-approval-core.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Núcleo puro do gerador de aprovações SHA (parseArgs, plano de aprovação). Sem linhas financeiras."
     }
   },
   "approvedEngineHashes": {
