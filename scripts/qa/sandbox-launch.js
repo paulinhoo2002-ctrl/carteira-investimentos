@@ -1,0 +1,98 @@
+'use strict';
+// Lançador do executor isolado (SM189.79A.3 — Supermissão 19).
+// Antes de gerar o .wsb ou abrir o Sandbox, verifica: pin externo (bytes do manifesto, HEAD, política, bootstrap,
+// runtime, snapshot), runtime dedicado íntegro e snapshot materializado. Qualquer divergência interrompe o lançamento.
+// Não executa suítes de teste. Não altera o pin (somente leitura).
+//
+// Uso:
+//   node scripts/qa/sandbox-launch.js --check  <snapshotDir> <runtimeDir> <snapshotJson> <manifest> <evidenceWriteDir> [--pin <arquivo>]
+//   node scripts/qa/sandbox-launch.js --write  ...mesmos argumentos...   (gera o .wsb e informa o caminho)
+//   node scripts/qa/sandbox-launch.js --launch ...mesmos argumentos...   (gera e abre o WindowsSandbox)
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync, spawn } = require('node:child_process');
+const { computeBinding, verifyPin, readPin, DEFAULT_PIN_PATH, sha256 } = require('./sandbox-pin.js');
+const { verifyRuntime } = require('./sandbox-runtime.js');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const GUEST = { snapshot: 'C:\\qa\\snapshot', runtime: 'C:\\qa\\runtime', evidence: 'C:\\qa\\evidence' };
+
+function escapeXml(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Verifica tudo antes de qualquer abertura. Retorna { ok, reasons, binding }.
+function preflight({ snapshotDir, runtimeDir, snapshotJson, manifest, evidenceWriteDir, pinPath = DEFAULT_PIN_PATH }) {
+  const reasons = [];
+  const snap = JSON.parse(fs.readFileSync(snapshotJson, 'utf8'));
+  if (snap.executavel !== true) reasons.push('SNAPSHOT_NAO_EXECUTAVEL');
+  if (snap.erros && snap.erros.length) reasons.push('SNAPSHOT_COM_ERROS');
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const branch = execFileSync('git', ['branch', '--show-current'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  if (snap.head !== head) reasons.push('SNAPSHOT_HEAD_DIVERGENTE_DO_HEAD_ATUAL');
+  if (snap.branch !== branch) reasons.push('SNAPSHOT_BRANCH_DIVERGENTE');
+  const runtimeManifest = path.join(runtimeDir, 'runtime-manifest.json');
+  reasons.push(...verifyRuntime(runtimeDir).map(r => `RUNTIME:${r}`));
+  // Bytes do snapshot materializado batem com o JSON validado.
+  for (const [rel, rec] of Object.entries(snap.files || {})) {
+    const abs = path.join(snapshotDir, ...rel.split('/'));
+    if (!fs.existsSync(abs) || sha256(fs.readFileSync(abs)) !== rec.sha256) reasons.push(`SNAPSHOT_ARQUIVO_DIVERGENTE:${rel}`);
+  }
+  const copyAbs = path.join(snapshotDir, 'snapshot.json');
+  if (!fs.existsSync(copyAbs) || sha256(fs.readFileSync(copyAbs)) !== sha256(fs.readFileSync(snapshotJson))) reasons.push('SNAPSHOT_JSON_NAO_CONFERE_NA_PASTA_MONTADA');
+  if (!fs.existsSync(evidenceWriteDir)) reasons.push('PASTA_DE_EVIDENCIAS_AUSENTE');
+  const current = computeBinding({ root: ROOT, manifestPath: manifest, head, branch, snapshotIntegrity: snap.integridade, runtimeManifestPath: runtimeManifest });
+  const pin = readPin(pinPath);
+  reasons.push(...verifyPin(pin, current));
+  return { ok: reasons.length === 0, reasons, binding: current.binding, head, branch };
+}
+
+function buildWsb({ snapshotHost, runtimeHost, evidenceHost, binding }) {
+  return [
+    '<Configuration>',
+    '<Networking>Disable</Networking>',
+    '<vGPU>Disable</vGPU>',
+    '<ProtectedClient>Enable</ProtectedClient>',
+    '<ClipboardRedirection>Disable</ClipboardRedirection>',
+    '<AudioInput>Disable</AudioInput>',
+    '<VideoInput>Disable</VideoInput>',
+    '<PrinterRedirection>Disable</PrinterRedirection>',
+    '<MappedFolders>',
+    `<MappedFolder><HostFolder>${escapeXml(runtimeHost)}</HostFolder><SandboxFolder>${GUEST.runtime}</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>`,
+    `<MappedFolder><HostFolder>${escapeXml(snapshotHost)}</HostFolder><SandboxFolder>${GUEST.snapshot}</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>`,
+    `<MappedFolder><HostFolder>${escapeXml(evidenceHost)}</HostFolder><SandboxFolder>${GUEST.evidence}</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>`,
+    '</MappedFolders>',
+    `<LogonCommand><Command>${GUEST.runtime}\\node.exe ${GUEST.snapshot}\\scripts\\qa\\sandbox-guest-bootstrap.js --expected-binding ${binding}</Command></LogonCommand>`,
+    '</Configuration>',
+    '',
+  ].join('\n');
+}
+
+function main() {
+  const [mode, snapshotDir, runtimeDir, snapshotJson, manifest, evidenceWriteDir, ...rest] = process.argv.slice(2);
+  const pinIndex = rest.indexOf('--pin');
+  const pinPath = pinIndex >= 0 ? rest[pinIndex + 1] : DEFAULT_PIN_PATH;
+  if (!mode || !snapshotDir || !runtimeDir || !snapshotJson || !manifest || !evidenceWriteDir) {
+    throw new Error('USO: --check|--write|--launch <snapshotDir> <runtimeDir> <snapshotJson> <manifest> <evidenceWriteDir>');
+  }
+  const res = preflight({ snapshotDir, runtimeDir, snapshotJson, manifest, evidenceWriteDir, pinPath });
+  console.log(JSON.stringify({ ok: res.ok, reasons: res.reasons, binding: res.binding, head: res.head }, null, 1));
+  if (!res.ok) { process.exitCode = 1; return; }
+  if (mode === '--check') return;
+  const wsbPath = path.join(path.dirname(evidenceWriteDir), `executor-${path.basename(snapshotDir)}-${res.binding.slice(0, 12)}.wsb`);
+  if (fs.existsSync(wsbPath)) throw new Error('WSB_EXISTENTE_PRESERVADO');
+  fs.writeFileSync(wsbPath, buildWsb({ snapshotHost: snapshotDir, runtimeHost: runtimeDir, evidenceHost: evidenceWriteDir, binding: res.binding }), { flag: 'wx' });
+  console.log('wsb:', wsbPath);
+  if (mode === '--launch') {
+    const child = spawn('WindowsSandbox.exe', [wsbPath], { detached: true, stdio: 'ignore' });
+    child.unref();
+    console.log('sandbox: abertura solicitada');
+  }
+}
+
+if (require.main === module) {
+  try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 2; }
+}
+
+module.exports = { preflight, buildWsb, GUEST };
