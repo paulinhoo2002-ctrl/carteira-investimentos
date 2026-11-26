@@ -241,6 +241,8 @@
     "tests/v350-avg-price-audit.test.js",
     "tests/v407-firebase-precheck.test.js",
     "tests/v674-deploy-divergence.test.js",
-    "tests/v97-cloud-read-stabilization.test.js"
+    "tests/v97-cloud-read-stabilization.test.js",
+    "tests/test-runner-policy.test.js",
+    "tests/sm189-79a3-mobile-layout-contract.test.js"
   ]
 }

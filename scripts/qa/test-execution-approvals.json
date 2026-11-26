@@ -1551,6 +1551,14 @@
       "EXTERNAL_HOSTS": [],
       "METHOD": "scan-comportamental"
     },
+    "tests/test-runner-policy.test.js": {
+      "SHA256": "8a6c1f84704cc1c7ee3c5791808931088e78e1f255916b3ff2f198116927ef07",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "manual-review-sm189-79a3-cont5"
+    },
     "tests/touch-targets.smoke.test.js": {
       "SHA256": "f31fb3cafa3e38277e847d38b70515ab9ff5cd37ab9ae7baad143440eab85f41",
       "REVIEW_SIGNALS": [],

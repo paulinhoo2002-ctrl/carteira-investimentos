@@ -5,23 +5,55 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { build } = require('./test-inventory.js');
+const { decide } = require('./test-execution-policy.js');
+const { runOne } = require('./test-runner-policy.js');
 
-const ROOT = path.resolve(__dirname, '..', '..');
-const { files } = JSON.parse(fs.readFileSync(path.join(__dirname, 'complementary-chain.json'), 'utf8'));
-const TIMEOUT = 240000;
+function main() {
+  const root = path.resolve(__dirname, '..', '..');
+  const { files } = JSON.parse(fs.readFileSync(path.join(__dirname, 'complementary-chain.json'), 'utf8'));
+  const approvals = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-execution-approvals.json'), 'utf8')).approvals || {};
+  const decisions = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-inventory-decisions.json'), 'utf8'));
+  const timeout = 240000;
 
-const failures = [];
-const t0 = Date.now();
-for (const file of files) {
-  const r = spawnSync(process.execPath, ['--test', '--test-concurrency=1', file], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT, maxBuffer: 64 * 1024 * 1024 });
-  const ok = r.status === 0 && !(r.error && r.error.code === 'ETIMEDOUT');
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${file}`);
-  if (!ok) failures.push(file);
+  if (!Array.isArray(files) || files.length === 0) throw new Error('COMPLEMENTARY_CHAIN_EMPTY_OR_INVALID.');
+  const inventory = new Map(build().items.map(item => [item.PATH, item]));
+  const seen = new Set();
+  const rejected = [];
+  for (const file of files) {
+    const item = inventory.get(file);
+    if (seen.has(file)) rejected.push(`${file}: duplicate`);
+    seen.add(file);
+    if (!item || item.KIND !== 'test' || item.EXECUTED_BY_TEST_CHAIN) {
+      rejected.push(`${file}: not an active test outside npm test`);
+      continue;
+    }
+    const source = fs.readFileSync(path.join(root, file), 'utf8');
+    const permission = decide(file, source, { approvals, decisions });
+    if (permission.action !== 'RUN') rejected.push(`${file}: ${permission.reason}`);
+  }
+  if (rejected.length) {
+    console.error('COMPLEMENTARY_PREFLIGHT_DENIED; no tests executed:');
+    for (const reason of rejected) console.error(`DENIED ${reason}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const failures = [];
+  const t0 = Date.now();
+  for (const file of files) {
+    const result = runOne(file, timeout, null, root, approvals[file].SHA256);
+    const ok = result.status === 'PASS';
+    console.log(`${result.status} ${file} tests=${result.tests} pass=${result.pass} fail=${result.fail} skipped=${result.skipped} cancelled=${result.cancelled}`);
+    if (!ok) console.log(result.tail);
+    if (!ok) failures.push(file);
+  }
+  const seconds = Math.round((Date.now() - t0) / 1000);
+  console.log(`cadeia complementar: ${files.length - failures.length}/${files.length} arquivos aprovados em ${seconds}s`);
+  if (failures.length) {
+    console.log('falhas:\n' + failures.join('\n'));
+    process.exitCode = 1;
+  }
 }
-const secs = Math.round((Date.now() - t0) / 1000);
-console.log(`cadeia complementar: ${files.length - failures.length}/${files.length} arquivos aprovados em ${secs}s`);
-if (failures.length) {
-  console.log('falhas:\n' + failures.join('\n'));
-  process.exit(1);
-}
+
+main();
