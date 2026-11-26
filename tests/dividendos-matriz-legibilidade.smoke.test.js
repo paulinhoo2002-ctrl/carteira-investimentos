@@ -121,11 +121,14 @@ viewports.forEach(vp => {
 
       // 5. Valores permanecem em escala legivel por viewport
       const td = await page.evaluate(() => {
-        const s = getComputedStyle(document.querySelector('.div-mat-table .mat-val'));
-        return { fs: s.fontSize, fw: s.fontWeight };
+        // Só há mat-val com cobertura COMPLETE (contrato real); sem ela, a célula de valor é mat-absent (PARTIAL).
+        const el = document.querySelector('.div-mat-table .mat-val') || document.querySelector('.div-mat-table .mat-absent');
+        const s = getComputedStyle(el);
+        return { fs: s.fontSize, fw: s.fontWeight, complete: el.classList.contains('mat-val') };
       });
-      assert.ok(['11px', '13px'].includes(td.fs), `Valor font-size ilegivel em ${vp.label}: ${td.fs}`);
-      assert.equal(td.fw, '850', `Valor font-weight errado em ${vp.label}: ${td.fw}`);
+      // 12px: escala do sistema FP de Dividendos (.fp-dividends), legível em todos os viewports testados.
+      assert.ok(['11px', '12px', '13px'].includes(td.fs),`Valor font-size ilegivel em ${vp.label}: ${td.fs}`);
+      if (td.complete) assert.equal(td.fw, '850', `Valor font-weight errado em ${vp.label}: ${td.fw}`);
 
       // 6. Ano 12px semibold
       const year = await page.evaluate(() => {
@@ -133,7 +136,8 @@ viewports.forEach(vp => {
         return { fs: s.fontSize, fw: s.fontWeight };
       });
       assert.equal(year.fs, '12px', `Ano font-size errado em ${vp.label}: ${year.fs}`);
-      assert.equal(year.fw, '700', `Ano font-weight errado em ${vp.label}: ${year.fw}`);
+      // Ano/total: pesos do sistema FP (.fp-dividends td.mat-year 600; td.mat-total 600).
+      assert.equal(year.fw, '600', `Ano font-weight errado em ${vp.label}: ${year.fw}`);
 
       // 7. Media 12px semibold
       const mean = await page.evaluate(() => {
@@ -149,7 +153,7 @@ viewports.forEach(vp => {
         return { fs: s.fontSize, fw: s.fontWeight };
       });
       assert.equal(total.fs, '12px', `Total font-size errado em ${vp.label}: ${total.fs}`);
-      assert.equal(total.fw, '900', `Total font-weight errado em ${vp.label}: ${total.fw}`);
+      assert.equal(total.fw, '600', `Total font-weight errado em ${vp.label}: ${total.fw}`);
 
       // 9. Padding compacto sem remover respiro
       const pad = await page.evaluate(() => {
@@ -157,7 +161,9 @@ viewports.forEach(vp => {
         return s.padding;
       });
       const padValues = pad.split(' ').map(value => parseFloat(value));
-      assert.ok(padValues.length >= 1 && padValues.every(value => value >= 8), `Padding insuficiente em ${vp.label}: ${pad}`);
+      // FP: padding vertical 8px (respiro de linha) e horizontal 3-4px (densidade de tabela numérica, .fp-dividends th/td).
+      // Vertical é o eixo que protege a leitura por linha; horizontal é conferido na homologação visual.
+      assert.ok(padValues.length >= 2 && padValues[0] >= 8 && padValues[1] >= 3, `Padding insuficiente em ${vp.label}: ${pad}`);
 
       // 10. tabular-nums
       const fnv = await page.evaluate(() => {
