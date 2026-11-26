@@ -41,6 +41,7 @@
     },
     "scripts/qa/test-execution-approvals.json": {
       "purpose": "Aprovações de execução por SHA-256 do runner fail-closed (SM189.79A.1). Dados de QA, sem linhas financeiras.",
+      "financialLines": false,
       "approvedBy": "owner (SM189.79A.1 decisão 1)",
       "reviewedDiffCommits": [
         "cccc4ea",
@@ -97,6 +98,30 @@
         "fed6b66",
         "ab59475"
       ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/fase1a-golden.js": {
+      "financialLines": false,
+      "purpose": "Runner de Golden financeiro com destino de escrita restrito e validação prévia. Apenas QA; sem alteração de fórmula.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/golden-write-policy.js": {
+      "financialLines": false,
+      "purpose": "Política de destino e validação para escrita do Golden. Ferramenta QA; sem alteração do Golden.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/index-html-guard.js": {
+      "financialLines": false,
+      "purpose": "Validação estrutural e proteção do arquivo original no fluxo de QA.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-runner-policy.js": {
+      "financialLines": false,
+      "purpose": "Classifica execução TAP completa e impede PASS parcial no runner QA.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
       "scope": "caminho exato; sem wildcard"
     }
   },
@@ -983,5 +1008,7 @@
       "text": "const {total,map}=allocationActualByType();"
     }
   ],
-  "approvedAssertionLoss": {}
+  "approvedAssertionLoss": {
+    "tests/replace-dividends-integrity.test.js": "Teste aposentado por 806527f: replace_dividends.py não existe no código nem no histórico; ver docs/ai/TEST_RETIREMENTS.md. Status é RETIRED, nunca PASS."
+  }
 }

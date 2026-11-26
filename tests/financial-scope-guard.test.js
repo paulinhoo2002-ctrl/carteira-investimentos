@@ -40,6 +40,12 @@ test('controle negativo: arquivo financeiro protegido alterado falha (PROTECTED_
   assert.deepEqual(codes(evaluateScope(baseInput({ changed: [{ path: 'modern/src/app.tsx', status: 'M' }] }))), ['PROTECTED_FILE_CHANGED']);
 });
 
+test('modern/src/host.tsx permanece protegido nesta missão', () => {
+  const file = 'modern/src/host.tsx';
+  const result = evaluateScope(baseInput({ changed: [{ path: file, status: 'M' }] }));
+  assert.deepEqual(codes(result), ['PROTECTED_FILE_CHANGED']);
+});
+
 test('controle negativo: arquivo de produto fora do escopo falha com mensagem específica', () => {
   const v = evaluateScope(baseInput({ changed: [{ path: 'api/novo.js', status: 'A' }] }));
   assert.deepEqual(codes(v), ['UNAUTHORIZED_PRODUCT_FILE']);
