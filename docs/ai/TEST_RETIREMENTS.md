@@ -16,3 +16,10 @@ Registro de testes removidos do repositório. Teste aposentado NÃO conta como a
 - Lacuna aberta (P1): proteção contra sobrescrita fragmentada de `index.html` não está implementada nem testada no repositório. Decisão do owner: restaurar a ferramenta (com origem comprovada) ou retirar a menção em `PROJECT_MEMORY.md`.
 - Commit responsável: o commit que contém esta remoção (ver `git log -- docs/ai/TEST_RETIREMENTS.md`).
 - Inventário: a remoção do arquivo elimina o item na próxima geração de `scripts/qa/test-inventory.js`; regeneração com resultados pendente para o gate.
+
+## Verificação posterior (SM189.79A.3 noturna)
+
+- Evidência técnica: `C:\Projetos\_mission-logs\sm189-79a3\classification\prova-replace-dividends-inexistente.md` — nenhum arquivo rastreado, zero commits em `git log --all` para o caminho, nenhum arquivo no disco (profundidade 4 em C:\Projetos), nenhum script ativo que substitua `index.html` por fragmento (o único escritor de `index.html` é `scripts/qa/fase1a-golden.js`, que grava uma cópia do `git show` de baseline em árvore temporária).
+- Conclusão: o mecanismo de recusa de fragmento NÃO existe no repositório. O contrato aplicável não tem implementação; não há mecanismo ativo ao qual um teste substituto possa se aplicar. Não foi criado script fictício.
+- Substituto ativo mais próximo: `tests/index-integrity.test.js` (marcadores estruturais do `index.html` versionado).
+- Lacuna P1 aberta, decisão do owner: restaurar a ferramenta com origem comprovada, ou remover a menção de `docs/ai/PROJECT_MEMORY.md` (entrada de 27/08/2026), que descreve o script como existente.
