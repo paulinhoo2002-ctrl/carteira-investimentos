@@ -1863,7 +1863,7 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "tests/snapshot-sanitizer.test.js": {
-      "SHA256": "b5f2daa7ab718eeca72a0e810f0a43126b3b07796ddf2287bb63ac9005912577",
+      "SHA256": "33c879f2e53f601f66f030c121961ccc552e5cef07f7df2206cd0bd2fcae6e12",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE",
