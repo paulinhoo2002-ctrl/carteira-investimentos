@@ -1,99 +1,121 @@
 #!/usr/bin/env node
-// Gera scripts/qa/test-execution-approvals.json para os testes fora da cadeia oficial.
-// Modo padrão: DRY-RUN (--check). Requer --write para gravar.
-// Preserva aprovações existentes. Gravação atômica. Não renova automaticamente em divergência de hash.
+// Atualiza aprovações somente para arquivos indicados individualmente após revisão.
 'use strict';
+
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { build } = require('./test-inventory.js');
-const { scanSource, sha256 } = require('./test-execution-policy.js');
+const { parseArgs, createApprovalPlan } = require('./test-execution-approval-core.js');
+const { readRegularFile } = require('./secure-file.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APPROVALS_PATH = path.join(__dirname, 'test-execution-approvals.json');
-const DECISIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-inventory-decisions.json'), 'utf8'));
+const DECISIONS = JSON.parse(readRegularFile(ROOT, 'scripts/qa/test-inventory-decisions.json').toString('utf8'));
 
-const mode = process.argv.includes('--write') ? 'write' : 'check';
-const forceRenew = process.argv.includes('--force-renew');
-
-function loadExisting() {
-  if (!fs.existsSync(APPROVALS_PATH)) return { approvals: {} };
-  try {
-    return JSON.parse(fs.readFileSync(APPROVALS_PATH, 'utf8'));
-  } catch {
-    return { approvals: {} };
-  }
+function sha256(bytes) {
+  return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
-const existing = loadExisting();
-const existingApprovals = existing.approvals || {};
+function readApprovalBytes() {
+  return readRegularFile(ROOT, 'scripts/qa/test-execution-approvals.json');
+}
 
-const inv = build();
-const out = {
-  _doc: 'Aprovacões de execução (fail-closed). Cada entrada vincula um arquivo de teste ao SHA-256 revisado. Gerado por test-execution-approve.js após scan comportamental. Alterar o arquivo exige nova aprovação.',
-  approvals: { ...existingApprovals },
-};
-const denied = [];
-const updated = [];
-const preserved = [];
-const hashDivergences = [];
-
-for (const it of inv.items) {
-  if (it.KIND !== 'test' || it.EXECUTED_BY_TEST_CHAIN) continue;
-  const d = DECISIONS[it.PATH] || {};
-  if (d.RUN_POLICY === 'blocked' || d.RUN_POLICY === 'probe-manual') {
-    denied.push([it.PATH, 'decisão ' + d.RUN_POLICY]);
-    continue;
+function parseExisting(bytes = readApprovalBytes()) {
+  const parsed = JSON.parse(bytes.toString('utf8'));
+  if (!parsed || typeof parsed !== 'object' || !parsed.approvals || typeof parsed.approvals !== 'object' || Array.isArray(parsed.approvals)) {
+    throw new Error('APPROVALS_FILE_INVALID; preserved without changes.');
   }
-  const src = fs.readFileSync(path.join(ROOT, it.PATH), 'utf8');
-  const scan = scanSource(src);
-  const allowed = new Set(d.ALLOW_SIGNALS || []);
-  const blocking = scan.blocking.filter(s => !allowed.has(s));
-  if (blocking.length) {
-    denied.push([it.PATH, 'sinal bloqueante: ' + blocking.join(',')]);
-    continue;
-  }
-  const currentHash = sha256(src);
-  const existingEntry = existingApprovals[it.PATH];
-  if (existingEntry && existingEntry.SHA256 === currentHash) {
-    // Hash confere: preserva entrada existente (inclui REVIEW_SIGNALS, EXTERNAL_HOSTS, METHOD)
-    preserved.push(it.PATH);
-    continue;
-  }
-  if (existingEntry && existingEntry.SHA256 !== currentHash) {
-    // Hash divergiu
-    if (!forceRenew) {
-      hashDivergences.push({ path: it.PATH, old: existingEntry.SHA256, new: currentHash });
-      denied.push([it.PATH, 'hash divergente (use --force-renew para atualizar)']);
-      continue;
+  for (const [file, approval] of Object.entries(parsed.approvals)) {
+    const segments = file.split('/');
+    const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/');
+    if (!allowedRoot || !file.endsWith('.js') || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':')) || !approval || typeof approval !== 'object' || Array.isArray(approval) || !/^[a-f0-9]{64}$/i.test(approval.SHA256 || '')) {
+      throw new Error('APPROVAL_ENTRY_INVALID; preserved without changes.');
     }
-    // forceRenew: atualiza
-    updated.push(it.PATH);
-  } else {
-    // Nova aprovação
-    updated.push(it.PATH);
   }
-  out.approvals[it.PATH] = {
-    SHA256: currentHash,
-    REVIEW_SIGNALS: scan.review,
-    EXTERNAL_HOSTS: scan.externalHosts,
-    METHOD: 'scan-comportamental'
-  };
+  return parsed;
 }
 
-console.log('Modo:', mode === 'write' ? 'GRAVACAO' : 'DRY-RUN (--check)');
-console.log('Aprovados (existentes preservados):', preserved.length);
-console.log('Atualizados/novos:', updated.length);
-console.log('Negados:', denied.length);
-console.log('Divergências de hash (bloqueadas):', hashDivergences.length);
-for (const h of hashDivergences) console.log('  ~', h.path, 'old=', h.old, 'new=', h.new);
-for (const [p, why] of denied) console.log('  NEGADO', p, '-', why);
-
-if (mode === 'write') {
-  // Gravacao atomica: temp + rename
-  const tempPath = APPROVALS_PATH + '.tmp.' + Date.now() + '.' + Math.random().toString(36).slice(2);
-  fs.writeFileSync(tempPath, JSON.stringify(out, null, 2) + '\n', 'utf8');
-  fs.renameSync(tempPath, APPROVALS_PATH);
-  console.log('Arquivo gravado atomicamente:', APPROVALS_PATH);
-} else {
-  console.log('DRY-RUN: nenhuma alteração gravada. Use --write para confirmar.');
+function readSource(item) {
+  if (typeof item?.PATH !== 'string' || !item.PATH.startsWith('tests/')) throw new Error('TEST_PATH_OUTSIDE_ROOT');
+  return readRegularFile(ROOT, item.PATH).toString('utf8');
 }
+
+function writeAtomically(parsed, approvals, expectedFileHash, verifyUpdatedSources) {
+  if (!/^[a-f0-9]{64}$/i.test(expectedFileHash || '')) throw new Error('EXPECTED_APPROVAL_HASH_REQUIRED');
+  const lockPath = APPROVALS_PATH + '.lock';
+  const lockFd = fs.openSync(lockPath, 'wx', 0o600);
+  const next = { ...parsed, approvals };
+  const tempPath = APPROVALS_PATH + '.tmp.' + process.pid + '.' + crypto.randomBytes(8).toString('hex');
+  let tempFd;
+  try {
+    if (sha256(readApprovalBytes()) !== expectedFileHash) throw new Error('APPROVAL_FILE_CHANGED_DURING_REVIEW');
+    if (verifyUpdatedSources) verifyUpdatedSources(approvals);
+    tempFd = fs.openSync(tempPath, 'wx', 0o600);
+    fs.writeFileSync(tempFd, JSON.stringify(next, null, 2) + '\n', 'utf8');
+    fs.fsyncSync(tempFd);
+    fs.closeSync(tempFd);
+    tempFd = undefined;
+    if (sha256(readApprovalBytes()) !== expectedFileHash) throw new Error('APPROVAL_FILE_CHANGED_BEFORE_REPLACE');
+    fs.renameSync(tempPath, APPROVALS_PATH);
+  } catch (error) {
+    if (tempFd !== undefined) fs.closeSync(tempFd);
+    throw error;
+  } finally {
+    const opened = fs.fstatSync(lockFd);
+    fs.closeSync(lockFd);
+    try {
+      const current = fs.lstatSync(lockPath);
+      if (current.isFile() && opened.ino && current.ino && opened.ino === current.ino && opened.dev === current.dev) fs.unlinkSync(lockPath);
+    } catch {}
+  }
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const existingBytes = readApprovalBytes();
+  const existing = parseExisting(existingBytes);
+  const inv = build();
+  const plan = createApprovalPlan({
+    items: inv.items,
+    decisions: DECISIONS,
+    existing: existing.approvals,
+    readSource,
+    requestedPaths: args.approvePaths,
+    forceRenew: args.forceRenew,
+  });
+
+  console.log('Modo:', args.mode === 'write' ? 'GRAVACAO INDIVIDUAL' : 'DRY-RUN');
+  console.log('Arquivos selecionados:', args.approvePaths.length);
+  console.log('Aprovacoes novas/renovadas:', plan.updated.length);
+  console.log('Aprovacoes ja vigentes:', plan.preserved.length);
+  console.log('Negados:', plan.denied.length);
+  for (const denial of plan.denied) console.log('NEGADO', denial.path, '-', denial.reason);
+  if (plan.denied.length) {
+    process.exitCode = 1;
+    return;
+  }
+  if (args.mode === 'write') {
+    if (!plan.updated.length) {
+      console.log('Nenhuma alteracao necessaria; arquivo oficial preservado.');
+      return;
+    }
+    if (!plan.canWrite) throw new Error('NO_EXPLICIT_APPROVALS_TO_WRITE');
+    const updatedPaths = new Set(plan.updated);
+    writeAtomically(existing, plan.approvals, sha256(existingBytes), approvals => {
+      for (const file of updatedPaths) {
+        const source = readSource({ PATH: file });
+        if (sha256(Buffer.from(source, 'utf8')) !== approvals[file].SHA256) throw new Error('TEST_SOURCE_CHANGED_DURING_REVIEW: ' + file);
+      }
+    });
+    console.log('Aprovacoes gravadas atomicamente:', args.approvePaths.length);
+  } else {
+    console.log('DRY-RUN: nenhuma alteracao gravada. Use --approve <arquivo> --write para gravacao individual.');
+  }
+}
+
+if (require.main === module) {
+  try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 1; }
+}
+
+module.exports = { parseExisting, readSource, writeAtomically };

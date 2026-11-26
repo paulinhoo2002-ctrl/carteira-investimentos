@@ -33,6 +33,7 @@ test('TAP summary parser uses the final complete reporter block', () => {
 
 test('result output accepts a basename only and prevents path traversal', () => {
   assert.match(resolveResultPath('run-1.json', 'C:\\repo'), /\.qa-state[\\/]test-inventory-results[\\/]run-1\.json$/);
+  if (process.platform === 'win32') assert.equal(resolveResultPath('qa-run.json', 'C:\\repo', { sandboxEvidence: true }), 'C:\\qa\\evidence\\qa-run.json');
   for (const name of ['..\\index.html', '../index.html', 'C:\\outside.json', '', 'folder/run.json']) {
     assert.throws(() => resolveResultPath(name, 'C:\\repo'), /RESULT_PATH_DENIED/);
   }
@@ -275,11 +276,13 @@ test('runner grava resultados de forma atômica e não deixa arquivo temporário
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm189-runner-atomic-'));
   const out = path.join(dir, 'run-1.json');
   const payload = { generatedAt: '2026-01-01T00:00:00.000Z', HEAD: 'a'.repeat(40), byFile: {} };
-  atomicWriteJson(out, payload);
+  let expectedHash = atomicWriteJson(out, payload);
   assert.equal(fs.existsSync(out), true);
   assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')), payload);
   assert.equal(fs.readdirSync(dir).filter(f => f.startsWith('.tmp-')).length, 0, 'sem arquivo temporário sobrando');
-  atomicWriteJson(out, { ...payload, byFile: { 'tests/x.test.js': { status: 'PASS', SHA256: 'b'.repeat(64) } } });
+  const updated = { ...payload, byFile: { 'tests/x.test.js': { status: 'PASS', SHA256: 'b'.repeat(64) } } };
+  expectedHash = atomicWriteJson(out, updated, expectedHash);
+  assert.throws(() => atomicWriteJson(out, payload, '0'.repeat(64)), /RESULT_FILE_CHANGED_DURING_RUN/);
   assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).byFile['tests/x.test.js'].status, 'PASS');
   fs.rmSync(dir, { recursive: true, force: true });
 });

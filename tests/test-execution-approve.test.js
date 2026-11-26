@@ -1,87 +1,92 @@
-// Teste permanente do gerador de aprovações (test-execution-approve.js).
-// Usa fixtures temporárias e nunca modifica o arquivo oficial de aprovações.
 'use strict';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
-const { execSync } = require('node:child_process');
+const { createApprovalPlan, parseArgs } = require('../scripts/qa/test-execution-approval-core.js');
+const { parseExisting } = require('../scripts/qa/test-execution-approve.js');
+const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
-const ROOT = path.resolve(__dirname, '..');
-const APPROVE_SCRIPT = path.join(ROOT, 'scripts', 'qa', 'test-execution-approve.js');
-const OFFICIAL_APPROVALS = path.join(ROOT, 'scripts', 'qa', 'test-execution-approvals.json');
+const sourceA = 'const value = 1;\n';
+const sourceB = 'const value = 2;\n';
+const itemA = { PATH: 'tests/a.test.js', KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
+const itemB = { PATH: 'tests/b.test.js', KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
+const decision = { RUN_POLICY: 'run', JUSTIFICATION: 'Teste local puro, sem rede ou escrita.' };
 
-const TMP_ROOT = path.join(ROOT, '.qa-state', 'sandbox-executor', 'ro', '_approve-generator-test');
-
-function sha256File(abs) {
-  return crypto.createHash('sha256').update(fs.readFileSync(abs, 'utf8'), 'utf8').digest('hex');
+function plan({ requestedPaths = [], items = [itemA, itemB], decisions = { [itemA.PATH]: decision, [itemB.PATH]: decision }, existing = {}, sources = { [itemA.PATH]: sourceA, [itemB.PATH]: sourceB }, forceRenew = false } = {}) {
+  return createApprovalPlan({ items, decisions, existing, requestedPaths, forceRenew, readSource: item => sources[item.PATH] });
 }
 
-function cleanup() {
-  if (fs.existsSync(TMP_ROOT)) fs.rmSync(TMP_ROOT, { recursive: true, force: true });
-}
-
-function setupFixture() {
-  cleanup();
-  fs.mkdirSync(TMP_ROOT, { recursive: true });
-  // Cópia temporária do arquivo de aprovações para não tocar no oficial
-  const tmpApprovals = path.join(TMP_ROOT, 'test-execution-approvals.json');
-  const official = fs.readFileSync(OFFICIAL_APPROVALS, 'utf8');
-  fs.writeFileSync(tmpApprovals, official, 'utf8');
-  return tmpApprovals;
-}
-
-test('approval generator: dry-run nao modifica o arquivo oficial de aprovacoes', (t) => {
-  const beforeHash = sha256File(OFFICIAL_APPROVALS);
-  const output = execSync('node "' + APPROVE_SCRIPT + '" --check', { cwd: ROOT, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
-  const afterHash = sha256File(OFFICIAL_APPROVALS);
-  assert.equal(beforeHash, afterHash, 'dry-run nao deve modificar o arquivo oficial');
-  assert.ok(output.includes('DRY-RUN'), 'deve informar modo DRY-RUN');
-  console.log(output.trim().split('\n').slice(0, 3).join(' | '));
+test('approval generator: gravacao sem arquivo explicitamente selecionado e negada', () => {
+  assert.throws(() => parseArgs(['--write']), /EXPLICIT_APPROVAL_REQUIRED/);
 });
 
-test('approval generator: modo write com --force-renew so aceito quando explicitamente informado', (t) => {
-  const tmpApprovals = setupFixture();
-  // Executar o script apontando para o arquivo temporario nao e possivel diretamente
-  // (o script usa caminho fixo). Em vez disso, verificamos que o script aceita --force-renew
-  // sem erro de sintaxe em modo check.
-  const output = execSync('node "' + APPROVE_SCRIPT + '" --check --force-renew', { cwd: ROOT, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
-  assert.ok(output.includes('DRY-RUN'), '--force-renew so tem efeito em modo write');
-  const afterHash = sha256File(OFFICIAL_APPROVALS);
-  const beforeHash = sha256File(OFFICIAL_APPROVALS);
-  assert.equal(beforeHash, afterHash, 'check com force-renew nao deve modificar o arquivo oficial');
-  cleanup();
+test('approval generator: caminhos fora de tests e traversal sao negados', () => {
+  assert.throws(() => parseArgs(['--write', '--approve', 'scripts/qa/example.js']), /APPROVE_PATH_INVALID/);
+  assert.throws(() => parseArgs(['--write', '--approve', 'tests/../scripts/qa/example.js']), /APPROVE_PATH_INVALID/);
+  assert.throws(() => parseArgs(['--write', '--approve', 'tests\\..\\scripts\\qa\\example.js']), /APPROVE_PATH_INVALID/);
+  assert.throws(() => parseArgs(['--write', '--approve', 'tests//example.test.js']), /APPROVE_PATH_INVALID/);
 });
 
-test('approval generator: entradas existentes sao preservadas (nao sobrescritas)', (t) => {
-  const tmpApprovals = setupFixture();
-  const before = JSON.parse(fs.readFileSync(tmpApprovals, 'utf8'));
-  const sampleKey = Object.keys(before.approvals || {})[0];
-  const beforeEntry = before.approvals[sampleKey];
-  // Verificar que o script nao remove entradas existentes em modo check (nao grava nada)
-  execSync('node "' + APPROVE_SCRIPT + '" --check', { cwd: ROOT, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
-  const after = JSON.parse(fs.readFileSync(OFFICIAL_APPROVALS, 'utf8'));
-  assert.ok(after.approvals[sampleKey], 'entrada existente deve ser preservada');
-  assert.equal(after.approvals[sampleKey].SHA256, beforeEntry.SHA256, 'hash da entrada existente deve ser preservado');
-  cleanup();
+test('approval generator: arquivo oficial malformado ou com caminhos nao canonicos e recusado', () => {
+  const valid = { approvals: {
+    [itemA.PATH]: { SHA256: 'a'.repeat(64) },
+    'scripts/qa/test-runner-policy.js': { SHA256: 'b'.repeat(64) },
+  } };
+  assert.deepEqual(parseExisting(Buffer.from(JSON.stringify(valid))), valid);
+  assert.throws(() => parseExisting(Buffer.from(JSON.stringify({ approvals: [] }))), /APPROVALS_FILE_INVALID/);
+  assert.throws(() => parseExisting(Buffer.from(JSON.stringify({ approvals: { 'tests/../outside.js': { SHA256: 'a'.repeat(64) } } }))), /APPROVAL_ENTRY_INVALID/);
+  assert.throws(() => parseExisting(Buffer.from(JSON.stringify({ approvals: { [itemA.PATH]: { SHA256: 'bad' } } }))), /APPROVAL_ENTRY_INVALID/);
 });
 
-test('approval generator: gravacao atomica nao deixa arquivos temporarios', (t) => {
-  // O script so grava em modo write, que nao executamos aqui para nao modificar o oficial.
-  // Verificar que nao ha arquivos .tmp. remanescentes do diretorio oficial
-  const qaDir = path.join(ROOT, 'scripts', 'qa');
-  const tmpFiles = fs.readdirSync(qaDir).filter(f => f.startsWith('test-execution-approvals.json.tmp.'));
-  assert.equal(tmpFiles.length, 0, 'nenhum arquivo temporario remanescente');
+test('approval generator: modos conflitantes e renovacao fora de write sao negados', () => {
+  assert.throws(() => parseArgs(['--check', '--write', '--approve', itemA.PATH]), /MODE_CONFLICT/);
+  assert.throws(() => parseArgs(['--force-renew', '--approve', itemA.PATH]), /FORCE_RENEW_REQUIRES_WRITE/);
 });
 
-test('approval generator: nao aprova arquivo sem revisao (hash divergente bloqueado sem --force-renew)', (t) => {
-  const beforeHash = sha256File(OFFICIAL_APPROVALS);
-  // Simular divergencia: nao podemos modificar o oficial, mas o script em modo check
-  // reportaria divergencias sem modificar. Verificar que o script roda sem modificar.
-  execSync('node "' + APPROVE_SCRIPT + '" --check', { cwd: ROOT, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
-  const afterHash = sha256File(OFFICIAL_APPROVALS);
-  assert.equal(beforeHash, afterHash, 'check nao deve modificar o arquivo oficial mesmo com divergencias');
+test('approval generator: plano atualiza somente arquivo explicitamente indicado', () => {
+  const args = parseArgs(['--write', '--approve', itemA.PATH]);
+  const result = plan({ requestedPaths: args.approvePaths });
+  assert.deepEqual(result.updated, [itemA.PATH]);
+  assert.equal(result.canWrite, true);
+  assert.equal(result.approvals[itemA.PATH].SHA256, sha256(sourceA));
+  assert.equal(Object.hasOwn(result.approvals, itemB.PATH), false);
 });
 
-cleanup();
+test('approval generator: aprovacoes nao selecionadas sao preservadas', () => {
+  const existing = { 'tests/legacy.test.js': { SHA256: 'f'.repeat(64), METHOD: 'reviewed' } };
+  const result = plan({ requestedPaths: [itemA.PATH], existing });
+  assert.deepEqual(result.approvals['tests/legacy.test.js'], existing['tests/legacy.test.js']);
+  assert.equal(result.updated.length, 1);
+});
+
+test('approval generator: hash divergente requer revisao explicita do arquivo', () => {
+  const existing = { [itemA.PATH]: { SHA256: 'f'.repeat(64) } };
+  const denied = plan({ requestedPaths: [itemA.PATH], existing });
+  assert.equal(denied.denied.length, 1);
+  assert.equal(denied.canWrite, false);
+  const renewed = plan({ requestedPaths: [itemA.PATH], existing, forceRenew: true });
+  assert.deepEqual(renewed.updated, [itemA.PATH]);
+  assert.equal(renewed.approvals[itemA.PATH].SHA256, sha256(sourceA));
+});
+
+test('approval generator: politica ausente ou fonte nao legivel falha fechada', () => {
+  const noDecision = plan({ requestedPaths: [itemA.PATH], decisions: {} });
+  assert.equal(noDecision.canWrite, false);
+  assert.match(noDecision.denied[0].reason, /RUN_POLICY/);
+  const noSource = plan({ requestedPaths: [itemA.PATH], sources: {} });
+  assert.equal(noSource.canWrite, false);
+  assert.equal(noSource.denied[0].reason, 'FONTE_NAO_LEGIVEL');
+});
+
+test('approval generator: ALLOW_SIGNALS com formato invalido falha fechado', () => {
+  const invalid = plan({ requestedPaths: [itemA.PATH], decisions: { [itemA.PATH]: { ...decision, ALLOW_SIGNALS: 'FS_WRITE' } } });
+  assert.equal(invalid.canWrite, false);
+  assert.equal(invalid.denied[0].reason, 'ALLOW_SIGNALS_INVALIDOS');
+});
+
+test('approval generator: teste executado pela cadeia oficial nao pode receber aprovacao extra', () => {
+  const official = { ...itemA, EXECUTED_BY_TEST_CHAIN: true };
+  const result = plan({ requestedPaths: [itemA.PATH], items: [official] });
+  assert.equal(result.canWrite, false);
+  assert.equal(result.denied[0].reason, 'TESTE_NAO_ELEGIVEL');
+});

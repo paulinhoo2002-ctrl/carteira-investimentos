@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { sha256 } = require('./test-execution-policy.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -42,9 +43,13 @@ function classifyResult(result, summary, pattern = null) {
   return result.status === 0 && complete ? 'PASS' : 'FAIL';
 }
 
-function resolveResultPath(name, root) {
+function resolveResultPath(name, root, { sandboxEvidence = false } = {}) {
   if (typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/i.test(name) || name.includes('..')) {
     throw new Error('RESULT_PATH_DENIED: use somente nome de arquivo .json, sem diretórios.');
+  }
+  if (sandboxEvidence) {
+    if (process.platform !== 'win32') throw new Error('SANDBOX_EVIDENCE_REQUIRES_WINDOWS');
+    return path.win32.resolve('C:\\qa\\evidence', name);
   }
   return path.resolve(root, RESULT_DIR, name);
 }
@@ -185,21 +190,36 @@ function collectDependencies(itemPath, source, { readFile = readFileOnce } = {})
   return deps;
 }
 
-function atomicWriteJson(out, payload) {
+function atomicWriteJson(out, payload, expectedHash = null) {
   const dir = path.dirname(out);
-  const tmp = path.join(dir, `.tmp-${path.basename(out)}-${process.pid}`);
+  const tmp = path.join(dir, `.tmp-${path.basename(out)}-${process.pid}-${crypto.randomBytes(8).toString('hex')}`);
+  const exists = fs.existsSync(out);
+  if (exists !== (typeof expectedHash === 'string')) throw new Error(exists ? 'RESULT_FILE_EXISTS_UNVERIFIED' : 'RESULT_FILE_MISSING_DURING_UPDATE');
+  if (expectedHash !== null && !/^[a-f0-9]{64}$/i.test(expectedHash)) throw new Error('RESULT_HASH_INVALID');
+  if (exists) {
+    const stat = fs.lstatSync(out);
+    if (!stat.isFile() || stat.isSymbolicLink() || sha256(fs.readFileSync(out)) !== expectedHash) throw new Error('RESULT_FILE_CHANGED_DURING_RUN');
+  }
   let fd;
   try {
     fd = fs.openSync(tmp, 'wx');
     fs.writeSync(fd, JSON.stringify(payload, null, 2), 0, 'utf8');
+    fs.fsyncSync(fd);
     fs.closeSync(fd);
     fd = null;
-    fs.renameSync(tmp, out);
+    if (exists) {
+      const current = fs.lstatSync(out);
+      if (!current.isFile() || current.isSymbolicLink() || sha256(fs.readFileSync(out)) !== expectedHash) throw new Error('RESULT_FILE_CHANGED_BEFORE_UPDATE');
+      fs.renameSync(tmp, out);
+    } else {
+      fs.linkSync(tmp, out);
+      fs.unlinkSync(tmp);
+    }
+    return sha256(fs.readFileSync(out));
   } finally {
     if (fd != null) {
       try { fs.closeSync(fd); } catch {}
     }
-    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
   }
 }
 

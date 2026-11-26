@@ -1,156 +1,365 @@
 #!/usr/bin/env node
-// Gera snapshot sanitizado e verificável para execução futura em sandbox isolado.
-// Lê um manifesto de arquivos, computa SHA-256 de cada um, resolve dependências
-// estáticas locais (grafo transitivo), verifica aprovações vigentes e escreve o
-// snapshot com hash de integridade. Não executa nenhum teste.
-// Uso: node scripts/qa/snapshot-sanitizer.js <manifesto.json> <saida.json>
+// Build an immutable, hash-pinned snapshot for execution in Windows Sandbox.
 'use strict';
+
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { isBuiltin } = require('node:module');
+const { readRegularFile } = require('./secure-file.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const LOCAL_IMPORT = /(?:require|import)\s*\(\s*['"](\.\.?\/[^'"]+)['"]\)|import\s+['"](\.\.?\/[^'"]+)['"]|from\s+['"](\.\.?\/[^'"]+)['"]/g;
+const LOCAL_IMPORT = /(?:\brequire\s*\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)|\bimport\s*\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)|\bimport\s*['"](\.\.?\/[^'"]+)['"]|\bfrom\s*['"](\.\.?\/[^'"]+)['"])/g;
+const MODULE_SPECIFIER = /(?:\brequire\s*\(\s*|\bimport\s*(?:\(\s*)?|\bfrom\s+)(['"])([^'"]+)\1/g;
+const NON_LITERAL_IMPORT = /\b(?:import|require)\s*\(\s*(?!['"])/g;
+const HASH = /^[a-f0-9]{64}$/i;
+const HEAD = /^[a-f0-9]{40}$/i;
 
-function sha256File(abs) {
-  return crypto.createHash('sha256').update(fs.readFileSync(abs, 'utf8'), 'utf8').digest('hex');
+function sha256(bytes) {
+  return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
-function relPosix(abs) {
-  return path.relative(ROOT, abs).split(path.sep).join('/');
+function relPosix(abs, root = ROOT) {
+  return path.relative(root, abs).split(path.sep).join('/');
 }
 
-function isWithinRoot(abs) {
-  const rel = path.relative(ROOT, abs);
+function isWithinRoot(abs, root = ROOT) {
+  const rel = path.relative(root, abs);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
-function loadApprovals(approvalsPath) {
-  const p = approvalsPath || path.join(ROOT, 'scripts/qa', 'test-execution-approvals.json');
-  if (!fs.existsSync(p)) return {};
-  return JSON.parse(fs.readFileSync(p, 'utf8')).approvals || {};
+function loadApprovals(approvalsPath = path.join(ROOT, 'scripts/qa/test-execution-approvals.json'), root = ROOT) {
+  const realRoot = fs.realpathSync(root);
+  const abs = path.resolve(approvalsPath);
+  const relative = path.relative(realRoot, abs);
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error('APROVACOES_FORA_DA_RAIZ');
+  const parsed = JSON.parse(readRegularFile(realRoot, relative.split(path.sep).join('/')).toString('utf8'));
+  if (!parsed || typeof parsed.approvals !== 'object' || Array.isArray(parsed.approvals)) {
+    throw new Error('APROVACOES_INVALIDAS');
+  }
+  return parsed.approvals;
+}
+
+function approvalFor(approvals, rel, bytes, errors, unapproved) {
+  const entry = approvals[rel];
+  const currentHash = sha256(bytes);
+  if (!entry || !HASH.test(entry.SHA256 || '')) {
+    errors.push({ path: rel, reason: 'APROVACAO_AUSENTE_OU_INVALIDA' });
+    unapproved.push({ path: rel, reason: 'APROVACAO_AUSENTE_OU_INVALIDA' });
+    return { hash: currentHash, approved: false };
+  }
+  if (entry.SHA256.toLowerCase() !== currentHash) {
+    errors.push({ path: rel, reason: 'HASH_DIVERGENTE' });
+    unapproved.push({ path: rel, reason: 'HASH_DIVERGENTE' });
+    return { hash: currentHash, approved: false };
+  }
+  return { hash: currentHash, approved: true };
+}
+
+function manifestApprovalFor(entry, rel, bytes, approvals, errors, unapproved) {
+  if (rel.startsWith('tests/')) {
+    const approval = approvalFor(approvals, rel, bytes, errors, unapproved);
+    if (entry.SHA256 !== undefined && (!HASH.test(entry.SHA256 || '') || entry.SHA256.toLowerCase() !== approval.hash)) {
+      errors.push({ path: rel, reason: 'HASH_MANIFESTO_DIVERGENTE' });
+      unapproved.push({ path: rel, reason: 'HASH_MANIFESTO_DIVERGENTE' });
+      return { hash: approval.hash, approved: false };
+    }
+    return approval;
+  }
+  if (entry.SHA256 !== undefined) {
+    const currentHash = sha256(bytes);
+    if (!HASH.test(entry.SHA256 || '')) {
+      errors.push({ path: rel, reason: 'HASH_MANIFESTO_INVALIDO' });
+      unapproved.push({ path: rel, reason: 'HASH_MANIFESTO_INVALIDO' });
+      return { hash: currentHash, approved: false };
+    }
+    if (entry.SHA256.toLowerCase() !== currentHash) {
+      errors.push({ path: rel, reason: 'HASH_MANIFESTO_DIVERGENTE' });
+      unapproved.push({ path: rel, reason: 'HASH_MANIFESTO_DIVERGENTE' });
+      return { hash: currentHash, approved: false };
+    }
+    return { hash: currentHash, approved: true };
+  }
+  const currentHash = sha256(bytes);
+  errors.push({ path: rel, reason: 'HASH_MANIFESTO_AUSENTE' });
+  unapproved.push({ path: rel, reason: 'HASH_MANIFESTO_AUSENTE' });
+  return { hash: currentHash, approved: false };
 }
 
 function buildSnapshot(manifest, options = {}) {
-  const approvals = loadApprovals(options.approvalsPath);
-  const files = {};
-  const dependencies = {};
+  const root = path.resolve(options.root || ROOT);
+  const realRoot = fs.realpathSync(root);
+  const approvals = loadApprovals(options.approvalsPath || path.join(root, 'scripts/qa/test-execution-approvals.json'), realRoot);
+  const files = Object.create(null);
+  const dependencies = Object.create(null);
   const unapproved = [];
   const errors = [];
+  const processed = new Set();
+  const queue = [];
+  const entries = Array.isArray(manifest?.files) ? manifest.files : [];
 
-  for (const entry of manifest.files || []) {
-    const entryPath = path.resolve(ROOT, entry.path);
-    if (!isWithinRoot(entryPath)) {
+  if (!HEAD.test(manifest?.head || '')) errors.push({ path: '<manifest>', reason: 'HEAD_INVALIDO' });
+  if (options.actualHead && manifest.head !== options.actualHead) errors.push({ path: '<manifest>', reason: 'HEAD_DIVERGENTE' });
+  if (typeof manifest?.branch !== 'string' || !manifest.branch.trim()) errors.push({ path: '<manifest>', reason: 'BRANCH_AUSENTE' });
+  if (options.actualBranch && manifest.branch !== options.actualBranch) errors.push({ path: '<manifest>', reason: 'BRANCH_DIVERGENTE' });
+  if (!entries.length) errors.push({ path: '<manifest>', reason: 'MANIFESTO_VAZIO' });
+
+  const seen = new Set();
+  for (const entry of entries) {
+    if (!entry || typeof entry.path !== 'string' || !entry.path.trim() || entry.path.includes('\\') || entry.path.includes('\0') || path.posix.isAbsolute(entry.path) || path.win32.isAbsolute(entry.path) || entry.path.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) {
+      errors.push({ path: entry?.path || '', reason: 'CAMINHO_INVALIDO' });
+      continue;
+    }
+    if (entry.readonly !== true) errors.push({ path: entry.path, reason: 'ARQUIVO_DEVE_SER_SOMENTE_LEITURA' });
+    const abs = path.resolve(root, entry.path);
+    if (!isWithinRoot(abs, root)) {
       errors.push({ path: entry.path, reason: 'FORA_DA_RAIZ' });
       continue;
     }
-    if (!fs.existsSync(entryPath)) {
-      errors.push({ path: entry.path, reason: 'NAO_ENCONTRADO' });
+    const rel = relPosix(abs, root);
+    const duplicateKey = process.platform === 'win32' ? rel.toLowerCase() : rel;
+    if (seen.has(duplicateKey)) {
+      errors.push({ path: rel, reason: 'CAMINHO_DUPLICADO' });
       continue;
     }
-    try {
-      const stat = fs.lstatSync(entryPath);
-      if (stat.isSymbolicLink()) {
-        errors.push({ path: entry.path, reason: 'SYMLINK_NAO_PERMITIDO' });
-        continue;
-      }
-    } catch {
-      errors.push({ path: entry.path, reason: 'ESTAT_INDISPONIVEL' });
-      continue;
-    }
-    const hash = sha256File(entryPath);
-    const rel = relPosix(entryPath);
-    files[rel] = {
-      sha256: hash,
-      bytes: fs.statSync(entryPath).size,
-      readonly: entry.readonly !== false,
-      aprovado: !!approvals[rel],
-      hashAprovadoConferido: approvals[rel] ? approvals[rel].SHA256 === hash : null,
-    };
-
-    // Grafo de dependências transitivas (estáticas locais).
-    const src = fs.readFileSync(entryPath, 'utf8');
-    const deps = [];
-    const visited = new Set();
-    const stack = [{ abs: entryPath, src }];
-    while (stack.length) {
-      const { abs: curAbs, src: curSrc } = stack.pop();
-      if (visited.has(curAbs)) continue;
-      visited.add(curAbs);
-      for (const m of curSrc.matchAll(LOCAL_IMPORT)) {
-        const rel = m[1] || m[2] || m[3];
-        let depAbs;
-        try { depAbs = path.resolve(path.dirname(curAbs), rel); } catch {
-          deps.push({ path: rel, reason: 'CAMINHO_INVALIDO' });
-          continue;
-        }
-        if (!isWithinRoot(depAbs)) {
-          deps.push({ path: rel, reason: 'FORA_DA_RAIZ' });
-          continue;
-        }
-        let depSrc;
-        try { depSrc = fs.readFileSync(depAbs, 'utf8'); } catch {
-          deps.push({ path: relPosix(depAbs), reason: 'NAO_ENCONTRADO' });
-          continue;
-        }
-        const depRel = relPosix(depAbs);
-        const depHash = crypto.createHash('sha256').update(depSrc, 'utf8').digest('hex');
-        const isBuildArtifact = depRel.startsWith('modern/dist/');
-        const a = approvals[depRel];
-        const aprovado = isBuildArtifact || (!!a && a.SHA256 === depHash);
-        if (!aprovado && !isBuildArtifact) unapproved.push({ origem: rel, dependencia: depRel });
-        deps.push({ path: depRel, sha256: depHash, aprovado, buildArtifact: isBuildArtifact });
-        stack.push({ abs: depAbs, src: depSrc });
-      }
-    }
-    dependencies[rel] = deps;
+    seen.add(duplicateKey);
+    queue.push({ abs, rel, rootFile: true, origin: '<manifest>', manifestEntry: entry });
   }
 
-  const integrity = crypto.createHash('sha256')
-    .update(JSON.stringify({ files, dependencies }, null, 2), 'utf8')
-    .digest('hex');
+  while (queue.length) {
+    const item = queue.shift();
+    if (processed.has(item.abs)) continue;
+    processed.add(item.abs);
+    let bytes;
+    try {
+      bytes = readRegularFile(realRoot, item.rel);
+    } catch (error) {
+      errors.push({ path: item.rel, reason: error.code === 'ENOENT' ? 'NAO_ENCONTRADO' : (error.message || 'LEITURA_NEGADA') });
+      if (!item.rootFile) dependencies[item.origin].push({ path: item.rel, reason: error.message || 'LEITURA_NEGADA' });
+      continue;
+    }
 
-  return {
-    generatedAt: new Date().toISOString(),
-    head: manifest.head || '',
-    branch: manifest.branch || '',
+    const approval = item.rootFile
+      ? manifestApprovalFor(item.manifestEntry, item.rel, bytes, approvals, errors, unapproved)
+      : approvalFor(approvals, item.rel, bytes, errors, unapproved);
+    const record = {
+      sha256: approval.hash,
+      bytes: bytes.length,
+      readonly: true,
+      aprovado: approval.approved,
+      hashAprovadoConferido: approval.approved,
+      contentBase64: bytes.toString('base64'),
+    };
+    if (item.rootFile) files[item.rel] = record;
+    else dependencies[item.origin].push({ path: item.rel, ...record });
+
+    const source = bytes.toString('utf8');
+    for (const match of source.matchAll(NON_LITERAL_IMPORT)) {
+      const finding = { path: item.rel, reason: 'IMPORT_DINAMICO_NAO_RESOLVIDO' };
+      errors.push(finding);
+      if (!item.rootFile) dependencies[item.origin].push(finding);
+    }
+
+    const localSpecs = new Set();
+    for (const match of source.matchAll(MODULE_SPECIFIER)) {
+      const specifier = match[2];
+      if (specifier.startsWith('./') || specifier.startsWith('../')) localSpecs.add(specifier);
+      else if (!isBuiltin(specifier)) {
+        const finding = { path: item.rel, dependency: specifier, reason: 'DEPENDENCIA_EXTERNA_NAO_PINADA' };
+        errors.push(finding);
+        if (!item.rootFile) dependencies[item.origin].push(finding);
+      }
+    }
+
+    const childDeps = [];
+    for (const match of source.matchAll(LOCAL_IMPORT)) {
+      const specifier = match[1] || match[2] || match[3] || match[4];
+      if (localSpecs.has(specifier)) childDeps.push(specifier);
+    }
+    dependencies[item.rel] = dependencies[item.rel] || [];
+    for (const specifier of new Set(childDeps)) {
+      const depAbs = path.resolve(path.dirname(item.abs), specifier);
+      if (!isWithinRoot(depAbs, realRoot)) {
+        const finding = { path: specifier, reason: 'DEPENDENCIA_FORA_DA_RAIZ' };
+        dependencies[item.rel].push(finding);
+        errors.push({ path: item.rel, ...finding });
+        continue;
+      }
+      const depRel = relPosix(depAbs, realRoot);
+      dependencies[item.rel].push({ path: depRel, pending: true });
+      queue.push({ abs: depAbs, rel: depRel, rootFile: false, origin: item.rel });
+    }
+  }
+
+  for (const list of Object.values(dependencies)) {
+    for (const dep of list) {
+      if (dep.pending) {
+        const payload = files[dep.path] || Object.values(dependencies).flat().find(x => x.path === dep.path && x.contentBase64);
+        const record = payload || {};
+        Object.assign(dep, record);
+        delete dep.pending;
+        if (!record.contentBase64) {
+          dep.reason = 'DEPENDENCIA_NAO_RESOLVIDA';
+          errors.push({ path: dep.path, reason: dep.reason });
+        }
+      }
+    }
+  }
+
+  const executable = entries.length > 0 && HEAD.test(manifest?.head || '') && errors.length === 0 && unapproved.length === 0;
+  const snapshot = {
+    generatedAt: options.generatedAt || new Date().toISOString(),
+    head: manifest?.head || '',
+    branch: manifest?.branch || '',
     runtime: 'node',
-    node: process.version,
+    node: options.nodeVersion || process.version,
     policy: 'fail-closed',
-    isolamento: { redeExterna: 'desabilitada', processoHost: 'nao-executado' },
-    toctou: 'leitura-unica-dos-bytes-mitigacao-nao-comprovada',
+    isolamento: { redeExterna: 'somente-configuracao-wsb', processoHost: 'nao-executado' },
+    toctou: 'hash-dos-bytes-copiados; leitura-segura-com-validacao-de-caminho',
+    executavel: executable,
     files,
     dependencies,
     dependenciasNaoAprovadas: unapproved,
     erros: errors,
-    integridade: integrity,
-    executavel: unapproved.length === 0 && errors.length === 0,
   };
+  return { ...snapshot, integridade: snapshotIntegrity(snapshot) };
+}
+
+function snapshotIntegrity(snapshot) {
+  return sha256(Buffer.from(JSON.stringify({
+    generatedAt: snapshot.generatedAt,
+    head: snapshot.head || '',
+    branch: snapshot.branch || '',
+    runtime: snapshot.runtime,
+    node: snapshot.node,
+    policy: snapshot.policy,
+    isolamento: snapshot.isolamento,
+    toctou: snapshot.toctou,
+    executavel: snapshot.executavel,
+    files: snapshot.files,
+    dependencies: snapshot.dependencies,
+    dependenciasNaoAprovadas: snapshot.dependenciasNaoAprovadas,
+    erros: snapshot.erros,
+  }), 'utf8'));
+}
+
+function assertSafeDirectory(dir, root, { allowNonEmpty = false } = {}) {
+  const realRoot = fs.realpathSync(root);
+  const abs = path.resolve(dir);
+  if (!isWithinRoot(abs, realRoot)) throw new Error('DESTINO_FORA_DA_RAIZ');
+  let current = realRoot;
+  for (const segment of path.relative(realRoot, abs).split(path.sep)) {
+    current = path.join(current, segment);
+    if (fs.existsSync(current)) {
+      const stat = fs.lstatSync(current);
+      if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error('DIRETORIO_DESTINO_INVALIDO');
+      const real = fs.realpathSync(current);
+      if (!isWithinRoot(real, realRoot)) throw new Error('DIRETORIO_DESTINO_FORA_DA_RAIZ');
+    } else {
+      fs.mkdirSync(current);
+    }
+  }
+  if (!allowNonEmpty && fs.readdirSync(abs).length) throw new Error('DIRETORIO_DESTINO_NAO_VAZIO');
+  return abs;
+}
+
+function materializeSnapshot(snapshot, targetDir, root = ROOT) {
+  if (!snapshot || snapshot.policy !== 'fail-closed' || !HEAD.test(snapshot.head || '') || typeof snapshot.branch !== 'string' || !snapshot.branch.trim() || snapshot.executavel !== true || !Array.isArray(snapshot.erros) || snapshot.erros.length || !Array.isArray(snapshot.dependenciasNaoAprovadas) || snapshot.dependenciasNaoAprovadas.length) {
+    throw new Error('SNAPSHOT_NAO_EXECUTAVEL');
+  }
+  if (!HASH.test(snapshot.integridade || '') || snapshotIntegrity(snapshot) !== snapshot.integridade) throw new Error('INTEGRIDADE_DO_SNAPSHOT_INVALIDA');
+  const target = assertSafeDirectory(targetDir, path.resolve(root));
+  assertSafeDirectory(target, root);
+  const entries = [];
+  for (const [rel, record] of Object.entries(snapshot.files)) entries.push([rel, record]);
+  for (const list of Object.values(snapshot.dependencies)) {
+    for (const record of list) if (record.contentBase64) entries.push([record.path, record]);
+  }
+  const unique = new Map();
+  for (const [rel, record] of entries) {
+    const existing = unique.get(rel);
+    if (existing && (existing.sha256 !== record.sha256 || existing.contentBase64 !== record.contentBase64)) throw new Error('SNAPSHOT_PATH_CONFLICT');
+    unique.set(rel, record);
+  }
+  for (const [rel, record] of unique) {
+    const bytes = Buffer.from(record.contentBase64, 'base64');
+    if (bytes.length !== record.bytes || sha256(bytes) !== record.sha256) throw new Error('HASH_DE_SNAPSHOT_INVALIDO');
+    const dest = path.resolve(target, rel);
+    if (!isWithinRoot(dest, target)) throw new Error('DESTINO_DE_ARQUIVO_FORA_DO_SNAPSHOT');
+    const parent = path.dirname(dest);
+    const relativeParent = path.relative(target, parent);
+    let current = target;
+    if (relativeParent) {
+      for (const segment of relativeParent.split(path.sep)) {
+        current = path.join(current, segment);
+        if (fs.existsSync(current)) {
+          const stat = fs.lstatSync(current);
+          if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error('DIRETORIO_INTERNO_INVALIDO');
+        } else {
+          fs.mkdirSync(current);
+        }
+      }
+    }
+    fs.writeFileSync(dest, bytes, { flag: 'wx' });
+  }
+  const manifestPath = path.join(target, '.qa-snapshot.json');
+  fs.writeFileSync(manifestPath, JSON.stringify({ head: snapshot.head, branch: snapshot.branch, integridade: snapshot.integridade }, null, 2) + '\n', { flag: 'wx' });
+  return target;
 }
 
 function main() {
-  const manifestoPath = process.argv[2];
-  const saidaPath = process.argv[3];
-  if (!manifestoPath || !saidaPath) {
-    throw new Error('USO: node scripts/qa/snapshot-sanitizer.js <manifesto.json> <saida.json>');
+  const [manifestoPath, saidaDir] = process.argv.slice(2);
+  if (!manifestoPath || !saidaDir || process.argv.length !== 4) {
+    throw new Error('USO: node scripts/qa/snapshot-sanitizer.js <manifesto.json> <pasta-evidence>');
   }
-  const manifestoAbs = path.resolve(ROOT, manifestoPath);
-  const saidaAbs = path.resolve(ROOT, saidaPath);
-  if (!fs.existsSync(manifestoAbs)) throw new Error('MANIFESTO_NAO_ENCONTRADO: ' + manifestoPath);
-  const manifesto = JSON.parse(fs.readFileSync(manifestoAbs, 'utf8'));
-  const snapshot = buildSnapshot(manifesto);
-  const saidaDir = path.dirname(saidaAbs);
-  if (!fs.existsSync(saidaDir)) fs.mkdirSync(saidaDir, { recursive: true });
-  fs.writeFileSync(saidaAbs, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
-  console.log(JSON.stringify({
-    saida: saidaPath,
-    arquivos: Object.keys(snapshot.files).length,
-    dependenciasNaoAprovadas: snapshot.dependenciasNaoAprovadas.length,
-    erros: snapshot.erros.length,
-    executavel: snapshot.executavel,
-    integridade: snapshot.integridade,
-  }));
+  const manifestAbs = path.resolve(ROOT, manifestoPath);
+  const evidenceDir = path.resolve(ROOT, saidaDir);
+  const expectedEvidenceDir = path.resolve(ROOT, '.qa-state/sandbox-executor/evidence');
+  if (manifestAbs !== path.resolve(ROOT, '.qa-state/sandbox-executor/manifesto-entrada.json')) throw new Error('MANIFESTO_FORA_DO_DESTINO_APROVADO');
+  if (evidenceDir !== expectedEvidenceDir) throw new Error('SAIDA_FORA_DO_DESTINO_APROVADO');
+
+  const manifestBytes = readRegularFile(ROOT, path.relative(ROOT, manifestAbs).split(path.sep).join('/'));
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
+  const actualHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const actualBranch = execFileSync('git', ['branch', '--show-current'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const snapshot = buildSnapshot(manifest, { actualHead, actualBranch, nodeVersion: process.version });
+  console.log(JSON.stringify({ pastaSaida: saidaDir, arquivos: Object.keys(snapshot.files).length, dependenciasNaoAprovadas: snapshot.dependenciasNaoAprovadas.length, erros: snapshot.erros.length, executavel: snapshot.executavel, integridade: snapshot.integridade }));
+  if (!snapshot.executavel) {
+    process.exitCode = 1;
+    return;
+  }
+  const outputAbs = path.join(evidenceDir, `snapshot-${snapshot.integridade.slice(0, 12)}.json`);
+  if (fs.existsSync(outputAbs)) throw new Error('SAIDA_EXISTENTE_PRESERVADA');
+
+  const snapshotDir = path.join(ROOT, '.qa-state/sandbox-executor', `snapshot-${snapshot.integridade.slice(0, 12)}`);
+  const resultDir = path.join(ROOT, '.qa-state/sandbox-executor', `evidence-write-${snapshot.integridade.slice(0, 12)}`);
+  const wsbPath = path.join(evidenceDir, `executor-${snapshot.integridade.slice(0, 12)}.wsb`);
+  assertSafeDirectory(evidenceDir, ROOT, { allowNonEmpty: true });
+  if (fs.existsSync(snapshotDir)) throw new Error('SNAPSHOT_EXISTENTE_PRESERVADO');
+  if (fs.existsSync(resultDir)) throw new Error('PASTA_DE_EVIDENCIAS_EXISTENTE_PRESERVADA');
+  if (fs.existsSync(wsbPath)) throw new Error('EXECUTOR_EXISTENTE_PRESERVADO');
+  const tempDir = path.join(ROOT, '.qa-state/sandbox-executor', `.snapshot-tmp-${process.pid}-${crypto.randomBytes(8).toString('hex')}`);
+  materializeSnapshot(snapshot, tempDir, ROOT);
+  fs.renameSync(tempDir, snapshotDir);
+  assertSafeDirectory(resultDir, ROOT);
+  const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const wsb = `<Configuration><Networking>Disable</Networking><vGPU>Disable</vGPU><ProtectedClient>Enable</ProtectedClient><ClipboardRedirection>Disable</ClipboardRedirection><AudioInput>Disable</AudioInput><VideoInput>Disable</VideoInput><PrinterRedirection>Disable</PrinterRedirection><MappedFolders><MappedFolder><HostFolder>${escapeXml(snapshotDir)}</HostFolder><SandboxFolder>C:\\qa\\snapshot</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder><MappedFolder><HostFolder>${escapeXml(resultDir)}</HostFolder><SandboxFolder>C:\\qa\\evidence</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder></MappedFolders></Configuration>`;
+  const tempSuffix = `.tmp-${process.pid}-${crypto.randomBytes(8).toString('hex')}`;
+  const tempOutput = outputAbs + tempSuffix;
+  const tempWsb = wsbPath + tempSuffix;
+  const outputTempFd = fs.openSync(tempOutput, 'wx', 0o600);
+  try { fs.writeFileSync(outputTempFd, JSON.stringify(snapshot, null, 2) + '\n', 'utf8'); fs.fsyncSync(outputTempFd); } finally { fs.closeSync(outputTempFd); }
+  const wsbTempFd = fs.openSync(tempWsb, 'wx', 0o600);
+  try { fs.writeFileSync(wsbTempFd, wsb, 'utf8'); fs.fsyncSync(wsbTempFd); } finally { fs.closeSync(wsbTempFd); }
+  fs.linkSync(tempWsb, wsbPath);
+  fs.unlinkSync(tempWsb);
+  fs.linkSync(tempOutput, outputAbs);
+  fs.unlinkSync(tempOutput);
 }
 
-if (require.main === module) main();
-module.exports = { buildSnapshot, sha256File, relPosix, isWithinRoot, loadApprovals };
+if (require.main === module) {
+  try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 1; }
+}
+
+module.exports = { buildSnapshot, sha256, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };

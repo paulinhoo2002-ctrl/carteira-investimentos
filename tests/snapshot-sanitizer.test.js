@@ -4,30 +4,50 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
-const { buildSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+const { buildSnapshot: sanitizeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const FIXTURE_ROOT = path.join(ROOT, '.qa-state', 'sandbox-executor', 'ro', '_sanitizer-test');
+let FIXTURE_ROOT = null;
+const FIXTURE_HEAD = 'a'.repeat(40);
+
+function ensureFixtureRoot() {
+  if (!FIXTURE_ROOT) FIXTURE_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'carteira-snapshot-sanitizer-'));
+  return FIXTURE_ROOT;
+}
 
 function sha256File(abs) {
   return crypto.createHash('sha256').update(fs.readFileSync(abs, 'utf8'), 'utf8').digest('hex');
 }
 
 function writeFileRel(relPath, content) {
-  const abs = path.join(FIXTURE_ROOT, relPath);
+  const abs = path.join(ensureFixtureRoot(), relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content, 'utf8');
   return abs;
 }
 
-function fileEntry(relPath, readonly = true) {
-  return { path: relPath, readonly };
+function fileEntry(relPath, readonly = true, includeHash = true) {
+  const entry = { path: relPath, readonly };
+  if (!includeHash || typeof relPath !== 'string' || relPath.includes('\\') || relPath.includes('\0') || relPath.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) return entry;
+  try {
+    const root = ensureFixtureRoot();
+    let current = root;
+    const segments = relPath.split('/');
+    for (let index = 0; index < segments.length; index += 1) {
+      current = path.join(current, segments[index]);
+      const stat = fs.lstatSync(current);
+      if (stat.isSymbolicLink() || (index < segments.length - 1 && !stat.isDirectory())) return entry;
+    }
+    if (fs.lstatSync(current).isFile()) entry.SHA256 = sha256File(current);
+  } catch {}
+  return entry;
 }
 
 function writeTempApprovals(approvalsMap) {
-  const tempDir = path.join(FIXTURE_ROOT, '..', '_temp-approvals');
+  const tempDir = path.join(ensureFixtureRoot(), '_approvals');
   fs.mkdirSync(tempDir, { recursive: true });
   const tempPath = path.join(tempDir, 'approvals-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.json');
   const out = { _doc: 'aprovacoes de teste temporario', approvals: approvalsMap };
@@ -36,19 +56,27 @@ function writeTempApprovals(approvalsMap) {
 }
 
 function cleanup() {
-  if (fs.existsSync(FIXTURE_ROOT)) fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+  if (FIXTURE_ROOT && fs.existsSync(FIXTURE_ROOT)) fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+  FIXTURE_ROOT = null;
+}
+
+function buildFixtureSnapshot(manifest, options = {}) {
+  ensureFixtureRoot();
+  const approvalsPath = options.approvalsPath || writeTempApprovals({});
+  const head = manifest.head === 'HEAD-ANTIGO' ? manifest.head : FIXTURE_HEAD;
+  return sanitizeSnapshot({ ...manifest, head }, { root: FIXTURE_ROOT, approvalsPath, actualHead: FIXTURE_HEAD, actualBranch: 'test', generatedAt: options.generatedAt });
 }
 
 test('snapshot-sanitizer: snapshot valido com arquivo existente e aprovado', (t) => {
   cleanup();
   const abs = writeFileRel('valido/a.js', 'export const x = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const hash = sha256File(abs);
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: hash } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   assert.ok(snapshot.files[rel]);
   assert.equal(snapshot.files[rel].sha256, hash);
@@ -64,18 +92,18 @@ test('snapshot-sanitizer: dependencia nao aprovada torna executavel=false', (t) 
   cleanup();
   const absA = writeFileRel('dep/a.js', 'require("./b.js");\n');
   const absB = writeFileRel('dep/b.js', 'export const y = 2;\n');
-  const relA = path.relative(ROOT, absA).split(path.sep).join('/');
-  const relB = path.relative(ROOT, absB).split(path.sep).join('/');
+  const relA = path.relative(FIXTURE_ROOT, absA).split(path.sep).join('/');
+  const relB = path.relative(FIXTURE_ROOT, absB).split(path.sep).join('/');
 
   const hashA = sha256File(absA);
 
   const approvalsPath = writeTempApprovals({ [relA]: { SHA256: hashA } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(relA)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   assert.ok(snapshot.dependenciasNaoAprovadas.length > 0);
-  assert.ok(snapshot.dependenciasNaoAprovadas.some(d => d.dependencia === relB));
+  assert.ok(snapshot.dependenciasNaoAprovadas.some(d => d.path === relB));
   assert.equal(snapshot.executavel, false);
   cleanup();
 });
@@ -85,9 +113,9 @@ test('snapshot-sanitizer: dependencia transitiva e resolvida no grafo', (t) => {
   const absA = writeFileRel('trans/a.js', 'require("./b.js");\n');
   const absB = writeFileRel('trans/b.js', 'require("./c.js");\n');
   const absC = writeFileRel('trans/c.js', 'export const z = 3;\n');
-  const relA = path.relative(ROOT, absA).split(path.sep).join('/');
-  const relB = path.relative(ROOT, absB).split(path.sep).join('/');
-  const relC = path.relative(ROOT, absC).split(path.sep).join('/');
+  const relA = path.relative(FIXTURE_ROOT, absA).split(path.sep).join('/');
+  const relB = path.relative(FIXTURE_ROOT, absB).split(path.sep).join('/');
+  const relC = path.relative(FIXTURE_ROOT, absC).split(path.sep).join('/');
 
   const approvalsPath = writeTempApprovals({
     [relA]: { SHA256: sha256File(absA) },
@@ -96,20 +124,21 @@ test('snapshot-sanitizer: dependencia transitiva e resolvida no grafo', (t) => {
   });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(relA)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   const depsA = snapshot.dependencies[relA] || [];
   const pathsA = depsA.map(d => d.path);
+  const allDependencyPaths = Object.values(snapshot.dependencies).flat().map(d => d.path);
   assert.ok(pathsA.includes(relB), 'deve conter dependencia direta b.js');
-  assert.ok(pathsA.includes(relC), 'deve conter dependencia transitiva c.js');
+  assert.ok(allDependencyPaths.includes(relC), 'deve conter dependencia transitiva c.js');
   assert.equal(snapshot.executavel, true);
   cleanup();
 });
 
-test('snapshot-sanitizer: hash divergente entre arquivo e aprovacao', (t) => {
+test('snapshot-sanitizer: hash divergente entre arquivo e manifesto', (t) => {
   cleanup();
   const abs = writeFileRel('divergente/a.js', 'export const x = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const hashReal = sha256File(abs);
   const hashFalso = crypto.createHash('sha256').update('conteudo-falso', 'utf8').digest('hex');
 
@@ -117,11 +146,15 @@ test('snapshot-sanitizer: hash divergente entre arquivo e aprovacao', (t) => {
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: hashFalso } });
 
-  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const manifestEntry = fileEntry(rel);
+  manifestEntry.SHA256 = hashFalso;
+  const manifest = { head: 'abc123', branch: 'test', files: [manifestEntry] };
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
-  assert.equal(snapshot.files[rel].aprovado, true);
+  assert.equal(snapshot.files[rel].aprovado, false);
   assert.equal(snapshot.files[rel].hashAprovadoConferido, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'HASH_MANIFESTO_DIVERGENTE'));
+  assert.equal(snapshot.executavel, false);
   cleanup();
 });
 
@@ -129,8 +162,8 @@ test('snapshot-sanitizer: caminho fora da raiz do repositorio gera erro', (t) =>
   cleanup();
   const rel = '../../../outside/evil.js';
 
-  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest);
+  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel, true, false)] };
+  const snapshot = buildFixtureSnapshot(manifest);
 
   assert.ok(snapshot.erros.length > 0);
   assert.ok(snapshot.erros.some(e => e.reason === 'FORA_DA_RAIZ' || e.path === rel));
@@ -142,11 +175,11 @@ test('snapshot-sanitizer: path traversal com .. e rejeitado', (t) => {
   cleanup();
   const rel = 'subdir/../../../evil.js';
 
-  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest);
+  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel, true, false)] };
+  const snapshot = buildFixtureSnapshot(manifest);
 
   assert.ok(snapshot.erros.length > 0);
-  assert.ok(snapshot.erros.some(e => e.reason === 'FORA_DA_RAIZ'));
+  assert.ok(snapshot.erros.some(e => e.reason === 'FORA_DA_RAIZ' || e.reason === 'CAMINHO_INVALIDO'));
   assert.equal(snapshot.executavel, false);
   cleanup();
 });
@@ -155,8 +188,8 @@ test('snapshot-sanitizer: arquivo nao encontrado gera erro NAO_ENCONTRADO', (t) 
   cleanup();
   const rel = 'nao-existe/arquivo.js';
 
-  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest);
+  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel, true, false)] };
+  const snapshot = buildFixtureSnapshot(manifest);
 
   assert.ok(snapshot.erros.some(e => e.reason === 'NAO_ENCONTRADO'));
   assert.equal(snapshot.executavel, false);
@@ -173,14 +206,15 @@ test('snapshot-sanitizer: symlink e rejeitado (SYMLINK_NAO_PERMITIDO)', (t) => {
     fs.symlinkSync(absReal, absLink, 'file');
   } catch (e) {
     t.skip('nao foi possivel criar symlink neste ambiente: ' + e.message);
+    cleanup();
     return;
   }
 
-  const relLink = path.relative(ROOT, absLink).split(path.sep).join('/');
+  const relLink = path.relative(FIXTURE_ROOT, absLink).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({ [relLink]: { SHA256: sha256File(absLink) } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(relLink)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   assert.ok(snapshot.erros.some(e => e.reason === 'SYMLINK_NAO_PERMITIDO' || e.path === relLink));
   assert.equal(snapshot.executavel, false);
@@ -189,7 +223,7 @@ test('snapshot-sanitizer: symlink e rejeitado (SYMLINK_NAO_PERMITIDO)', (t) => {
   cleanup();
 });
 
-test('snapshot-sanitizer: junction no Windows nao e seguida como caminho valido fora da raiz', (t) => {
+test('snapshot-sanitizer: junction no Windows e rejeitada', (t) => {
   cleanup();
   if (process.platform !== 'win32') {
     t.skip('junction so aplicavel no Windows');
@@ -201,23 +235,24 @@ test('snapshot-sanitizer: junction no Windows nao e seguida como caminho valido 
 
   try {
     fs.mkdirSync(path.dirname(absJuncDir), { recursive: true });
-    const { execSync } = require('node:child_process');
-    execSync('cmd /c mklink /J "' + absJuncDir + '" "' + path.dirname(absReal) + '"', { stdio: 'pipe' });
+    fs.symlinkSync(path.dirname(absReal), absJuncDir, 'junction');
   } catch {
-    t.skip('nao foi possivel criar junction (sem privilegio de administrador)');
+    t.skip('nao foi possivel criar junction neste ambiente');
+    cleanup();
     return;
   }
 
   try {
-    const relJunc = path.relative(ROOT, path.join(absJuncDir, 'alvo.js')).split(path.sep).join('/');
+    const relJunc = path.relative(FIXTURE_ROOT, path.join(absJuncDir, 'alvo.js')).split(path.sep).join('/');
     const approvalsPath = writeTempApprovals({ [relJunc]: { SHA256: sha256File(absReal) } });
 
     const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(relJunc)] };
-    const snapshot = buildSnapshot(manifest, { approvalsPath });
+    const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
-    assert.ok(snapshot.files[relJunc], 'arquivo via junction deve ser catalogado');
+    assert.ok(snapshot.erros.some(e => e.reason === 'LINK_NAO_PERMITIDO' || e.path === relJunc));
+    assert.equal(snapshot.executavel, false);
   } finally {
-    try { require('node:child_process').execSync('cmd /c rd "' + absJuncDir + '"', { stdio: 'pipe' }); } catch {}
+    try { fs.unlinkSync(absJuncDir); } catch {}
     cleanup();
   }
 });
@@ -225,36 +260,36 @@ test('snapshot-sanitizer: junction no Windows nao e seguida como caminho valido 
 test('snapshot-sanitizer: arquivo com credenciais nao e aprovado (aprovado=false)', (t) => {
   cleanup();
   const abs = writeFileRel('credenciais/a.js', "const key = 'AIzaSyFakePrivateKey1234567890';\n");
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
 
-  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest);
+  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel, true, false)] };
+  const snapshot = buildFixtureSnapshot(manifest);
 
   assert.equal(snapshot.files[rel].aprovado, false);
-  assert.equal(snapshot.files[rel].hashAprovadoConferido, null);
+  assert.equal(snapshot.files[rel].hashAprovadoConferido, false);
+  assert.equal(snapshot.executavel, false);
   cleanup();
 });
 
-test('snapshot-sanitizer: import dinamico com alvo nao literal nao entra no grafo estatico', (t) => {
+test('snapshot-sanitizer: import dinamico com alvo nao literal bloqueia snapshot', (t) => {
   cleanup();
   const abs = writeFileRel('dinamico/a.js', 'const m = import(x);\nexport const x = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
-  const deps = snapshot.dependencies[rel] || [];
-  assert.equal(deps.length, 0, 'import dinamico nao resolvido nao gera dependencia estatica');
-  assert.equal(snapshot.executavel, true);
+  assert.equal(snapshot.erros.some(e => e.reason === 'IMPORT_DINAMICO_NAO_RESOLVIDO'), true);
+  assert.equal(snapshot.executavel, false);
   cleanup();
 });
 
 test('snapshot-sanitizer: build artifact adulterado (hash diverge do aprovado)', (t) => {
   cleanup();
   const abs = writeFileRel('modern/dist/assets/build-artifact.js', 'console.log("build");\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const hashReal = sha256File(abs);
   const hashAntigo = crypto.createHash('sha256').update('versao-antiga-do-build', 'utf8').digest('hex');
 
@@ -262,51 +297,46 @@ test('snapshot-sanitizer: build artifact adulterado (hash diverge do aprovado)',
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: hashAntigo, buildArtifact: true } });
 
-  const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const entry = fileEntry(rel);
+  entry.SHA256 = hashAntigo;
+  const manifest = { head: 'abc123', branch: 'test', files: [entry] };
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
-  assert.equal(snapshot.files[rel].aprovado, true);
+  assert.equal(snapshot.files[rel].aprovado, false);
   assert.equal(snapshot.files[rel].hashAprovadoConferido, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'HASH_MANIFESTO_DIVERGENTE'));
+  assert.equal(snapshot.executavel, false);
   cleanup();
 });
 
 test('snapshot-sanitizer: invalidacao do snapshot quando HEAD nao confere', (t) => {
   cleanup();
   const abs = writeFileRel('head/a.js', 'export const h = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
 
   const manifest = { head: 'HEAD-ANTIGO', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   assert.equal(snapshot.head, 'HEAD-ANTIGO');
 
-  const { execSync } = require('node:child_process');
-  const headAtual = execSync('git rev-parse HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
-  assert.notEqual(snapshot.head, headAtual, 'snapshot com HEAD antigo nao confere com HEAD atual');
+  assert.ok(snapshot.erros.some(error => error.reason === 'HEAD_INVALIDO' || error.reason === 'HEAD_DIVERGENTE'));
+  assert.equal(snapshot.executavel, false);
   cleanup();
 });
-
-function execGitHead() {
-  const { execSync } = require('node:child_process');
-  try {
-    return execSync('git rev-parse HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
-  } catch {
-    return 'desconhecido';
-  }
-}
 
 test('snapshot-sanitizer: integridade do snapshot e deterministica para mesmos bytes', (t) => {
   cleanup();
   const abs = writeFileRel('det/a.js', 'export const d = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const s1 = buildSnapshot(manifest, { approvalsPath });
-  const s2 = buildSnapshot(manifest, { approvalsPath });
+  const generatedAt = '2026-01-01T00:00:00.000Z';
+  const s1 = buildFixtureSnapshot(manifest, { approvalsPath, generatedAt });
+  const s2 = buildFixtureSnapshot(manifest, { approvalsPath, generatedAt });
 
   assert.equal(s1.integridade, s2.integridade);
   cleanup();
@@ -315,15 +345,16 @@ test('snapshot-sanitizer: integridade do snapshot e deterministica para mesmos b
 test('snapshot-sanitizer: integridade muda quando conteudo do arquivo muda', (t) => {
   cleanup();
   const abs = writeFileRel('mut/a.js', 'export const m = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const s1 = buildSnapshot(manifest, { approvalsPath });
+  const generatedAt = '2026-01-01T00:00:00.000Z';
+  const s1 = buildFixtureSnapshot(manifest, { approvalsPath, generatedAt });
 
   fs.writeFileSync(abs, 'export const m = 2;\n', 'utf8');
-  const s2 = buildSnapshot(manifest, { approvalsPath });
+  const s2 = buildFixtureSnapshot(manifest, { approvalsPath, generatedAt });
 
   assert.notEqual(s1.integridade, s2.integridade, 'integridade deve mudar com conteudo alterado');
   cleanup();
@@ -332,17 +363,104 @@ test('snapshot-sanitizer: integridade muda quando conteudo do arquivo muda', (t)
 test('snapshot-sanitizer: arquivo vazio e aceito com SHA-256 de string vazia', (t) => {
   cleanup();
   const abs = writeFileRel('vazio/a.js', '');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const hashVazio = crypto.createHash('sha256').update('', 'utf8').digest('hex');
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: hashVazio } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  const snapshot = buildSnapshot(manifest, { approvalsPath });
+  const snapshot = buildFixtureSnapshot(manifest, { approvalsPath });
 
   assert.equal(snapshot.files[rel].sha256, hashVazio);
   assert.equal(snapshot.files[rel].hashAprovadoConferido, true);
   assert.equal(snapshot.executavel, true);
+  cleanup();
+});
+
+test('snapshot-sanitizer: hash no manifesto nao substitui aprovacao individual de teste', () => {
+  cleanup();
+  const abs = writeFileRel('tests/unreviewed.test.js', "require('node:test');\n");
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({});
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  assert.equal(snapshot.files[rel].aprovado, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'APROVACAO_AUSENTE_OU_INVALIDA'));
+  assert.equal(snapshot.executavel, false);
+  cleanup();
+});
+
+test('snapshot-sanitizer: manifesto vazio ou com HEAD/branch divergentes falha fechado', () => {
+  cleanup();
+  const empty = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [] });
+  assert.equal(empty.executavel, false);
+  assert.ok(empty.erros.some(error => error.reason === 'MANIFESTO_VAZIO'));
+
+  const branch = sanitizeSnapshot({ head: FIXTURE_HEAD, branch: 'outra-branch', files: [fileEntry('missing.js')] }, {
+    root: ensureFixtureRoot(),
+    approvalsPath: writeTempApprovals({}),
+    actualHead: FIXTURE_HEAD,
+    actualBranch: 'test',
+  });
+  assert.equal(branch.executavel, false);
+  assert.ok(branch.erros.some(error => error.reason === 'BRANCH_DIVERGENTE'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: caminho nao canonico e rejeitado e chave __proto__ e preservada como dado', () => {
+  cleanup();
+  const invalid = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry('tests\\..\\escape.js')] });
+  assert.equal(invalid.executavel, false);
+  assert.ok(invalid.erros.some(error => error.reason === 'CAMINHO_INVALIDO'));
+
+  const abs = writeFileRel('__proto__', 'const safe = true;\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  assert.equal(Object.hasOwn(snapshot.files, '__proto__'), true);
+  assert.equal(snapshot.executavel, true);
+  cleanup();
+});
+
+test('snapshot-sanitizer: materializacao preserva um destino ja existente', () => {
+  cleanup();
+  const abs = writeFileRel('materialize/a.js', 'export const a = 1;\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  const target = path.join(FIXTURE_ROOT, 'already-there');
+  fs.mkdirSync(target);
+  fs.writeFileSync(path.join(target, 'keep.txt'), 'preserve', 'utf8');
+  assert.throws(() => require('../scripts/qa/snapshot-sanitizer.js').materializeSnapshot(snapshot, target, FIXTURE_ROOT), /DESTINO_NAO_VAZIO|DESTINO_EXISTENTE_PRESERVADO/);
+  assert.equal(fs.readFileSync(path.join(target, 'keep.txt'), 'utf8'), 'preserve');
+  cleanup();
+});
+
+test('snapshot-sanitizer: materializacao rejeita metadata alterada antes de criar destino', () => {
+  cleanup();
+  const abs = writeFileRel('integrity/a.js', 'export const a = 1;\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  const target = path.join(FIXTURE_ROOT, 'tampered-snapshot');
+
+  const { materializeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+  const mutations = [
+    { generatedAt: '2000-01-01T00:00:00.000Z' },
+    { runtime: 'altered-runtime' },
+    { node: 'v0.0.0' },
+    { branch: 'other' },
+    { isolamento: { ...snapshot.isolamento, redeExterna: 'habilitada' } },
+    { toctou: 'nao-verificado' },
+    { files: { ...snapshot.files, [rel]: { ...snapshot.files[rel], contentBase64: Buffer.from('alterado').toString('base64') } } },
+  ];
+  for (const change of mutations) {
+    assert.throws(
+      () => materializeSnapshot({ ...snapshot, ...change }, target, FIXTURE_ROOT),
+      /INTEGRIDADE_DO_SNAPSHOT_INVALIDA/,
+    );
+  }
+  assert.throws(() => materializeSnapshot({ ...snapshot, executavel: false }, target, FIXTURE_ROOT), /SNAPSHOT_NAO_EXECUTAVEL/);
+  assert.equal(fs.existsSync(target), false, 'snapshot alterado nao deve criar arquivos de destino');
   cleanup();
 });
 
@@ -355,11 +473,11 @@ test('snapshot-sanitizer: arquivo oficial de aprovacoes permanece inalterado', (
 
   cleanup();
   const abs = writeFileRel('regressao/a.js', 'export const r = 1;\n');
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
 
   const manifest = { head: 'abc123', branch: 'test', files: [fileEntry(rel)] };
-  buildSnapshot(manifest, { approvalsPath });
+  buildFixtureSnapshot(manifest, { approvalsPath });
 
   const afterHash = fs.existsSync(officialPath)
     ? crypto.createHash('sha256').update(fs.readFileSync(officialPath, 'utf8'), 'utf8').digest('hex')

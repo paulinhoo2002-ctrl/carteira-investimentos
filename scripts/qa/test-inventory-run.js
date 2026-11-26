@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Executa, um a um e sequencialmente, os testes fora da cadeia npm test, somente quando a política fail-closed
 // (scripts/qa/test-execution-policy.js) autoriza: aprovação com SHA-256 atual e sem sinal bloqueante.
-// Uso: node scripts/qa/test-inventory-run.js <saida.json> [--only <caminho>] [--timeout-ms 240000]
+// Uso: node scripts/qa/test-inventory-run.js <saida.json> [--sandbox-evidence] [--only <caminho>] [--timeout-ms 240000]
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,7 +18,8 @@ function main() {
   rejectUnverifiedReuse(process.argv.slice(2));
   const outName = process.argv[2];
   if (!outName) throw new Error('RESULT_PATH_REQUIRED: informe um nome .json, sem diretórios.');
-  const out = resolveResultPath(outName, ROOT);
+  const sandboxEvidence = process.argv.includes('--sandbox-evidence');
+  const out = resolveResultPath(outName, ROOT, { sandboxEvidence });
   const onlyIdx = process.argv.indexOf('--only');
   if (onlyIdx > -1 && !process.argv[onlyIdx + 1]) throw new Error('ONLY_TARGET_REQUIRED.');
   const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
@@ -60,17 +61,34 @@ function main() {
     authorize: (item, source) => decide(item.PATH, source, { approvals: APPROVALS, decisions: DECISIONS }),
   });
   const stateDir = path.dirname(out);
-  const qaStateDir = path.dirname(stateDir);
-  for (const dir of [qaStateDir, stateDir]) {
-    if (fs.existsSync(dir)) {
-      if (fs.lstatSync(dir).isSymbolicLink()) throw new Error('RESULT_DIRECTORY_SYMLINK_DENIED.');
-    } else fs.mkdirSync(dir);
+  if (sandboxEvidence) {
+    const expectedEvidenceDir = path.win32.resolve('C:\\qa\\evidence');
+    if (path.resolve(stateDir) !== path.resolve(expectedEvidenceDir) || !fs.existsSync(stateDir)) throw new Error('SANDBOX_EVIDENCE_MOUNT_REQUIRED.');
+    const evidenceStat = fs.lstatSync(stateDir);
+    if (evidenceStat.isSymbolicLink() || !evidenceStat.isDirectory()) throw new Error('SANDBOX_EVIDENCE_DIRECTORY_INVALID.');
+    if (path.resolve(fs.realpathSync(stateDir)) !== path.resolve(expectedEvidenceDir)) throw new Error('SANDBOX_EVIDENCE_REALPATH_MISMATCH.');
+  } else {
+    const qaStateDir = path.dirname(stateDir);
+    for (const dir of [qaStateDir, stateDir]) {
+      if (fs.existsSync(dir)) {
+        if (fs.lstatSync(dir).isSymbolicLink()) throw new Error('RESULT_DIRECTORY_SYMLINK_DENIED.');
+      } else fs.mkdirSync(dir);
+    }
   }
-  const realStateDir = fs.realpathSync(stateDir);
-  const relative = path.relative(realRoot, realStateDir);
-  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('RESULT_DIRECTORY_OUTSIDE_REPOSITORY.');
-  if (fs.existsSync(out) && fs.lstatSync(out).isSymbolicLink()) throw new Error('RESULT_FILE_SYMLINK_DENIED.');
-  const persist = () => atomicWriteJson(out, res);
+  if (!sandboxEvidence) {
+    const realStateDir = fs.realpathSync(stateDir);
+    const relative = path.relative(realRoot, realStateDir);
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('RESULT_DIRECTORY_OUTSIDE_REPOSITORY.');
+  }
+  try {
+    const outputStat = fs.lstatSync(out);
+    if (outputStat.isSymbolicLink()) throw new Error('RESULT_FILE_SYMLINK_DENIED.');
+    throw new Error('RESULT_FILE_EXISTS_PRESERVED.');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  let resultHash = null;
+  const persist = () => { resultHash = atomicWriteJson(out, res, resultHash); };
   try {
     if (!plan.canRun) {
       for (const { item, reason } of plan.denied) res.byFile[item.PATH] = { status: 'DENIED', reason };

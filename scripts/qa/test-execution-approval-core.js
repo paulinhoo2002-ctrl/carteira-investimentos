@@ -1,0 +1,95 @@
+'use strict';
+
+const { scanSource, sha256 } = require('./test-execution-policy.js');
+
+function parseArgs(args) {
+  let mode = 'check';
+  let forceRenew = false;
+  const approvePaths = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--check') {
+      if (mode === 'write') throw new Error('MODE_CONFLICT');
+      mode = 'check';
+    } else if (arg === '--write') {
+      if (mode === 'check-explicit') throw new Error('MODE_CONFLICT');
+      mode = 'write';
+    } else if (arg === '--force-renew') {
+      forceRenew = true;
+    } else if (arg === '--approve') {
+      const file = args[++i];
+      if (!file) throw new Error('APPROVE_PATH_REQUIRED');
+      const segments = file.split('/');
+      if (!file.startsWith('tests/') || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':'))) {
+        throw new Error('APPROVE_PATH_INVALID');
+      }
+      approvePaths.push(file);
+    } else {
+      throw new Error('ARGUMENT_UNKNOWN: ' + arg);
+    }
+  }
+  if (args.includes('--check') && args.includes('--write')) throw new Error('MODE_CONFLICT');
+  if (forceRenew && mode !== 'write') throw new Error('FORCE_RENEW_REQUIRES_WRITE');
+  if (new Set(approvePaths).size !== approvePaths.length) throw new Error('APPROVE_PATH_DUPLICATE');
+  if (mode === 'write' && approvePaths.length === 0) throw new Error('EXPLICIT_APPROVAL_REQUIRED');
+  return { mode, forceRenew, approvePaths };
+}
+
+function createApprovalPlan({ items, decisions, existing, readSource, requestedPaths, forceRenew = false }) {
+  const approvals = { ...existing };
+  const updated = [];
+  const preserved = [];
+  const denied = [];
+  const eligible = new Map(items.filter(item => item.KIND === 'test' && !item.EXECUTED_BY_TEST_CHAIN).map(item => [item.PATH, item]));
+
+  for (const file of requestedPaths) {
+    const item = eligible.get(file);
+    if (!item) {
+      denied.push({ path: file, reason: 'TESTE_NAO_ELEGIVEL' });
+      continue;
+    }
+    const decision = decisions[file] || {};
+    if (decision.RUN_POLICY !== 'run' || typeof decision.JUSTIFICATION !== 'string' || !decision.JUSTIFICATION.trim()) {
+      denied.push({ path: file, reason: 'RUN_POLICY_E_JUSTIFICATIVA_EXPLICITAS_OBRIGATORIAS' });
+      continue;
+    }
+    if (decision.ALLOW_SIGNALS !== undefined && (!Array.isArray(decision.ALLOW_SIGNALS) || decision.ALLOW_SIGNALS.some(signal => typeof signal !== 'string'))) {
+      denied.push({ path: file, reason: 'ALLOW_SIGNALS_INVALIDOS' });
+      continue;
+    }
+    let source;
+    try { source = readSource(item); } catch { source = null; }
+    if (typeof source !== 'string') {
+      denied.push({ path: file, reason: 'FONTE_NAO_LEGIVEL' });
+      continue;
+    }
+    const scan = scanSource(source);
+    const allowed = new Set(decision.ALLOW_SIGNALS || []);
+    const blocking = scan.blocking.filter(signal => !allowed.has(signal));
+    if (blocking.length) {
+      denied.push({ path: file, reason: 'SINAL_BLOQUEANTE_' + blocking.join(',') });
+      continue;
+    }
+    const currentHash = sha256(source);
+    const old = existing[file];
+    if (old?.SHA256 === currentHash) {
+      preserved.push(file);
+      continue;
+    }
+    if (old && !forceRenew) {
+      denied.push({ path: file, reason: 'HASH_DIVERGENTE_REQUER_REVISAO_EXPLICITA' });
+      continue;
+    }
+    approvals[file] = {
+      SHA256: currentHash,
+      REVIEW_SIGNALS: scan.review,
+      EXTERNAL_HOSTS: scan.externalHosts,
+      METHOD: 'revisao-com-aprovacao-individual',
+    };
+    updated.push(file);
+  }
+
+  return { approvals, updated, preserved, denied, canWrite: requestedPaths.length > 0 && denied.length === 0 && updated.length > 0 };
+}
+
+module.exports = { parseArgs, createApprovalPlan };
