@@ -25,14 +25,14 @@ function isWithinRoot(abs) {
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
-function loadApprovals() {
-  const p = path.join(ROOT, 'scripts/qa', 'test-execution-approvals.json');
+function loadApprovals(approvalsPath) {
+  const p = approvalsPath || path.join(ROOT, 'scripts/qa', 'test-execution-approvals.json');
   if (!fs.existsSync(p)) return {};
   return JSON.parse(fs.readFileSync(p, 'utf8')).approvals || {};
 }
 
-function buildSnapshot(manifest) {
-  const approvals = loadApprovals();
+function buildSnapshot(manifest, options = {}) {
+  const approvals = loadApprovals(options.approvalsPath);
   const files = {};
   const dependencies = {};
   const unapproved = [];
@@ -153,4 +153,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { buildSnapshot, sha256File, relPosix, isWithinRoot };
+module.exports = { buildSnapshot, sha256File, relPosix, isWithinRoot, loadApprovals };
