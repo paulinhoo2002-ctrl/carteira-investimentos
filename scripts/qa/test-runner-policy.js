@@ -4,7 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { sha256 } = require('./test-execution-policy.js');
 
+const ROOT = path.resolve(__dirname, '..', '..');
 const RESULT_DIR = path.join('.qa-state', 'test-inventory-results');
+
+// Importação estática de módulo local (require/import/from com caminho relativo).
+// Imports dinâmicos com alvo não literal (import(x)) não entram neste grafo: o alvo
+// não pode ser lido e pinado por hash estático (sinal de revisão na política).
+const LOCAL_IMPORT = /(?:require|import)\s*\(\s*['"](\.\.?\/[^'"]+)['"]\)|import\s+['"](\.\.?\/[^'"]+)['"]|from\s+['"](\.\.?\/[^'"]+)['"]/g;
 
 function parseSummary(text) {
   const keys = ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'];
@@ -64,10 +70,22 @@ function buildTestEnvironment(source = process.env) {
   return env;
 }
 
-function buildExecutionPlan(items, { readSource, authorize }) {
+function buildExecutionPlan(items, {
+  readSource,
+  authorize,
+  approvals = {},
+  previousByFile = {},
+  previousHead = null,
+  currentHead = null,
+  readFile,
+} = {}) {
   const targets = [];
   const denied = [];
+  const headMismatch = previousHead != null && currentHead != null && previousHead !== currentHead;
   for (const item of items) {
+    // TOCTOU: leitura única do arquivo-alvo; hash, decisão e dependências usam esses mesmos bytes.
+    let itemDenied = false;
+    let dependencies = [];
     const source = readSource(item);
     if (typeof source !== 'string') {
       denied.push({ item, reason: 'TEST_SOURCE_UNREADABLE.' });
@@ -75,13 +93,119 @@ function buildExecutionPlan(items, { readSource, authorize }) {
     }
     const hash = sha256(source);
     const decision = authorize(item, source);
-    if (decision.action !== 'RUN') denied.push({ item, reason: decision.reason || 'EXECUTION_DENIED.' });
-    else targets.push({ item, source, SHA256: hash });
+    if (decision.action !== 'RUN') {
+      denied.push({ item, reason: decision.reason || 'EXECUTION_DENIED.' });
+      itemDenied = true;
+    }
+    if (!itemDenied && headMismatch) {
+      denied.push({ item, reason: 'HEAD_MISMATCH: snapshot vinculado a outro HEAD.' });
+      itemDenied = true;
+    }
+    if (!itemDenied) {
+      const previous = previousByFile[item.PATH];
+      if (previous && previous.SHA256 !== hash) {
+        denied.push({ item, reason: 'SNAPSHOT_INVALIDATED: conteúdo mudou desde o snapshot aprovado.' });
+        itemDenied = true;
+      }
+    }
+    if (!itemDenied) {
+      dependencies = collectDependencies(item.PATH, source, { readFile });
+      const unresolved = dependencies.filter(d => d.reason);
+      if (unresolved.length) {
+        denied.push({ item, reason: 'UNRESOLVED_DEPENDENCY: ' + unresolved.map(d => d.path).join(', ') });
+        itemDenied = true;
+      }
+      for (const dep of dependencies) {
+        if (itemDenied) break;
+        const ap = approvals[dep.path];
+        if (!ap) {
+          denied.push({ item, reason: 'DEPENDENCY_UNAPPROVED: ' + dep.path });
+          itemDenied = true;
+          break;
+        }
+        if (ap.SHA256 !== dep.SHA256) {
+          denied.push({ item, reason: 'DEPENDENCY_HASH_MISMATCH: ' + dep.path });
+          itemDenied = true;
+          break;
+        }
+      }
+    }
+    if (itemDenied) continue;
+    targets.push({ item, SHA256: hash, dependencies });
   }
   if (denied.length) return { canRun: false, targets: [], denied };
   return { canRun: true, targets, denied };
 }
 
+function readFileOnce(filePath) {
+  const stat = fs.lstatSync(filePath);
+  if (stat.isSymbolicLink()) throw new Error('DEPENDENCY_SYMLINK_DENIED: ' + filePath);
+  return fs.readFileSync(filePath, 'utf8');
+}
+
+const relativePosix = (root, abs) => path.relative(root, abs).split(path.sep).join('/');
+
+function collectDependencies(itemPath, source, { readFile = readFileOnce } = {}) {
+  const rootResolved = path.resolve(ROOT);
+  const deps = [];
+  const visited = new Set();
+  const stack = [{ abs: path.resolve(rootResolved, itemPath), source }];
+  while (stack.length) {
+    const { abs: curAbs, source: curSrc } = stack.pop();
+    if (visited.has(curAbs)) continue;
+    visited.add(curAbs);
+    for (const m of curSrc.matchAll(LOCAL_IMPORT)) {
+      const rel = m[1] || m[2] || m[3];
+      let depAbs;
+      try {
+        depAbs = path.resolve(path.dirname(curAbs), rel);
+      } catch {
+        deps.push({ path: rel, reason: 'CAMINHO_INVALIDO' });
+        continue;
+      }
+      if (!isPathWithinRoot(rootResolved, depAbs)) {
+        deps.push({ path: rel, reason: 'FORA_DA_RAIZ' });
+        continue;
+      }
+      let depSrc;
+      try {
+        depSrc = readFile(depAbs);
+      } catch (error) {
+        if (String(error.message || '').startsWith('DEPENDENCY_SYMLINK_DENIED')) {
+          deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'SYMLINK_NAO_PERMITIDO' });
+        } else {
+          deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'NAO_ENCONTRADO' });
+        }
+        continue;
+      }
+      deps.push({ path: relativePosix(rootResolved, depAbs), SHA256: sha256(depSrc) });
+      stack.push({ abs: depAbs, source: depSrc });
+    }
+  }
+  return deps;
+}
+
+function atomicWriteJson(out, payload) {
+  const dir = path.dirname(out);
+  const tmp = path.join(dir, `.tmp-${path.basename(out)}-${process.pid}`);
+  let fd;
+  try {
+    fd = fs.openSync(tmp, 'wx');
+    fs.writeSync(fd, JSON.stringify(payload, null, 2), 0, 'utf8');
+    fs.closeSync(fd);
+    fd = null;
+    fs.renameSync(tmp, out);
+  } finally {
+    if (fd != null) {
+      try { fs.closeSync(fd); } catch {}
+    }
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
+  }
+}
+
+function computeIntegrity(byFile) {
+  return sha256(JSON.stringify(byFile || {}));
+}
 function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash = null) {
   const started = Date.now();
   // No executor with OS-enforced network and filesystem isolation is available here.
@@ -101,4 +225,4 @@ function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash
   };
 }
 
-module.exports = { RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, buildExecutionPlan, runOne };
+module.exports = { RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity };
