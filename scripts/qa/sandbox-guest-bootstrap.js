@@ -115,15 +115,16 @@ async function main() {
     const v = execFileSync(path.join(RUNTIME_DIR, 'node.exe'), ['-p', 'process.version'], { encoding: 'utf8' }).trim();
     record(results, 'node-runs', 'PASS', v);
   } catch (error) { record(results, 'node-runs', 'FAIL', error.message); }
+  // Playwright: presença e versão do pacote (sem require dinâmico); execução real acontece nas suítes depois das provas.
   try {
-    const { chromium } = require(path.join(RUNTIME_DIR, 'node_modules', 'playwright-core'));
-    const browser = await chromium.launch({ executablePath: path.join(RUNTIME_DIR, 'chromium', 'chrome.exe'), headless: true, args: ['--no-sandbox'] });
-    const page = await browser.newPage();
-    await page.setContent('<p>ok</p>');
-    const text = await page.textContent('p');
-    await browser.close();
-    record(results, 'chromium-runs', text === 'ok' ? 'PASS' : 'FAIL', 'playwright-core + chromium headless em about:blank');
-  } catch (error) { record(results, 'chromium-runs', 'BLOCKED', error.message); }
+    const pkg = JSON.parse(fs.readFileSync(path.join(RUNTIME_DIR, 'node_modules', 'playwright-core', 'package.json'), 'utf8'));
+    record(results, 'playwright-present', pkg.name === 'playwright-core' ? 'PASS' : 'FAIL', 'playwright-core ' + pkg.version);
+  } catch (error) { record(results, 'playwright-present', 'BLOCKED', error.message); }
+  // Chromium: headless real a partir do runtime dedicado (sem sandbox do Chromium, dentro do guest).
+  try {
+    const dom = execFileSync(path.join(RUNTIME_DIR, 'chromium', 'chrome.exe'), ['--headless=new', '--no-sandbox', '--disable-gpu', '--dump-dom', 'data:text/html,<p>ok</p>'], { encoding: 'utf8', timeout: 60000 });
+    record(results, 'chromium-runs', /<p>ok<\/p>/.test(dom) ? 'PASS' : 'FAIL', 'chrome headless --dump-dom');
+  } catch (error) { record(results, 'chromium-runs', 'FAIL', String(error.message).slice(0, 200)); }
 
   const payload = { generatedAt: new Date().toISOString(), expectedBinding: expected, results };
   payload.integrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
