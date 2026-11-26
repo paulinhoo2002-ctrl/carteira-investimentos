@@ -3,7 +3,12 @@ const fs = require('node:fs');
 const test = require('node:test');
 const { chromium } = require('playwright-core');
 
-const URL = 'http://127.0.0.1:4173/index.html?testMode=1';
+// Servidor oficial de teste por execução (porta efêmera): não depende de servidor externo na porta 4173.
+const { startLocalHttpServer } = require('./local-http-server.js');
+const test_path = require('node:path');
+let harness;
+test.before(async () => { harness = await startLocalHttpServer(test_path.join(__dirname, '..')); });
+test.after(() => { if (harness) harness.server.close(); });
 const viewports = [
   { width: 390, height: 844, label: '390x844' },
   { width: 768, height: 1024, label: '768x1024' },
@@ -39,7 +44,7 @@ for (const viewport of viewports) {
     page.on('requestfailed', request => requestFailures.push(request.url()));
 
     try {
-      await page.goto(URL, { waitUntil: 'networkidle' });
+      await page.goto(harness.url, { waitUntil: 'networkidle' });
       await page.evaluate(() => { go('aportes'); openQuickMovement('renda-fixa'); });
       await page.waitForFunction(() => document.querySelector('.rf-quick-tabs'));
 
