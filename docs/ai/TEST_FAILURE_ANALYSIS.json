@@ -621,5 +621,139 @@
       "RESOLUTION": "NAO_RESOLVIDO_NESTA_RODADA",
       "EVIDENCE": "C:/Projetos/_mission-logs/sm189-79a/diag/cur__tests__visual-master-parity-11.smoke.test.js.log"
     }
-  ]
+  ],
+  "continuationSM18979A3": {
+    "latestAggregateExecution": {
+      "recorded_at": "2026-11-26T07:14:18.6716667-03:00",
+      "branch": "design/sm189-78-premium-global",
+      "head": "fcb99fd9d5be53f7b379fd9aaeb223b5dea3d7fd",
+      "worktree": "dirty; pre-existing mission changes preserved",
+      "command": "npm.cmd test",
+      "node": "v26.7.0",
+      "exit_code": 0,
+      "tap_blocks": 35,
+      "aggregate_test_executions": 1837,
+      "aggregate_pass": 1837,
+      "aggregate_fail": 0,
+      "aggregate_cancelled": 0,
+      "aggregate_skipped": 0,
+      "unique_test_count": null,
+      "note": "Aggregate across TAP blocks; not a unique-test count and does not certify the separate 40-file V289 reconciliation or the blocked complementary chain.",
+      "finalTreeNote": "After this run, grouped-navigation tests and helper were changed to use Tab/Shift+Tab instead of programmatic focus. These files are outside npm test. The aggregate remains evidence for the previous working-tree state and product code, not a PASS for the final test harness."
+    },
+    "failureReconciliation": {
+      "basis": "SM189.79A.3 raw 40-file snapshot at HEAD fcb99fd; exact test identifiers",
+      "original_failures": 92,
+      "verified_resolved": 53,
+      "persistent_failures": 38,
+      "retired_not_pass": 1,
+      "new_at_snapshot": 1,
+      "duplicate_exact_identifiers": 0,
+      "note": "The two visual-master-parity-11 entries are distinct test names. The retired replace-dividends test is excluded from PASS/resolved."
+    },
+    "latestTargetedSnapshot": {
+      "log": "C:/Projetos/_mission-logs/sm189-79a3/run-40-HEAD-fcb99fd.log",
+      "timestamp": "2026-11-26T00:57:57.122Z",
+      "tests": 236,
+      "pass": 197,
+      "fail": 39,
+      "cancelled": 0,
+      "skipped": 0,
+      "note": "Historical targeted snapshot; later dirty-tree changes were not retested as a complete 40-file batch under the approved hash policy."
+    },
+    "complementaryGate": {
+      "status": "BLOCKED_BEFORE_EXECUTION",
+      "reason": "tests/sm189-37-qa-preview-auth.test.js requires manual review because its boot string references Firebase QA; no test was executed by that gate.",
+      "currentExecutionBlockers": [
+        "tests/sm189-37-qa-preview-auth.test.js remains blocked by explicit policy pending manual review.",
+        "tests/test-execution-policy.test.js at HEAD fcb99fd reports six current approval-hash mismatches: tests/fase1a-financial-equivalence.test.js, tests/v289-goals-import.test.js, tests/v289-visual-regression.test.js, tests/v289-visual-shell.test.js, tests/v333-dividend-month-coverage.browser.test.js, and tests/visual-master-parity-11.smoke.test.js.",
+        "tests/helpers/grouped-navigation.js is an imported helper whose hash is not checked transitively by test-inventory-run.js."
+      ]
+    },
+    "keyboardHarnessPatch": {
+      "files": [
+        "tests/helpers/grouped-navigation.js",
+        "tests/v289-visual-shell.test.js",
+        "tests/v289-visual-regression.test.js",
+        "tests/v289-goals-import.test.js"
+      ],
+      "validation": "node --check passed for all four files; git diff --check passed; browser/unit execution not repeated because fail-closed SHA approval and imported helper dependency were not pinned."
+    },
+    "latestTargetedExecution": {
+      "head": "fcb99fd9d5be53f7b379fd9aaeb223b5dea3d7fd",
+      "worktree": "dirty; 49 tracked modifications and 5 untracked files preserved",
+      "node": "v26.7.0",
+      "runAt": "2026-11-26",
+      "runner": "scripts/qa/test-inventory-run.js; individual SHA-approved files; no browser or network tests",
+      "results": [
+        {
+          "file": "tests/portfolio-intelligence.test.js",
+          "tests": 7,
+          "pass": 7,
+          "fail": 0,
+          "sha256": "7000f37ef4c6fad9b0e5d4730f003804e58adc126622401649006c3de5fbc075",
+          "evidence": ".qa-state/test-inventory-results/cont5-portfolio-intelligence.json",
+          "resolution": "Current source assertion uses Brazilian decimal formatting and passes; historical assertion expected a dot and was corrected in commit 034ef75."
+        },
+        {
+          "file": "tests/movement-id-comparison.test.js",
+          "tests": 15,
+          "pass": 15,
+          "fail": 0,
+          "sha256": "e9058fabfacd73b56e10d5856006aa01207c15e225eb19388c2c9339125f2369",
+          "evidence": ".qa-state/test-inventory-results/cont5-movement-id-comparison.json",
+          "resolution": "Harness now loads the required production helper functions into its VM context; synthetic save and synchronization stubs prevent real writes."
+        },
+        {
+          "file": "tests/goals-contextual-continuity.test.js",
+          "tests": 3,
+          "pass": 3,
+          "fail": 0,
+          "sha256": "a54fbb26e33144e9d9c96b5b15542c732a0670a61d9177c431b49d46a4f1b414",
+          "evidence": ".qa-state/test-inventory-results/cont5-goals-contextual-continuity.json",
+          "resolution": "All contextual-navigation assertions pass against the current index.html; no persistence or financial module is invoked."
+        },
+        {
+          "file": "tests/v253-dividend-ui.test.js + tests/dividend-intelligence.test.js",
+          "tests": 10,
+          "pass": 10,
+          "fail": 0,
+          "evidence": "current targeted run; synthetic-only VM and pure engine tests",
+          "resolution": "A valid-event-set status is not period coverage; V253 now renders zero YTD/TTM as unknown when no monthly coverage proof exists. No formula or persistence changes."
+        },
+        {
+          "file": "tests/index-integrity.test.js",
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "evidence": ".qa-state/test-inventory-results/cont5-index-integrity.json",
+          "resolution": "Current application document and bootstrap shell assertions pass under the SHA-checked runner."
+        },
+        {
+          "file": "tests/test-execution-policy.test.js",
+          "tests": 10,
+          "pass": 9,
+          "fail": 1,
+          "evidence": ".qa-state/test-inventory-results/cont5-test-execution-policy.json",
+          "resolution": "The negative/positive policy tests pass; the inventory-drift assertion correctly fails closed on six stale per-file hashes. No hashes were renewed."
+        }
+      ],
+      "expectedRedBeforeV253Fix": "tests/v253-dividend-ui.test.js failed 1 assertion as expected before the UI correction; current post-fix suite passes 10/10.",
+      "build": "npm.cmd run build PASS; node --check on changed test and dividend-intelligence.js PASS; git diff --check PASS.",
+      "irpfBrowser": "NOT_RUN_BLOCKED: browser test needs local HTTP/Chromium; effective Node/network isolation is not proven.",
+      "approvalDrift": {
+        "status": "OPEN_FAIL_CLOSED",
+        "unapprovedFiles": [
+          "tests/fase1a-financial-equivalence.test.js",
+          "tests/v289-goals-import.test.js",
+          "tests/v289-visual-regression.test.js",
+          "tests/v289-visual-shell.test.js",
+          "tests/v333-dividend-month-coverage.browser.test.js",
+          "tests/visual-master-parity-11.smoke.test.js"
+        ],
+        "decision": "Do not renew hashes until each source and dependency closure is reviewed; browser/filesystem-sensitive suites remain unexecuted."
+      },
+      "limits": "These focused results do not update the 236-test historical snapshot or certify full regression, the 432/72/18 matrices, or the complementary chain."
+    }
+  }
 }

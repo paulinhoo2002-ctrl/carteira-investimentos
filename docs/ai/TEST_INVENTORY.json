@@ -13963,5 +13963,45 @@
     "UNCLASSIFIED_FILES": 0,
     "CATEGORY_SUM_EQUALS_TOTAL": true,
     "UNIQUE_PATHS": true
+  },
+  "latestAggregateExecution": {
+    "recorded_at": "2026-11-26T07:14:18.6716667-03:00",
+    "branch": "design/sm189-78-premium-global",
+    "head": "fcb99fd9d5be53f7b379fd9aaeb223b5dea3d7fd",
+    "worktree": "dirty; pre-existing mission changes preserved",
+    "command": "npm.cmd test",
+    "node": "v26.7.0",
+    "exit_code": 0,
+    "tap_blocks": 35,
+    "aggregate_test_executions": 1837,
+    "aggregate_pass": 1837,
+    "aggregate_fail": 0,
+    "aggregate_cancelled": 0,
+    "aggregate_skipped": 0,
+    "unique_test_count": null,
+    "note": "Aggregate across TAP blocks; not a unique-test count and does not certify the separate 40-file V289 reconciliation or the blocked complementary chain.",
+    "finalTreeNote": "After this run, grouped-navigation tests and helper were changed to use Tab/Shift+Tab instead of programmatic focus. These files are outside npm test. The aggregate remains evidence for the previous working-tree state and product code, not a PASS for the final test harness."
+  },
+  "latestTargetedEvidence": {
+    "status": "INCREMENTAL_NOT_FULL_REGENERATION",
+    "head": "fcb99fd9d5be53f7b379fd9aaeb223b5dea3d7fd",
+    "node": "v26.7.0",
+    "tests": 46,
+    "pass": 45,
+    "fail": 1,
+    "note": "46 unique focused tests executed in the current dirty worktree: 25 business-contract tests pass via the SHA-checked runner, 10 V253/dividend engine tests pass, index integrity passes 1/1, and the policy guard passes 9/10 because it correctly reports six stale file approvals. One expected red was observed before the V253 correction and is excluded from these post-fix totals. The global inventory counters remain from the earlier snapshot and must not be read as recomputed for this run.",
+    "evidence": [
+      ".qa-state/test-inventory-results/cont5-portfolio-intelligence.json",
+      ".qa-state/test-inventory-results/cont5-movement-id-comparison.json",
+      ".qa-state/test-inventory-results/cont5-goals-contextual-continuity.json",
+      "tests/v253-dividend-ui.test.js + tests/dividend-intelligence.test.js",
+      ".qa-state/test-inventory-results/cont5-index-integrity.json",
+      ".qa-state/test-inventory-results/cont5-test-execution-policy.json"
+    ],
+    "blocked": [
+      "tests/irpf-surface.smoke.test.js: browser execution held because effective Node/network isolation is not proven.",
+      "Six non-chain tests have stale approved hashes; see the inventory drift guard result. They were not executed.",
+      "Full complementary chain and global inventory regeneration: blocked or stale because preflight/hash closure and isolated execution requirements remain unresolved."
+    ]
   }
 }

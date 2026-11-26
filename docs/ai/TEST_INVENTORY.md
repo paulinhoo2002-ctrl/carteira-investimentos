@@ -568,3 +568,31 @@ Gerado por `scripts/qa/test-inventory.js`. Fonte: `package.json`, árvore `tests
 | tests/verify-recovery-tool.test.js | E | — | — | NAO_EXECUTADO | NAO_MEDIDO | — | — | suporte: helper, fixture ou sonda manual (não é gate) | M911-M920 — teste da ferramenta verify-recovery com backup SINTÉTICO (formato idêntico ao app). |
 | tests/visual-master-parity-11.smoke.test.js | F | — | — | FAIL | FAIL | FAIL | navegador | ativo com falha: permanece ativo; correção pendente, não transferir para cadeia opcional | Testes: visual master parity keeps the shared executive shell |
 | tests/zero-cost-guards.test.js | A | test:zero-cost-guards | npm run test:zero-cost-guards | EXECUTADO_PELO_NPM_TEST | NAO_MEDIDO_CHAIN | — | — | npm test (gate oficial) | Testes: CI concurrency isolates PR runs and never cancels main runs |
+
+## Execução agregada atual — SM189.79A.3
+
+- HEAD: `fcb99fd9d5be53f7b379fd9aaeb223b5dea3d7fd`; worktree permaneceu suja e preservada.
+- `npm.cmd test` em Node `v26.7.0`: exit code 0; 35 blocos TAP, 1.837 execuções agregadas, 1.837 PASS, 0 FAIL, 0 cancelados, 0 skipped. Total agregado, não contagem de testes únicos.
+- A cadeia complementar ficou bloqueada antes de executar qualquer arquivo. Os status por arquivo abaixo continuam sendo os do inventário gerado anteriormente; não inferir PASS individual a partir deste agregado.
+- A reconciliação de falhas V289 do snapshot anterior separa 53 resolvidos, 38 persistentes, 1 aposentado (não PASS) e 1 falha nova no snapshot. O lote completo de 40 arquivos não foi repetido em árvore suja por hashes fail-closed pendentes.
+
+### Atualização posterior: harness de teclado
+
+Após a execução agregada acima, quatro arquivos de teste/helper foram alterados para substituir `.focus()` por travessia real com Tab/Shift+Tab. `node --check` e `git diff --check` passaram; os testes browser não foram repetidos porque o hash de aprovação mudou e o helper importado não é validado transitivamente pelo runner fail-closed. Portanto o agregado não certifica essa alteração de teste.
+
+### Atualização incremental de testes direcionados — 2026-11-26
+
+As contagens no cabeçalho continuam sendo o snapshot anterior; não foram recalculadas para esta execução.
+
+| Arquivo | HEAD | Resultado atual | Evidência |
+| --- | --- | --- | --- |
+| `tests/portfolio-intelligence.test.js` | `fcb99fd` | 7/7 PASS via runner SHA-checked | `.qa-state/test-inventory-results/cont5-portfolio-intelligence.json` |
+| `tests/movement-id-comparison.test.js` | `fcb99fd` | 15/15 PASS via runner SHA-checked | `.qa-state/test-inventory-results/cont5-movement-id-comparison.json` |
+| `tests/goals-contextual-continuity.test.js` | `fcb99fd` | 3/3 PASS via runner SHA-checked | `.qa-state/test-inventory-results/cont5-goals-contextual-continuity.json` |
+| `tests/v253-dividend-ui.test.js` + `tests/dividend-intelligence.test.js` | `fcb99fd` | 10/10 PASS, fixture sintética, Node 26.7.0 | execução direcionada pós-correção; não substitui `npm test` completo |
+| `tests/index-integrity.test.js` | `fcb99fd` | 1/1 PASS via runner SHA-checked | `.qa-state/test-inventory-results/cont5-index-integrity.json` |
+| `tests/test-execution-policy.test.js` | `fcb99fd` | 9/10 PASS; drift guard falha fechado como esperado | `.qa-state/test-inventory-results/cont5-test-execution-policy.json` |
+
+Total direcionado: 46 testes únicos, 45 PASS e 1 falha do próprio drift guard. O guard listou seis arquivos com hash de aprovação obsoleto: `tests/fase1a-financial-equivalence.test.js`, `tests/v289-goals-import.test.js`, `tests/v289-visual-regression.test.js`, `tests/v289-visual-shell.test.js`, `tests/v333-dividend-month-coverage.browser.test.js` e `tests/visual-master-parity-11.smoke.test.js`. Nenhum hash foi renovado.
+
+`tests/irpf-surface.smoke.test.js` permanece sem execução atual: requer navegador/servidor local e não há isolamento efetivo de rede/Node comprovado. O status `FAIL` na tabela principal é histórico, não diagnóstico confirmado desta árvore. A cadeia complementar também continua bloqueada antes de executar testes. Os contadores do cabeçalho ainda são snapshot anterior, não foram recalculados para esta execução.
