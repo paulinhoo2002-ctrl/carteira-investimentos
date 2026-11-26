@@ -63,7 +63,8 @@ function buildWsb({ snapshotHost, runtimeHost, evidenceHost, binding }) {
     `<MappedFolder><HostFolder>${escapeXml(snapshotHost)}</HostFolder><SandboxFolder>${GUEST.snapshot}</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>`,
     `<MappedFolder><HostFolder>${escapeXml(evidenceHost)}</HostFolder><SandboxFolder>${GUEST.evidence}</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>`,
     '</MappedFolders>',
-    `<LogonCommand><Command>${GUEST.runtime}\\node.exe ${GUEST.snapshot}\\scripts\\qa\\sandbox-guest-bootstrap.js --expected-binding ${binding}</Command></LogonCommand>`,
+    // LogonCommand com marcador de boot e códigos de saída gravados na pasta de evidências, mesmo se o node não iniciar.
+    `<LogonCommand><Command>cmd /c "echo boot &gt; ${GUEST.evidence}\\boot-marker.txt &amp; ${GUEST.runtime}\\node.exe ${GUEST.snapshot}\\scripts\\qa\\sandbox-guest-bootstrap.js --expected-binding ${binding} &gt; ${GUEST.evidence}\\bootstrap-stdout.txt 2&gt; ${GUEST.evidence}\\bootstrap-stderr.txt &amp; if errorlevel 1 (echo nonzero &gt; ${GUEST.evidence}\\bootstrap-exit.txt) else (echo zero &gt; ${GUEST.evidence}\\bootstrap-exit.txt)"</Command></LogonCommand>`,
     '</Configuration>',
     '',
   ].join('\n');
@@ -80,15 +81,42 @@ function main() {
   console.log(JSON.stringify({ ok: res.ok, reasons: res.reasons, binding: res.binding, head: res.head }, null, 1));
   if (!res.ok) { process.exitCode = 1; return; }
   if (mode === '--check') return;
-  const wsbPath = path.join(path.dirname(evidenceWriteDir), `executor-${path.basename(snapshotDir)}-${res.binding.slice(0, 12)}.wsb`);
+  // Caminhos ABSOLUTOS: a sessão do Windows Sandbox não herda o diretório do worktree.
+  const wsbPath = path.resolve(path.dirname(evidenceWriteDir), `executor-${path.basename(snapshotDir)}-${res.binding.slice(0, 12)}.wsb`);
   if (fs.existsSync(wsbPath)) throw new Error('WSB_EXISTENTE_PRESERVADO');
-  fs.writeFileSync(wsbPath, buildWsb({ snapshotHost: snapshotDir, runtimeHost: runtimeDir, evidenceHost: evidenceWriteDir, binding: res.binding }), { flag: 'wx' });
-  console.log('wsb:', wsbPath);
+  const wsbText = buildWsb({ snapshotHost: path.resolve(snapshotDir), runtimeHost: path.resolve(runtimeDir), evidenceHost: path.resolve(evidenceWriteDir), binding: res.binding });
+  fs.writeFileSync(wsbPath, wsbText, { flag: 'wx' });
+  const runDir = path.resolve(ROOT, '.qa-state', 'sandbox-executor', 'runs', res.binding.slice(0, 12));
+  fs.mkdirSync(runDir, { recursive: true });
+  const record = {
+    head: res.head, branch: res.branch, binding: res.binding, wsbPath, wsbSha256: sha256(Buffer.from(wsbText, 'utf8')),
+    snapshotDir: path.resolve(snapshotDir), runtimeDir: path.resolve(runtimeDir), evidenceWriteDir: path.resolve(evidenceWriteDir),
+    launchedAt: new Date().toISOString(), pinPath,
+  };
+  fs.writeFileSync(path.join(runDir, 'record.json'), JSON.stringify(record, null, 1) + '\n', { flag: 'wx' });
+  console.log('wsb:', wsbPath, 'run:', runDir);
   if (mode === '--launch') {
     const child = spawn('WindowsSandbox.exe', [wsbPath], { detached: true, stdio: 'ignore' });
     child.unref();
     console.log('sandbox: abertura solicitada');
+    // Aguarda o marcador de boot (heartbeat) com prazo explícito; sem ele, registra diagnóstico do host.
+    const timeoutSec = Number((rest[rest.indexOf('--timeout') + 1]) || 180);
+    const marker = path.join(evidenceWriteDir, 'boot-marker.txt');
+    const deadline = Date.now() + timeoutSec * 1000;
+    while (!fs.existsSync(marker) && Date.now() < deadline) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+    const diag = hostDiagnostics();
+    if (fs.existsSync(marker)) console.log('heartbeat: boot-marker presente');
+    else console.log('heartbeat: AUSENTE apos', timeoutSec, 's', JSON.stringify(diag));
+    fs.writeFileSync(path.join(runDir, 'heartbeat.json'), JSON.stringify({ bootMarker: fs.existsSync(marker), timeoutSec, diag, checkedAt: new Date().toISOString() }, null, 1) + '\n');
   }
+}
+
+// Diagnóstico somente leitura do host: processos do Sandbox presentes e pastas de evidência.
+function hostDiagnostics() {
+  try {
+    const out = execFileSync('powershell', ['-NoProfile', '-Command', "Get-Process | Where-Object { $_.ProcessName -match 'WindowsSandbox|vmmemWindowsSandbox' } | ForEach-Object { $_.ProcessName + ':' + $_.Id }"], { encoding: 'utf8' });
+    return { sandboxProcesses: out.trim().split(/\r?\n/).filter(Boolean) };
+  } catch (error) { return { error: String(error.message).slice(0, 200) }; }
 }
 
 if (require.main === module) {

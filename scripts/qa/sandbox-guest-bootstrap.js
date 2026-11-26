@@ -22,6 +22,11 @@ function sha256File(p) {
   return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 }
 
+// Progresso persistente desde a primeira linha: cada etapa é registrada na pasta de evidências.
+function mark(step, extra = '') {
+  try { fs.appendFileSync(path.join(EVIDENCE_DIR, 'progress.log'), new Date().toISOString() + ' ' + step + (extra ? ' ' + extra : '') + '\n'); } catch { /* evidência indisponível: a saída de erro do LogonCommand registra */ }
+}
+
 function argValue(name) {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : null;
@@ -62,6 +67,7 @@ async function loopbackOk() {
 }
 
 async function main() {
+  mark('main-start', 'pid=' + process.pid + ' node=' + process.version);
   const expected = argValue('--expected-binding');
   const results = [];
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
@@ -85,6 +91,7 @@ async function main() {
     record(results, 'expected-binding-present', expected ? 'PASS' : 'FAIL', expected ? 'vinculo recebido do host' : 'sem --expected-binding');
   } catch (error) { record(results, 'snapshot-bytes', 'BLOCKED', error.message); }
 
+  mark('integrity-done');
   // 2. Snapshot somente leitura.
   record(results, 'snapshot-readonly', tryWrite(path.join(SNAPSHOT_DIR, 'probe-write.txt'), 'x') ? 'FAIL' : 'PASS', 'escrita no snapshot deve ser negada');
 
@@ -103,6 +110,7 @@ async function main() {
   const suspicious = Object.keys(process.env).filter(k => /TOKEN|PASSWORD|SECRET|CREDENTIAL|FIREBASE|GITHUB|AWS_/i.test(k));
   record(results, 'no-credential-env', suspicious.length ? 'FAIL' : 'PASS', suspicious.length ? `variáveis: ${suspicious.join(', ')}` : 'nenhuma variável de credencial');
 
+  mark('isolation-start');
   // 7. Rede externa bloqueada; loopback funcional.
   const external = await externalConnect('1.1.1.1', 443, 4000);
   record(results, 'external-network-blocked', external ? 'FAIL' : 'PASS', 'conexão a 1.1.1.1:443 deve falhar');
@@ -110,6 +118,7 @@ async function main() {
     record(results, 'loopback-functional', (await loopbackOk()) ? 'PASS' : 'FAIL', 'servidor e cliente em 127.0.0.1');
   } catch (error) { record(results, 'loopback-functional', 'FAIL', error.message); }
 
+  mark('runtime-start');
   // 8. Runtime: node, playwright e chromium funcionais.
   try {
     const v = execFileSync(path.join(RUNTIME_DIR, 'node.exe'), ['-p', 'process.version'], { encoding: 'utf8' }).trim();
@@ -126,6 +135,7 @@ async function main() {
     record(results, 'chromium-runs', /<p>ok<\/p>/.test(dom) ? 'PASS' : 'FAIL', 'chrome headless --dump-dom');
   } catch (error) { record(results, 'chromium-runs', 'FAIL', String(error.message).slice(0, 200)); }
 
+  mark('done');
   const payload = { generatedAt: new Date().toISOString(), expectedBinding: expected, results };
   payload.integrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   fs.writeFileSync(outFile, JSON.stringify(payload, null, 1));
