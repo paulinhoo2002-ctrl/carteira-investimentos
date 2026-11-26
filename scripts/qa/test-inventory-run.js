@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { build } = require('./test-inventory.js');
-const { decide } = require('./test-execution-policy.js');
-const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne } = require('./test-runner-policy.js');
+const { decide, sha256 } = require('./test-execution-policy.js');
+const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, atomicWriteJson } = require('./test-runner-policy.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APPROVALS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-execution-approvals.json'), 'utf8')).approvals || {};
@@ -34,7 +34,20 @@ function main() {
   if (only && !inv.items.some(item => item.KIND === 'test' && item.PATH === only && !item.EXECUTED_BY_TEST_CHAIN)) throw new Error('ONLY_TARGET_INVALID.');
   const selected = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && (!only || i.PATH === only));
   if (!selected.length) throw new Error('NO_TEST_TARGETS_SELECTED.');
-  const res = { generatedAt: new Date().toISOString(), HEAD: head, policy: 'fail-closed', byFile: {} };
+  const res = {
+    generatedAt: new Date().toISOString(),
+    HEAD: head,
+    policy: 'fail-closed',
+    manifest: {
+      head,
+      runtime: 'node',
+      node: process.version,
+      command: 'test-inventory-run',
+      policy: 'fail-closed',
+      generatedAt: new Date().toISOString(),
+    },
+    byFile: {},
+  };
   const realRoot = fs.realpathSync(ROOT);
   const plan = buildExecutionPlan(selected, {
     readSource: item => {
@@ -56,26 +69,27 @@ function main() {
   const realStateDir = fs.realpathSync(stateDir);
   const relative = path.relative(realRoot, realStateDir);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('RESULT_DIRECTORY_OUTSIDE_REPOSITORY.');
-  const outputFd = fs.openSync(out, 'wx');
+  if (fs.existsSync(out) && fs.lstatSync(out).isSymbolicLink()) throw new Error('RESULT_FILE_SYMLINK_DENIED.');
+  const persist = () => atomicWriteJson(out, res);
   try {
     if (!plan.canRun) {
       for (const { item, reason } of plan.denied) res.byFile[item.PATH] = { status: 'DENIED', reason };
       for (const item of selected) {
         if (!res.byFile[item.PATH]) res.byFile[item.PATH] = { status: 'NOT_RUN_PREFLIGHT_DENIED', reason: 'WHOLE_BATCH_PREFLIGHT_DENIED.' };
       }
-      fs.writeSync(outputFd, JSON.stringify(res, null, 2), 0, 'utf8');
+      persist();
       console.error('WHOLE_BATCH_PREFLIGHT_DENIED; no tests executed.');
       process.exitCode = 1;
     } else for (const { item, SHA256 } of plan.targets) {
       const result = runOne(item.PATH, timeout, pattern, ROOT, SHA256);
       res.byFile[item.PATH] = { ...result, SHA256 };
       console.log(`${res.byFile[item.PATH].status} ${item.PATH}`);
-      fs.ftruncateSync(outputFd, 0);
-      fs.writeSync(outputFd, JSON.stringify(res, null, 2), 0, 'utf8');
+      persist();
     }
-    if (plan.canRun && !plan.targets.length) fs.writeSync(outputFd, JSON.stringify(res, null, 2), 0, 'utf8');
+    if (plan.canRun && !plan.targets.length) persist();
   } finally {
-    fs.closeSync(outputFd);
+    res.integrity = sha256(JSON.stringify(res.byFile));
+    persist();
   }
   const tally = {};
   const outcomes = Object.values(res.byFile);
