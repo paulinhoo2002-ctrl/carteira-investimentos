@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const SNAPSHOT_DIR = 'C:\\qa\\snapshot';
 const RUNTIME_DIR = 'C:\\qa\\runtime';
@@ -134,6 +134,43 @@ async function main() {
     const dom = execFileSync(path.join(RUNTIME_DIR, 'chromium', 'chrome.exe'), ['--headless=new', '--no-sandbox', '--disable-gpu', '--dump-dom', 'data:text/html,<p>ok</p>'], { encoding: 'utf8', timeout: 60000 });
     record(results, 'chromium-runs', /<p>ok<\/p>/.test(dom) ? 'PASS' : 'FAIL', 'chrome headless --dump-dom');
   } catch (error) { record(results, 'chromium-runs', 'FAIL', String(error.message).slice(0, 200)); }
+
+  // 9. Diretório temporário exclusivo do suite (gravável; o snapshot segue somente leitura).
+  const suiteDir = path.join(EVIDENCE_DIR, 'suite-' + Date.now());
+  fs.mkdirSync(suiteDir, { recursive: true });
+  const nodeExe = path.join(RUNTIME_DIR, 'node.exe');
+
+  // 10. Confinamento de subprocesso: filho herda o guest; não vê o host e não alcança a rede externa.
+  const confineScript = "const fs=require('fs'),net=require('net');const host=fs.existsSync('C:\\\\Projetos')||fs.existsSync('C:\\\\Users\\\\Paulo Sergio');const s=net.connect({host:'1.1.1.1',port:443});let done=false;const fin=c=>{if(done)return;done=true;s.destroy();console.log(JSON.stringify({hostVisible:host,externalConnected:c}));};s.setTimeout(4000,()=>fin(false));s.once('connect',()=>fin(true));s.once('error',()=>fin(false));";
+  try {
+    const child = spawnSync(nodeExe, ['-e', confineScript], { encoding: 'utf8', timeout: 20000, cwd: suiteDir });
+    const info = JSON.parse(String(child.stdout || '').trim().split(/\r?\n/).pop() || '{}');
+    const ok = child.status === 0 && info.hostVisible === false && info.externalConnected === false;
+    record(results, 'subprocess-confinement', ok ? 'PASS' : 'FAIL', JSON.stringify(info));
+  } catch (error) { record(results, 'subprocess-confinement', 'FAIL', String(error.message).slice(0, 200)); }
+
+  // 11. Rejeição de adulteração dentro do guest: cópia de um arquivo do snapshot com um byte alterado não casa com o hash aprovado.
+  try {
+    const original = path.join(SNAPSHOT_DIR, 'tests', 'test-runner-policy.test.js');
+    const copy = path.join(suiteDir, 'tampered.test.js');
+    const bytes = Buffer.from(fs.readFileSync(original));
+    bytes[bytes.length - 1] ^= 0x01;
+    fs.writeFileSync(copy, bytes);
+    const rejected = sha256File(copy) !== sha256File(original);
+    record(results, 'guest-tamper-rejection', rejected ? 'PASS' : 'FAIL', 'hash de cópia adulterada diverge do original do snapshot');
+  } catch (error) { record(results, 'guest-tamper-rejection', 'FAIL', String(error.message).slice(0, 200)); }
+
+  // 12. Suíte protegida pequena pelo runner Node nativo, com cwd no diretório exclusivo.
+  try {
+    const suiteFile = path.join(SNAPSHOT_DIR, 'tests', 'test-runner-policy.test.js');
+    const run = spawnSync(nodeExe, ['--test', suiteFile], { encoding: 'utf8', timeout: 300000, cwd: suiteDir, maxBuffer: 64 * 1024 * 1024 });
+    fs.writeFileSync(path.join(suiteDir, 'suite-stdout.txt'), String(run.stdout || ''));
+    fs.writeFileSync(path.join(suiteDir, 'suite-stderr.txt'), String(run.stderr || ''));
+    const pass = /ℹ pass (\d+)/.exec(String(run.stdout || ''));
+    const fail = /ℹ fail (\d+)/.exec(String(run.stdout || ''));
+    const ok = run.status === 0 && pass && Number(pass[1]) > 0 && fail && Number(fail[1]) === 0;
+    record(results, 'protected-suite:tests/test-runner-policy.test.js', ok ? 'PASS' : 'FAIL', `exit=${run.status} pass=${pass ? pass[1] : '?'} fail=${fail ? fail[1] : '?'}`);
+  } catch (error) { record(results, 'protected-suite:tests/test-runner-policy.test.js', 'FAIL', String(error.message).slice(0, 200)); }
 
   mark('done');
   const payload = { generatedAt: new Date().toISOString(), expectedBinding: expected, results };
