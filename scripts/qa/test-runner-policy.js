@@ -259,7 +259,12 @@ function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash
 // ou aprovação individual) vira aprovação de dependência. Não aceita arquivo fora do snapshot.
 function snapshotApprovals(snapshot, base = {}) {
   const out = { ...base };
-  for (const [rel, rec] of Object.entries((snapshot && snapshot.files) || {})) {
+  // Arquivos raiz (files) e dependências (dependencies) registrados pelo sanitizador com aprovado = true.
+  const records = [...Object.entries((snapshot && snapshot.files) || {})];
+  for (const list of Object.values((snapshot && snapshot.dependencies) || {})) {
+    for (const rec of Array.isArray(list) ? list : []) if (rec && rec.path) records.push([rec.path, rec]);
+  }
+  for (const [rel, rec] of records) {
     if (rec && rec.aprovado === true && typeof rec.sha256 === 'string' && !out[rel]) out[rel] = { SHA256: rec.sha256 };
   }
   return out;

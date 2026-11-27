@@ -125,3 +125,14 @@ test('snapshotApprovals: só arquivos aprovados do snapshot viram aprovação; n
   const fresh = snapshotApprovals(snap, {});
   assert.equal(fresh['scripts/qa/a.js'].SHA256, 'a'.repeat(64));
 });
+
+test('snapshotApprovals: inclui dependências registradas pelo sanitizador (positivo); recusa as não aprovadas (negativo)', () => {
+  const { snapshotApprovals } = require('../scripts/qa/test-runner-policy.js');
+  const snap = {
+    files: {},
+    dependencies: { 'tests/x.test.js': [{ path: 'tests/local-http-server.js', sha256: 'd'.repeat(64), aprovado: true }, { path: 'tests/nao.js', sha256: 'e'.repeat(64), aprovado: false }] },
+  };
+  const out = snapshotApprovals(snap, {});
+  assert.equal(out['tests/local-http-server.js'].SHA256, 'd'.repeat(64));
+  assert.equal(out['tests/nao.js'], undefined);
+});
