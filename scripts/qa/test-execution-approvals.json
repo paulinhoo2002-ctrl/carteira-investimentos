@@ -2008,12 +2008,18 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/sm189-79a-p0-suzb3.browser.test.js": {
-      "SHA256": "9acbb52af339b8c8745547b2dcbebfef1c112233c3d47981878d6ab2b5b3aa29",
+      "SHA256": "b9e3a9af0d04e368f37dafea2987b32b8d84b31240f44393bf2f5b9dd9307429",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "revisao-com-aprovacao-individual"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+        }
+      }
     },
     "tests/test-execution-approve-chain-optin.test.js": {
       "SHA256": "f93e8bcfc48f259f7c65bc6f458f8f92e7668f3a5cd1073cf74e3e97f40ebf7f",
