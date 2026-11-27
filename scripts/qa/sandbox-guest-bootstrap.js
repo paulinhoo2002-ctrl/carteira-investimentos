@@ -8,6 +8,7 @@
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
@@ -18,6 +19,43 @@ const RUNTIME_DIR = 'C:\\qa\\runtime';
 const EVIDENCE_DIR = 'C:\\qa\\evidence';
 const GUEST_NODE_MODULES = 'C:\\qa\\node_modules';
 const HOST_MARKERS = ['C:\\Projetos', 'C:\\Users\\Paulo Sergio'];
+
+function runnerSucceeded(run, error = null) {
+  return !error && Boolean(run) && run.status === 0 && !run.signal && !run.error;
+}
+
+function bootstrapExitCode(payload) {
+  const failedIsolation = payload.results.some(r => r.status === 'FAIL' || r.status === 'BLOCKED');
+  if (failedIsolation || !payload.proofUnchanged) return 1;
+  if (!runnerSucceeded(payload.runnerRun, payload.runnerError)) return 1;
+  return 0;
+}
+
+function normalizedWindowsPath(value) {
+  return path.win32.resolve(String(value || '')).replace(/\\+$/, '').toLowerCase();
+}
+
+function guestContext() {
+  const root = normalizedWindowsPath(path.resolve(__dirname, '..', '..'));
+  return {
+    platform: process.platform,
+    username: os.userInfo().username,
+    executable: normalizedWindowsPath(process.execPath),
+    cwd: normalizedWindowsPath(process.cwd()),
+    root,
+  };
+}
+
+function assertGuestProcess(context) {
+  const snapshotRoot = normalizedWindowsPath(SNAPSHOT_DIR);
+  if (context.platform !== 'win32'
+    || String(context.username).toLowerCase() !== 'wdagutilityaccount'
+    || context.executable !== normalizedWindowsPath(path.join(RUNTIME_DIR, 'node.exe'))
+    || context.cwd !== snapshotRoot
+    || context.root !== snapshotRoot) {
+    throw new Error('GUEST_ENVIRONMENT_REQUIRED.');
+  }
+}
 
 function sha256File(p) {
   return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -68,27 +106,36 @@ async function loopbackOk() {
 }
 
 async function main() {
+  const context = guestContext();
+  assertGuestProcess(context);
   mark('main-start', 'pid=' + process.pid + ' node=' + process.version);
   const expected = argValue('--expected-binding');
   const results = [];
+  record(results, 'guest-environment', 'PASS', JSON.stringify(context));
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   const outFile = path.join(EVIDENCE_DIR, `guest-results-${Date.now()}.json`);
+  let snapshotMeta = {};
+  let runtimeManifestSha256 = '';
 
   // 1. Integridade do runtime e do snapshot antes de qualquer prova.
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(RUNTIME_DIR, 'runtime-manifest.json'), 'utf8'));
+    runtimeManifestSha256 = sha256File(path.join(RUNTIME_DIR, 'runtime-manifest.json'));
     const bad = Object.entries(manifest.files).filter(([rel, h]) => sha256File(path.join(RUNTIME_DIR, rel)) !== h).map(([rel]) => rel);
     record(results, 'runtime-hash', bad.length ? 'FAIL' : 'PASS', bad.length ? `divergentes: ${bad.join(', ')}` : `${Object.keys(manifest.files).length} arquivos conferidos`);
   } catch (error) { record(results, 'runtime-hash', 'BLOCKED', error.message); }
 
   try {
     const snap = JSON.parse(fs.readFileSync(path.join(SNAPSHOT_DIR, 'snapshot.json'), 'utf8'));
+    const { snapshotIntegrity } = require('./snapshot-sanitizer.js');
+    snapshotMeta = { head: snap.head, branch: snap.branch, integrity: snap.integridade };
     const bad = Object.entries(snap.files || {}).filter(([rel, rec]) => {
       const bytes = Buffer.from(rec.contentBase64, 'base64');
       const onDisk = path.join(SNAPSHOT_DIR, ...rel.split('/'));
       return crypto.createHash('sha256').update(bytes).digest('hex') !== rec.sha256 || !fs.existsSync(onDisk) || sha256File(onDisk) !== rec.sha256;
     }).map(([rel]) => rel);
-    record(results, 'snapshot-bytes', bad.length ? 'FAIL' : 'PASS', bad.length ? `divergentes: ${bad.join(', ')}` : `integridade ${snap.integridade}`);
+    const integrityOk = snap.integridade === snapshotIntegrity(snap);
+    record(results, 'snapshot-bytes', bad.length || !integrityOk ? 'FAIL' : 'PASS', bad.length ? `divergentes: ${bad.join(', ')}` : integrityOk ? `integridade ${snap.integridade}` : 'checksum do snapshot diverge');
     record(results, 'expected-binding-present', expected ? 'PASS' : 'FAIL', expected ? 'vinculo recebido do host' : 'sem --expected-binding');
   } catch (error) { record(results, 'snapshot-bytes', 'BLOCKED', error.message); }
 
@@ -170,19 +217,7 @@ async function main() {
     record(results, 'guest-tamper-rejection', rejected ? 'PASS' : 'FAIL', JSON.stringify({ arquivos: Object.keys(manifest.files).length, limpo: cleanReasons, adulterado: tamperedReasons }));
   } catch (error) { record(results, 'guest-tamper-rejection', 'FAIL', String(error.message).slice(0, 200)); }
 
-  // 12. Suíte protegida pequena pelo runner Node nativo, com cwd no diretório exclusivo.
-  try {
-    const suiteFile = path.join(SNAPSHOT_DIR, 'tests', 'test-runner-policy.test.js');
-    const run = spawnSync(nodeExe, ['--test', suiteFile], { encoding: 'utf8', timeout: 300000, cwd: suiteDir, maxBuffer: 64 * 1024 * 1024 });
-    fs.writeFileSync(path.join(suiteDir, 'suite-stdout.txt'), String(run.stdout || ''));
-    fs.writeFileSync(path.join(suiteDir, 'suite-stderr.txt'), String(run.stderr || ''));
-    const pass = /ℹ pass (\d+)/.exec(String(run.stdout || ''));
-    const fail = /ℹ fail (\d+)/.exec(String(run.stdout || ''));
-    const ok = run.status === 0 && pass && Number(pass[1]) > 0 && fail && Number(fail[1]) === 0;
-    record(results, 'protected-suite:tests/test-runner-policy.test.js', ok ? 'PASS' : 'FAIL', `exit=${run.status} pass=${pass ? pass[1] : '?'} fail=${fail ? fail[1] : '?'}`);
-  } catch (error) { record(results, 'protected-suite:tests/test-runner-policy.test.js', 'FAIL', String(error.message).slice(0, 200)); }
-
-  // 13. Playwright-core: copia conferida byte a byte do runtime para a area temporaria do guest (C:/qa/node_modules).
+  // 12. Playwright-core: copia conferida byte a byte do runtime para a area temporaria do guest (C:/qa/node_modules).
   try {
     const rm = JSON.parse(fs.readFileSync(path.join(RUNTIME_DIR, 'runtime-manifest.json'), 'utf8'));
     const pwFiles = Object.keys(rm.files).filter(rel => rel.startsWith('node_modules/playwright-core/'));
@@ -198,37 +233,48 @@ async function main() {
   } catch (error) { record(results, 'playwright-provisioned', 'FAIL', String(error.message).slice(0, 200)); }
 
   mark('done');
-  const payload = { generatedAt: new Date().toISOString(), expectedBinding: expected, results };
+  const payload = {
+    generatedAt: new Date().toISOString(), expectedBinding: expected,
+    head: snapshotMeta.head || '', branch: snapshotMeta.branch || '',
+    snapshotIntegrity: snapshotMeta.integrity || '', runtimeManifestSha256,
+    guestContext: context, results,
+  };
   payload.integrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   fs.writeFileSync(outFile, JSON.stringify(payload, null, 1));
+  const proofDigestBeforeRun = sha256File(outFile);
+  let runnerRun = null;
+  let runnerError = null;
   // 14. Runner oficial em modo --guest-run, depois das provas acima e vinculado ao arquivo de resultados.
   try {
     const workDir = 'C:\\qa\\work';
     fs.mkdirSync(workDir, { recursive: true });
-    const runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000', '--only', 'tests/portfolio-intelligence.test.js', '--only', 'tests/movement-id-comparison.test.js', '--only', 'tests/irpf-surface.smoke.test.js', '--only', 'tests/goals-contextual-continuity.test.js', '--only', 'tests/v215-fixed-income-ui.test.js'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
+    runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--include-test-chain', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000', '--only', 'tests/portfolio-intelligence.test.js', '--only', 'tests/movement-id-comparison.test.js', '--only', 'tests/irpf-surface.smoke.test.js', '--only', 'tests/goals-contextual-continuity.test.js', '--only', 'tests/v215-fixed-income-ui.test.js', '--only', 'tests/test-runner-policy.test.js', '--only', 'tests/test-runner-guest-mode.test.js', '--only', 'tests/test-execution-approve-chain-optin.test.js', '--only', 'tests/sandbox-guest-probe.guest.test.js', '--only', 'tests/position-reconciliation.test.js', '--only', 'tests/reconciliation-engine.test.js', '--only', 'tests/position-baseline.test.js', '--only', 'tests/sm189-74-reconciliation-flow.browser.test.js', '--only', 'tests/sm189-77g-suzb3-reconciliation.test.js', '--only', 'tests/sm189-77k-reload-suzb3.browser.test.js', '--only', 'tests/sm189-79a-p0-suzb3.browser.test.js'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
+  } catch (error) { runnerError = String(error.message || error); }
+  const proofUnchanged = fs.existsSync(outFile) && sha256File(outFile) === proofDigestBeforeRun;
+  if (runnerRun) {
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stdout.txt'), String(runnerRun.stdout || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stderr.txt'), String(runnerRun.stderr || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-exit.txt'), String(runnerRun.status));
-  } catch (error) { fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-fatal.txt'), String(error.message || error)); }
-  // 15. Diagnóstico de boot do app no guest (teste de diagnóstico, não suíte de regressão): console, erros e navegação.
-  try {
-    const probeRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), ['--test', path.join(SNAPSHOT_DIR, 'tests', 'sandbox-guest-probe.guest.test.js')], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 300000, maxBuffer: 64 * 1024 * 1024 });
-    fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-stdout.txt'), String(probeRun.stdout || ''));
-    fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-stderr.txt'), String(probeRun.stderr || ''));
-    fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-exit.txt'), String(probeRun.status));
-  } catch (error) { fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-fatal.txt'), String(error.message || error)); }
-  return payload;
+    if (runnerRun.error) runnerError = String(runnerRun.error.message || runnerRun.error);
+  }
+  if (runnerError) fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-fatal.txt'), runnerError);
+  if (!proofUnchanged) fs.writeFileSync(path.join(EVIDENCE_DIR, 'isolation-proof-tampered.txt'), 'Isolation proof changed while selected tests were running.');
+  return { ...payload, runnerRun, runnerError, proofUnchanged };
 }
 
 if (require.main === module) {
   main().then(p => {
-    const failed = p.results.filter(r => r.status === 'FAIL' || r.status === 'BLOCKED');
-    process.exitCode = failed.length ? 1 : 0;
+    process.exitCode = bootstrapExitCode(p);
   }).catch(error => {
+    if (error && error.message === 'GUEST_ENVIRONMENT_REQUIRED.') {
+      console.error(error.message);
+      process.exitCode = 2;
+      return;
+    }
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
     fs.writeFileSync(path.join(EVIDENCE_DIR, `guest-fatal-${Date.now()}.txt`), String(error && error.stack || error));
     process.exitCode = 2;
   });
 }
 
-module.exports = { externalConnect, loopbackOk };
+module.exports = { externalConnect, loopbackOk, normalizedWindowsPath, guestContext, assertGuestProcess, runnerSucceeded, bootstrapExitCode };

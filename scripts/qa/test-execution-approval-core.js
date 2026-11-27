@@ -5,6 +5,7 @@ const { scanSource, sha256 } = require('./test-execution-policy.js');
 function parseArgs(args) {
   let mode = 'check';
   let forceRenew = false;
+  let includeTestChain = false;
   const approvePaths = [];
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -16,6 +17,8 @@ function parseArgs(args) {
       mode = 'write';
     } else if (arg === '--force-renew') {
       forceRenew = true;
+    } else if (arg === '--include-test-chain') {
+      includeTestChain = true;
     } else if (arg === '--approve') {
       const file = args[++i];
       if (!file) throw new Error('APPROVE_PATH_REQUIRED');
@@ -31,16 +34,21 @@ function parseArgs(args) {
   if (args.includes('--check') && args.includes('--write')) throw new Error('MODE_CONFLICT');
   if (forceRenew && mode !== 'write') throw new Error('FORCE_RENEW_REQUIRES_WRITE');
   if (new Set(approvePaths).size !== approvePaths.length) throw new Error('APPROVE_PATH_DUPLICATE');
+  if (includeTestChain && mode !== 'write') throw new Error('CHAIN_APPROVAL_REQUIRES_WRITE');
+  if (includeTestChain && approvePaths.length !== 1) throw new Error('CHAIN_APPROVAL_SINGLE_FILE_REQUIRED');
   if (mode === 'write' && approvePaths.length === 0) throw new Error('EXPLICIT_APPROVAL_REQUIRED');
-  return { mode, forceRenew, approvePaths };
+  return { mode, forceRenew, includeTestChain, approvePaths };
 }
 
-function createApprovalPlan({ items, decisions, existing, readSource, requestedPaths, forceRenew = false }) {
+function createApprovalPlan({ items, decisions, existing, readSource, requestedPaths, forceRenew = false, includeTestChain = false }) {
   const approvals = { ...existing };
   const updated = [];
   const preserved = [];
   const denied = [];
-  const eligible = new Map(items.filter(item => (item.KIND === 'test' || item.KIND === 'helper') && !item.EXECUTED_BY_TEST_CHAIN).map(item => [item.PATH, item]));
+  if (includeTestChain && requestedPaths.length !== 1) {
+    return { approvals, updated, preserved, denied: [{ path: '<approval>', reason: 'CHAIN_APPROVAL_SINGLE_FILE_REQUIRED' }], canWrite: false };
+  }
+  const eligible = new Map(items.filter(item => (item.KIND === 'test' || item.KIND === 'helper') && (!item.EXECUTED_BY_TEST_CHAIN || includeTestChain)).map(item => [item.PATH, item]));
 
   for (const file of requestedPaths) {
     const item = eligible.get(file);

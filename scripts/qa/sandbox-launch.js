@@ -64,7 +64,7 @@ function buildWsb({ snapshotHost, runtimeHost, evidenceHost, binding }) {
     `<MappedFolder><HostFolder>${escapeXml(evidenceHost)}</HostFolder><SandboxFolder>${GUEST.evidence}</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>`,
     '</MappedFolders>',
     // LogonCommand com marcador de boot e códigos de saída gravados na pasta de evidências, mesmo se o node não iniciar.
-    `<LogonCommand><Command>cmd /c "echo boot &gt; ${GUEST.evidence}\\boot-marker.txt &amp; ${GUEST.runtime}\\node.exe ${GUEST.snapshot}\\scripts\\qa\\sandbox-guest-bootstrap.js --expected-binding ${binding} &gt; ${GUEST.evidence}\\bootstrap-stdout.txt 2&gt; ${GUEST.evidence}\\bootstrap-stderr.txt &amp; if errorlevel 1 (echo nonzero &gt; ${GUEST.evidence}\\bootstrap-exit.txt) else (echo zero &gt; ${GUEST.evidence}\\bootstrap-exit.txt)"</Command></LogonCommand>`,
+    `<LogonCommand><Command>cmd /c "echo boot &gt; ${GUEST.evidence}\\boot-marker.txt &amp; cd /d ${GUEST.snapshot} &amp;&amp; ${GUEST.runtime}\\node.exe ${GUEST.snapshot}\\scripts\\qa\\sandbox-guest-bootstrap.js --expected-binding ${binding} &gt; ${GUEST.evidence}\\bootstrap-stdout.txt 2&gt; ${GUEST.evidence}\\bootstrap-stderr.txt &amp; if errorlevel 1 (echo nonzero &gt; ${GUEST.evidence}\\bootstrap-exit.txt) else (echo zero &gt; ${GUEST.evidence}\\bootstrap-exit.txt)"</Command></LogonCommand>`,
     '</Configuration>',
     '',
   ].join('\n');

@@ -800,7 +800,7 @@
       "METHOD": "scan-comportamental"
     },
     "tests/movement-id-comparison.test.js": {
-      "SHA256": "e9058fabfacd73b56e10d5856006aa01207c15e225eb19388c2c9339125f2369",
+      "SHA256": "3b1c63edfe56765f9ec03cbf3df2a80ec7be69bee0e9f12cb596a7c6d450402b",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
@@ -1940,7 +1940,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-runner-guest-mode.test.js": {
-      "SHA256": "0b0bd605ab1a6cdb175b31e0c10e5136ff93aea510169a05316fcda2988e476c",
+      "SHA256": "5ae5426c03ededf63a6c22a0ad6553605fd50717cede51108bab1dacba10d2e8",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"
@@ -1992,6 +1992,56 @@
       "REVIEW_SIGNALS": [
         "FS_WRITE"
       ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/reconciliation-engine.test.js": {
+      "SHA256": "63bbe0dee7f3801c23c26884a7a34cd19b26b1be6084646f41a85718e8e3cf26",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-74-reconciliation-flow.browser.test.js": {
+      "SHA256": "5092720ee9a9b9a3729e849c8a1e6bc5e4ca6634d0b65c0e0151f25e327e4999",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-79a-p0-suzb3.browser.test.js": {
+      "SHA256": "20e1283d6cff9d4721b397a3e44c2fd3477376b727eb7478da847ff4d9751e6c",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/test-execution-approve-chain-optin.test.js": {
+      "SHA256": "f93e8bcfc48f259f7c65bc6f458f8f92e7668f3a5cd1073cf74e3e97f40ebf7f",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/position-reconciliation.test.js": {
+      "SHA256": "a18e271c38f5db5ed2880369f54def41063073b4e5b95a8d27b0b2afc004c742",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/position-baseline.test.js": {
+      "SHA256": "6a5579438ec129de47b858beb0355e719ecb3975d6c03481ab6ec375d475ee3b",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-77g-suzb3-reconciliation.test.js": {
+      "SHA256": "f9afe6ce6e502ac7237864d68c0c7582ac91564bc2211afd146a0e49e555fa61",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-77k-reload-suzb3.browser.test.js": {
+      "SHA256": "150ee518b815fc2a5f1e4fc5113ed226c5f170b4d26ba1134039527e1b2062ed",
+      "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
     }

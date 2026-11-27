@@ -5,14 +5,101 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { build } = require('./test-inventory.js');
 const { decide, sha256 } = require('./test-execution-policy.js');
 const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, runInGuest, snapshotApprovals, atomicWriteJson } = require('./test-runner-policy.js');
 
 const GUEST_RUN = process.argv.includes('--guest-run');
+const INCLUDE_TEST_CHAIN = process.argv.includes('--include-test-chain');
 
 const GUEST_CHROME = 'C:\\qa\\runtime\\chromium\\chrome.exe';
+const GUEST_PATHS = Object.freeze({
+  root: 'C:\\qa\\snapshot',
+  runtime: 'C:\\qa\\runtime',
+  evidence: 'C:\\qa\\evidence',
+  work: 'C:\\qa\\work',
+  node: 'C:\\qa\\runtime\\node.exe',
+});
+
+function normalizedWindowsPath(value) {
+  return path.win32.resolve(String(value || '')).replace(/\\+$/, '').toLowerCase();
+}
+
+function currentGuestContext(root = ROOT) {
+  return {
+    platform: process.platform,
+    username: os.userInfo().username,
+    executable: normalizedWindowsPath(process.execPath),
+    cwd: normalizedWindowsPath(process.cwd()),
+    root: normalizedWindowsPath(root),
+  };
+}
+
+function assertGuestContext(context) {
+  if (context.platform !== 'win32'
+    || String(context.username).toLowerCase() !== 'wdagutilityaccount'
+    || context.executable !== normalizedWindowsPath(GUEST_PATHS.node)
+    || context.cwd !== normalizedWindowsPath(GUEST_PATHS.root)
+    || context.root !== normalizedWindowsPath(GUEST_PATHS.root)) {
+    throw new Error('GUEST_ENVIRONMENT_REQUIRED.');
+  }
+}
+
+function isWithinGuestWorkDir(value) {
+  const dir = normalizedWindowsPath(value);
+  const root = normalizedWindowsPath(GUEST_PATHS.work);
+  return dir === root || dir.startsWith(root + '\\');
+}
+
+function verifyIsolationProof({ proof, expectedBinding, expectedContext, snapshot, runtimeManifestSha256 }) {
+  if (!proof || typeof proof !== 'object' || Array.isArray(proof)) throw new Error('ISOLATION_PROOF_INVALID.');
+  if (!/^[a-f0-9]{64}$/.test(expectedBinding || '') || proof.expectedBinding !== expectedBinding) throw new Error('ISOLATION_PROOF_BINDING_MISMATCH.');
+  if (proof.head !== snapshot.head || proof.branch !== snapshot.branch || proof.snapshotIntegrity !== snapshot.integridade) throw new Error('ISOLATION_PROOF_SNAPSHOT_MISMATCH.');
+  if (proof.runtimeManifestSha256 !== runtimeManifestSha256) throw new Error('ISOLATION_PROOF_RUNTIME_MISMATCH.');
+  if (JSON.stringify(proof.guestContext) !== JSON.stringify(expectedContext)) throw new Error('ISOLATION_PROOF_CONTEXT_MISMATCH.');
+  const { integrity, ...payload } = proof;
+  const actualIntegrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  if (!/^[a-f0-9]{64}$/.test(integrity || '') || integrity !== actualIntegrity) throw new Error('ISOLATION_PROOF_INTEGRITY_INVALID.');
+  if (!Array.isArray(proof.results) || !proof.results.length) throw new Error('ISOLATION_PROOF_RESULTS_INVALID.');
+  const results = new Map();
+  for (const result of proof.results) {
+    if (!result || typeof result.id !== 'string' || !result.id || !['PASS', 'FAIL', 'BLOCKED', 'WARN'].includes(result.status) || results.has(result.id)) {
+      throw new Error('ISOLATION_PROOF_RESULT_INVALID.');
+    }
+    results.set(result.id, result.status);
+  }
+  const required = ['guest-environment', 'runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
+  const missing = required.filter(id => results.get(id) !== 'PASS');
+  if (missing.length) throw new Error('ISOLATION_PROOF_INCOMPLETE: ' + missing.join(','));
+  return true;
+}
+
+function verifySnapshotOnDisk(snapshot, root = ROOT) {
+  const { snapshotIntegrity } = require('./snapshot-sanitizer.js');
+  if (!snapshot || snapshot.executavel !== true || snapshot.integridade !== snapshotIntegrity(snapshot)) throw new Error('SNAPSHOT_INTEGRITY_INVALID.');
+  const records = new Map(Object.entries(snapshot.files || {}));
+  for (const dependencies of Object.values(snapshot.dependencies || {})) {
+    if (!Array.isArray(dependencies)) throw new Error('SNAPSHOT_DEPENDENCIES_INVALID.');
+    for (const record of dependencies) {
+      if (!record || typeof record.path !== 'string' || typeof record.contentBase64 !== 'string') throw new Error('SNAPSHOT_DEPENDENCY_INVALID.');
+      const previous = records.get(record.path);
+      if (previous && (previous.sha256 !== record.sha256 || previous.contentBase64 !== record.contentBase64)) throw new Error('SNAPSHOT_DEPENDENCY_CONFLICT:' + record.path);
+      records.set(record.path, record);
+    }
+  }
+  for (const [rel, record] of records) {
+    if (!record || typeof record.contentBase64 !== 'string' || !/^[a-f0-9]{64}$/.test(record.sha256 || '')) throw new Error('SNAPSHOT_RECORD_INVALID:' + rel);
+    const expectedBytes = Buffer.from(record.contentBase64, 'base64');
+    const actualPath = path.resolve(root, ...rel.split('/'));
+    if (!isPathWithinRoot(root, actualPath) || !fs.existsSync(actualPath) || fs.lstatSync(actualPath).isSymbolicLink()) throw new Error('SNAPSHOT_FILE_INVALID:' + rel);
+    const expectedHash = crypto.createHash('sha256').update(expectedBytes).digest('hex');
+    const actualHash = crypto.createHash('sha256').update(fs.readFileSync(actualPath)).digest('hex');
+    if (record.sha256 !== expectedHash || record.sha256 !== actualHash) throw new Error('SNAPSHOT_FILE_HASH_MISMATCH:' + rel);
+  }
+}
 
 // Modo --guest-run: HEAD vem do snapshot.json (sem Git), que o bootstrap já verificou byte a byte.
 function guestSnapshotHead() {
@@ -24,15 +111,20 @@ function guestSnapshotHead() {
 
 // Prova de isolamento: arquivo gerado pelo bootstrap do guest, vinculado ao binding recebido do host.
 function requireIsolationProof(expectedBinding) {
+  const context = currentGuestContext();
+  assertGuestContext(context);
   const idx = process.argv.indexOf('--isolation-proof');
   if (idx < 0 || !process.argv[idx + 1]) throw new Error('ISOLATION_PROOF_REQUIRED.');
   if (!expectedBinding || !/^[a-f0-9]{64}$/.test(expectedBinding)) throw new Error('EXPECTED_BINDING_REQUIRED.');
-  const proof = JSON.parse(fs.readFileSync(process.argv[idx + 1], 'utf8'));
-  if (proof.expectedBinding !== expectedBinding) throw new Error('ISOLATION_PROOF_BINDING_MISMATCH.');
-  const required = ['runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
-  const byId = Object.fromEntries((proof.results || []).map(r => [r.id, r.status]));
-  const missing = required.filter(id => byId[id] !== 'PASS');
-  if (missing.length) throw new Error('ISOLATION_PROOF_INCOMPLETE: ' + missing.join(','));
+  const proofPath = path.win32.resolve(process.argv[idx + 1]);
+  if (normalizedWindowsPath(path.win32.dirname(proofPath)) !== normalizedWindowsPath(GUEST_PATHS.evidence)) throw new Error('ISOLATION_PROOF_OUTSIDE_EVIDENCE.');
+  const proofStat = fs.lstatSync(proofPath);
+  if (!proofStat.isFile() || proofStat.isSymbolicLink()) throw new Error('ISOLATION_PROOF_FILE_INVALID.');
+  const proof = JSON.parse(fs.readFileSync(proofPath, 'utf8'));
+  const snapshot = JSON.parse(fs.readFileSync(path.join(ROOT, 'snapshot.json'), 'utf8'));
+  verifySnapshotOnDisk(snapshot);
+  const runtimeManifest = fs.readFileSync(path.join(GUEST_PATHS.runtime, 'runtime-manifest.json'));
+  verifyIsolationProof({ proof, expectedBinding, expectedContext: context, snapshot, runtimeManifestSha256: crypto.createHash('sha256').update(runtimeManifest).digest('hex') });
 }
 
 // Diretório de trabalho exclusivo do guest (fora de evidências, snapshot e runtime).
@@ -40,7 +132,8 @@ function guestWorkDir() {
   const idx = process.argv.indexOf('--work-dir');
   if (idx < 0 || !process.argv[idx + 1]) throw new Error('WORK_DIR_REQUIRED.');
   const dir = path.win32.resolve(process.argv[idx + 1]);
-  if (!dir.toLowerCase().startsWith('c:\\qa\\work')) throw new Error('WORK_DIR_OUTSIDE_GUEST_AREA.');
+  const normalizedDir = normalizedWindowsPath(dir);
+  if (!isWithinGuestWorkDir(normalizedDir)) throw new Error('WORK_DIR_OUTSIDE_GUEST_AREA.');
   return dir;
 }
 
@@ -50,8 +143,13 @@ const APPROVALS_FILE = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-exe
 let APPROVALS = APPROVALS_FILE; // no modo --guest-run é substituído dentro de main(), após as provas de isolamento.
 const DECISIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-inventory-decisions.json'), 'utf8'));
 
+function isAllowedTarget(item, { guestRun = false, includeTestChain = false } = {}) {
+  return item?.KIND === 'test' && (!item.EXECUTED_BY_TEST_CHAIN || (guestRun && includeTestChain));
+}
+
 function main() {
   rejectUnverifiedReuse(process.argv.slice(2));
+  if (INCLUDE_TEST_CHAIN && !GUEST_RUN) throw new Error('TEST_CHAIN_REQUIRES_GUEST_RUN.');
   const outName = process.argv[2];
   if (!outName) throw new Error('RESULT_PATH_REQUIRED: informe um nome .json, sem diretórios.');
   const sandboxEvidence = process.argv.includes('--sandbox-evidence');
@@ -66,6 +164,7 @@ function main() {
   const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
   // No modo --guest-run aceita vários --only (lista explícita de suítes do conjunto aprovado).
   const onlyList = GUEST_RUN ? process.argv.flatMap((arg, i, all) => (arg === '--only' && all[i + 1] ? [all[i + 1]] : [])) : (only ? [only] : []);
+  if (INCLUDE_TEST_CHAIN && onlyList.length === 0) throw new Error('TEST_CHAIN_REQUIRES_EXPLICIT_ONLY.');
   const tIdx = process.argv.indexOf('--timeout-ms');
   const timeout = tIdx > -1 ? Number(process.argv[tIdx + 1]) : 240000;
   if (!Number.isFinite(timeout) || timeout < 1 || timeout > 600000) throw new Error('TIMEOUT_INVALID: use 1..600000 ms.');
@@ -76,8 +175,8 @@ function main() {
   const guestRun = process.argv.includes('--guest-run');
   const head = guestRun ? guestSnapshotHead() : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const inv = build();
-  for (const target of onlyList) if (!inv.items.some(item => item.KIND === 'test' && item.PATH === target && !item.EXECUTED_BY_TEST_CHAIN)) throw new Error('ONLY_TARGET_INVALID.');
-  const selected = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && (onlyList.length === 0 || onlyList.includes(i.PATH)));
+  for (const target of onlyList) if (!inv.items.some(item => item.PATH === target && isAllowedTarget(item, { guestRun, includeTestChain: INCLUDE_TEST_CHAIN }))) throw new Error('ONLY_TARGET_INVALID.');
+  const selected = inv.items.filter(i => isAllowedTarget(i, { guestRun, includeTestChain: INCLUDE_TEST_CHAIN }) && (onlyList.length === 0 || onlyList.includes(i.PATH)));
   if (!selected.length) throw new Error('NO_TEST_TARGETS_SELECTED.');
   const res = {
     generatedAt: new Date().toISOString(),
@@ -169,4 +268,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { decide, runOne };
+module.exports = { decide, runOne, isAllowedTarget, normalizedWindowsPath, currentGuestContext, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir, verifySnapshotOnDisk };

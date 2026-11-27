@@ -12,8 +12,15 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_PIN_PATH = 'C:/Projetos/_mission-logs/sm189-79a3/reports/SANDBOX-PIN.json';
 const BINDING_FILES = [
+  'scripts/qa/sandbox-launch.js',
+  'scripts/qa/sandbox-pin.js',
+  'scripts/qa/sandbox-runtime.js',
   'scripts/qa/snapshot-sanitizer.js',
   'scripts/qa/secure-file.js',
+  'scripts/qa/test-inventory.js',
+  'scripts/qa/test-inventory-decisions.json',
+  'scripts/qa/test-inventory-run.js',
+  'scripts/qa/complementary-chain.json',
   'scripts/qa/test-execution-policy.js',
   'scripts/qa/test-runner-policy.js',
   'scripts/qa/test-execution-approve.js',

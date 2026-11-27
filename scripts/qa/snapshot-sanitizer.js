@@ -862,4 +862,4 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 1; }
 }
 
-module.exports = { buildSnapshot, sha256, gitBlobHash, matchesHeadBlob, readHeadTree, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };
+module.exports = { buildSnapshot, snapshotIntegrity, sha256, gitBlobHash, matchesHeadBlob, readHeadTree, relPosix, isWithinRoot, loadApprovals, materializeSnapshot };

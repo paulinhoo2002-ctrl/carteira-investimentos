@@ -2,12 +2,16 @@
 // SM189.79A.3 (Supermissão 30): modo de execução real do runner no guest (runInGuest) — positivos e negativos.
 // Fixtures somente em os.tmpdir(); nenhum arquivo do repositório é alterado; sem rede; sem Firebase.
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { execFileSync } = require('node:child_process');
 const { runInGuest, runOne } = require('../scripts/qa/test-runner-policy.js');
+const { isAllowedTarget, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir } = require('../scripts/qa/test-inventory-run.js');
+const { assertGuestProcess, runnerSucceeded, bootstrapExitCode } = require('../scripts/qa/sandbox-guest-bootstrap.js');
+const { buildWsb } = require('../scripts/qa/sandbox-launch.js');
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
 const RUNNER = path.join(__dirname, '..', 'scripts', 'qa', 'test-inventory-run.js');
@@ -83,6 +87,17 @@ test('host: runOne continua bloqueando por isolamento (comportamento padrão pre
   assert.equal(result.status, 'BLOCKED_ISOLATION');
 });
 
+test('cadeia do npm só pode entrar no conjunto explícito depois da prova de guest', () => {
+  const chained = { KIND: 'test', EXECUTED_BY_TEST_CHAIN: true };
+  const standalone = { KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
+  const helper = { KIND: 'helper', EXECUTED_BY_TEST_CHAIN: false };
+  assert.equal(isAllowedTarget(chained, { guestRun: false, includeTestChain: true }), false, 'host nunca recebe liberação da cadeia');
+  assert.equal(isAllowedTarget(chained, { guestRun: true, includeTestChain: false }), false, 'guest mantém exclusão padrão');
+  assert.equal(isAllowedTarget(chained, { guestRun: true, includeTestChain: true }), true, 'guest com flag explícita pode selecionar arquivo aprovado');
+  assert.equal(isAllowedTarget(standalone, { guestRun: true, includeTestChain: false }), true);
+  assert.equal(isAllowedTarget(helper, { guestRun: true, includeTestChain: true }), false, 'flag nunca converte helper em teste executável');
+});
+
 test('runner --guest-run sem --sandbox-evidence é recusado antes de qualquer execução (negativo)', () => {
   const out = path.join(tmp('sm189-guest-cli-'), 'saida.json');
   let error = null;
@@ -93,6 +108,20 @@ test('runner --guest-run sem --sandbox-evidence é recusado antes de qualquer ex
   }
   assert.ok(error && /GUEST_RUN_REQUIRES_SANDBOX_EVIDENCE/.test(error), 'deve recusar: ' + error);
   assert.equal(fs.existsSync(out), false);
+});
+
+test('runner rejeita --include-test-chain fora do guest (negativo)', () => {
+  const dir = tmp('sm189-guest-chain-host-');
+  const out = path.join(dir, 'saida.json');
+  let error = null;
+  try {
+    execFileSync(process.execPath, [RUNNER, 'saida.json', '--include-test-chain'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+  } catch (e) {
+    error = String(e.stderr || e.message);
+  }
+  assert.match(error || '', /TEST_CHAIN_REQUIRES_GUEST_RUN/);
+  assert.equal(fs.existsSync(out), false, 'nenhum resultado deve ser gravado no host');
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('dependências: require sem extensão resolve para .js dentro da raiz (positivo)', () => {
@@ -152,32 +181,79 @@ test('plano de execução: dependência aprovada com hash conferido é aceita; s
   assert.ok(none.denied.some(d => /DEPENDENCY_UNAPPROVED: tests\/local-http-server\.js/.test(d.reason)));
 });
 
-test('runner --guest-run recusa prova de isolamento com runtime adulterado antes de executar (negativo)', () => {
+const REQUIRED_ISOLATION_RESULTS = ['guest-environment', 'runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
+const PROOF_CONTEXT = { platform: 'win32', username: 'WDAGUtilityAccount', executable: 'c:\\qa\\runtime\\node.exe', cwd: 'c:\\qa\\snapshot', root: 'c:\\qa\\snapshot' };
+
+function proofFixture(results = REQUIRED_ISOLATION_RESULTS.map(id => ({ id, status: 'PASS' }))) {
+  const payload = {
+    generatedAt: '2026-11-27T00:00:00.000Z', expectedBinding: 'c'.repeat(64),
+    head: 'a'.repeat(40), branch: 'qa/test', snapshotIntegrity: 'b'.repeat(64),
+    runtimeManifestSha256: 'd'.repeat(64), guestContext: PROOF_CONTEXT, results,
+  };
+  return { ...payload, integrity: crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex') };
+}
+
+test('runner valida prova íntegra, vinculada ao snapshot e ao processo guest (positivo)', () => {
+  const proof = proofFixture();
+  const snapshot = { head: proof.head, branch: proof.branch, integridade: proof.snapshotIntegrity };
+  assert.equal(verifyIsolationProof({ proof, expectedBinding: proof.expectedBinding, expectedContext: PROOF_CONTEXT, snapshot, runtimeManifestSha256: proof.runtimeManifestSha256 }), true);
+});
+
+test('runner rejeita prova adulterada, duplicada ou vinculada a runtime/snapshot diferente (negativos)', () => {
+  const base = proofFixture();
+  const snapshot = { head: base.head, branch: base.branch, integridade: base.snapshotIntegrity };
+  const validArgs = { expectedBinding: base.expectedBinding, expectedContext: PROOF_CONTEXT, snapshot, runtimeManifestSha256: base.runtimeManifestSha256 };
+  assert.throws(() => verifyIsolationProof({ ...validArgs, proof: { ...base, results: base.results.slice(1) } }), /ISOLATION_PROOF_INTEGRITY_INVALID/);
+  const duplicate = proofFixture([...base.results, base.results[0]]);
+  assert.throws(() => verifyIsolationProof({ ...validArgs, proof: duplicate }), /ISOLATION_PROOF_RESULT_INVALID/);
+  assert.throws(() => verifyIsolationProof({ ...validArgs, proof: base, runtimeManifestSha256: 'e'.repeat(64) }), /ISOLATION_PROOF_RUNTIME_MISMATCH/);
+  assert.throws(() => verifyIsolationProof({ ...validArgs, proof: base, snapshot: { ...snapshot, head: 'f'.repeat(40) } }), /ISOLATION_PROOF_SNAPSHOT_MISMATCH/);
+});
+
+test('runner recusa prova autodeclarada em processo do host antes de executar (negativo)', () => {
   const dir = tmp('sm189-guest-proof-');
-  const out = path.join(dir, 'saida.json');
+  const out = 'host-run.json';
   const proof = path.join(dir, 'guest-results.json');
   const binding = 'c'.repeat(64);
-  fs.writeFileSync(proof, JSON.stringify({
-    expectedBinding: binding,
-    results: [
-      { id: 'runtime-hash', status: 'FAIL' },
-      { id: 'snapshot-bytes', status: 'PASS' },
-      { id: 'snapshot-readonly', status: 'PASS' },
-      { id: 'evidence-writable', status: 'PASS' },
-      { id: 'external-network-blocked', status: 'PASS' },
-      { id: 'loopback-functional', status: 'PASS' },
-      { id: 'subprocess-confinement', status: 'PASS' },
-      { id: 'guest-tamper-rejection', status: 'PASS' },
-      { id: 'node-runs', status: 'PASS' },
-      { id: 'chromium-runs', status: 'PASS' },
-    ],
-  }));
+  fs.writeFileSync(proof, JSON.stringify(proofFixture()));
   let stderr = '';
   try {
-    execFileSync(process.execPath, [RUNNER, out, '--sandbox-evidence', '--guest-run', '--isolation-proof', proof, '--expected-binding', binding, '--work-dir', 'C:\qa\work'], { stdio: 'pipe', encoding: 'utf8' });
+    execFileSync(process.execPath, [RUNNER, out, '--sandbox-evidence', '--guest-run', '--isolation-proof', proof, '--expected-binding', binding, '--work-dir', 'C:\\qa\\work'], { stdio: 'pipe', encoding: 'utf8', cwd: dir });
   } catch (e) {
     stderr = String(e.stderr || e.message);
   }
-  assert.ok(/ISOLATION_PROOF_INCOMPLETE: runtime-hash/.test(stderr), 'deve recusar por runtime-hash: ' + stderr);
+  assert.ok(/GUEST_ENVIRONMENT_REQUIRED/.test(stderr), 'deve recusar no host antes de ler prova: ' + stderr);
   assert.equal(fs.existsSync(out), false, 'nenhum resultado de execução pode ser criado');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('runner limita workdir ao diretório C:\\qa\\work sem aceitar prefixo homônimo (negativo)', () => {
+  assert.equal(isWithinGuestWorkDir('C:\\qa\\work\\run-1'), true);
+  assert.equal(isWithinGuestWorkDir('C:\\qa\\work'), true);
+  assert.equal(isWithinGuestWorkDir('C:\\qa\\work-escape'), false);
+  assert.equal(isWithinGuestWorkDir('C:\\qa\\evidence\\run-1'), false);
+});
+
+test('runner exige identidade e executável reais do Windows Sandbox (negativo)', () => {
+  assert.throws(() => assertGuestContext({ ...PROOF_CONTEXT, username: 'Paulo' }), /GUEST_ENVIRONMENT_REQUIRED/);
+  assert.throws(() => assertGuestContext({ ...PROOF_CONTEXT, executable: 'c:\\Program Files\\nodejs\\node.exe' }), /GUEST_ENVIRONMENT_REQUIRED/);
+});
+
+test('bootstrap comprova diretório real e launcher o fixa antes da prova (positivo/negativo)', () => {
+  assert.equal(assertGuestProcess(PROOF_CONTEXT), undefined);
+  assert.throws(() => assertGuestProcess({ ...PROOF_CONTEXT, cwd: 'c:\\Users\\WDAGUtilityAccount' }), /GUEST_ENVIRONMENT_REQUIRED/);
+  const wsb = buildWsb({ snapshotHost: 'C:\\snapshot', runtimeHost: 'C:\\runtime', evidenceHost: 'C:\\evidence', binding: 'a'.repeat(64) });
+  assert.match(wsb, /cd \/d C:\\qa\\snapshot &amp;&amp;/);
+});
+
+test('bootstrap só retorna sucesso com suíte concluída, prova inalterada e exit 0 (positivo/negativos)', () => {
+  const ok = { results: [{ status: 'PASS' }], runnerRun: { status: 0, signal: null, error: null }, runnerError: null, proofUnchanged: true };
+  assert.equal(runnerSucceeded(ok.runnerRun), true);
+  assert.equal(bootstrapExitCode(ok), 0);
+  assert.equal(runnerSucceeded({ status: 1 }), false);
+  assert.equal(bootstrapExitCode({ ...ok, runnerRun: { status: 1, signal: null, error: null } }), 1);
+  assert.equal(bootstrapExitCode({ ...ok, runnerRun: { status: null, signal: 'SIGTERM', error: null } }), 1);
+  assert.equal(bootstrapExitCode({ ...ok, runnerRun: null, runnerError: 'timeout' }), 1);
+  assert.equal(bootstrapExitCode({ ...ok, proofUnchanged: false }), 1);
+  assert.equal(bootstrapExitCode({ ...ok, results: [{ status: 'BLOCKED' }] }), 1);
 });

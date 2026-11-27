@@ -374,5 +374,41 @@
   "tests/helpers/external-font-failures.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Helper do filtro estrito de falhas de fontes externas no Sandbox (SM189.79A.3, Supermissao 34): classificacao pura, sem rede; isenta apenas fontes/CSS do Google com ERR_INTERNET_DISCONNECTED pareados a erro de console."
+  },
+  "tests/reconciliation-engine.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes unitarios da conciliacao SUZB3 com fixtures sinteticas em memoria; sem rede, Firebase, persistencia ou dados pessoais."
+  },
+  "tests/position-reconciliation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Avalia estados de conciliação com registros sintéticos em memória; não altera posição, não usa rede, Firebase ou persistência."
+  },
+  "tests/position-baseline.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Valida parsing e compatibilidade do contrato de baseline usando objetos sintéticos em memória; sem rede, Firebase ou gravação."
+  },
+  "tests/sm189-77g-suzb3-reconciliation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Exercita conciliação SUZB3 com fixture sintética, navegador e servidor local; Sandbox bloqueia rede externa, Firebase e dados reais."
+  },
+  "tests/sm189-77k-reload-suzb3.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Exercita reload, vendas e falha de salvamento em storage local sintético; navegador e servidor local dentro do Sandbox sem rede externa ou dados reais."
+  },
+  "tests/sm189-74-reconciliation-flow.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fluxo de conciliacao em navegador local com carteiras e lancamentos sinteticos, validando selecao explicita, operacao retroativa e idempotencia; sem acesso a Firebase real ou dados financeiros reais."
+  },
+  "tests/sm189-79a-p0-suzb3.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao P0 SUZB3 somente com carteira sintetica local. O servidor e loopback; o Playwright bloqueia todas as origens externas e verifica que nao houve chamada Firebase nem escrita de rede. Execucao exige Windows Sandbox e runner oficial."
+  },
+  "tests/test-execution-approve-chain-optin.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressoes do opt-in individual para aprovar teste ja pertencente a cadeia oficial. Sem opt-in continua negado; write exige um unico arquivo explicitamente revisado. Sem rede, arquivos ou dados pessoais."
+  },
+  "tests/test-runner-guest-mode.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressoes positivas e negativas do runner guest: valida integridade e vinculo da prova, identidade real do Sandbox, isolamento de workdir e rejeicao de execucao no host. Fixtures temporarias; sem Firebase ou dados reais."
   }
 }

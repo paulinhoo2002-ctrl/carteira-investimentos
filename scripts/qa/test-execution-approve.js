@@ -83,9 +83,10 @@ function main() {
     readSource,
     requestedPaths: args.approvePaths,
     forceRenew: args.forceRenew,
+    includeTestChain: args.includeTestChain,
   });
 
-  console.log('Modo:', args.mode === 'write' ? 'GRAVACAO INDIVIDUAL' : 'DRY-RUN');
+  console.log('Modo:', args.mode === 'write' ? (args.includeTestChain ? 'GRAVACAO INDIVIDUAL DA CADEIA (OPT-IN)' : 'GRAVACAO INDIVIDUAL') : 'DRY-RUN');
   console.log('Arquivos selecionados:', args.approvePaths.length);
   console.log('Aprovacoes novas/renovadas:', plan.updated.length);
   console.log('Aprovacoes ja vigentes:', plan.preserved.length);
