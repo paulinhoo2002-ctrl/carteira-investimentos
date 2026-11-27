@@ -142,6 +142,13 @@ conteúdo alterado sob ID existente, identidade de carteira ambígua ou venda
 acima do saldo continuam bloqueando a prova. Posição zerada após venda total
 mantém o histórico, mas não vira nova posição ativa.
 
+Ao editar um lançamento pela interface, os campos não editáveis do evento,
+como carteira, origem e taxas conhecidas, são preservados. Alteração de
+quantidade ou preço invalida `totalValue` e `value` importados, que descrevem
+os valores anteriores; sem novo total explícito, as telas derivam o valor dos
+campos atualizados. Edição sem mudança de quantidade/preço preserva os totais
+importados. Uma venda editada volta a `PENDING_RECONCILIATION` e exige nova
+confirmação; taxa conhecida continua no evento e no resultado líquido.
 Uma edição de ticker que moveria uma movimentação já incorporada é recusada
 antes de alterar ledger ou posição. O fluxo ainda não prepara e confirma
 atomicamente duas posições; o operador deve cancelar e conciliar origem e
@@ -152,11 +159,12 @@ Regressões obrigatórias: duas compras SUZB3 por interface e reload; edição e
 exclusão de compra incorporada; troca de ticker recusada sem mutação; replay de
 posição importada com venda parcial; edição de venda seguida de nova
 confirmação; exclusão da venda; venda parcial e total; venda acima do saldo;
-duplicidades idênticas/conflitantes; mesmo ID com payload alterado; operação
+duplicidades idênticas/conflitantes; mesmo ID com payload alterado; taxa conhecida preservada após editar venda;
+agregados de compra recalculados após editar quantidade; operação
 retroativa; falha de salvamento com restauração do estado; invariância entre
 telas. Todas devem usar fixture sintética e runner oficial isolado.
 
-Estado nesta branch: implementação dos casos acima em revisão; build estático e
+Certificação deve ser registrada com SHA do HEAD testado; build estático e
 checagens de sintaxe podem passar sem certificar comportamento. Homologação
-financeira, E2E, isolamento e gates integrados permanecem `NOT_TESTED` até os
-resultados do Sandbox vinculados ao mesmo HEAD.
+financeira, E2E, isolamento e gates integrados só contam após evidência do Sandbox
+vinculada ao mesmo HEAD.
