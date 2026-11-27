@@ -144,7 +144,7 @@ function main() {
       console.error('WHOLE_BATCH_PREFLIGHT_DENIED; no tests executed.');
       process.exitCode = 1;
     } else for (const { item, SHA256 } of plan.targets) {
-      const result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME } }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
+      const result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME, QA_FILTER_EVIDENCE_DIR: 'C:/qa/evidence' } }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
       res.byFile[item.PATH] = { ...result, SHA256 };
       console.log(`${res.byFile[item.PATH].status} ${item.PATH}`);
       persist();

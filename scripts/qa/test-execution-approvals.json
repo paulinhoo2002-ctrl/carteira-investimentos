@@ -1940,7 +1940,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-runner-guest-mode.test.js": {
-      "SHA256": "9c81797615bd52abe5b92f9177d7f456254bab6edc544bc48e1806c73721da3c",
+      "SHA256": "0b0bd605ab1a6cdb175b31e0c10e5136ff93aea510169a05316fcda2988e476c",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"
@@ -1988,8 +1988,10 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/helpers/external-font-failures.js": {
-      "SHA256": "fb9413bab382fa6af6ab449a41525e53f4e0cf4a95a28cd390f9405c9dfdf842",
-      "REVIEW_SIGNALS": [],
+      "SHA256": "6a13abf1f4a81b5e35a5bd58dd636dc4a3d05514f62addffc0192d04f045f449",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
     }

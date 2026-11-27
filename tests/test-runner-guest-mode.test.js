@@ -151,3 +151,33 @@ test('plano de execução: dependência aprovada com hash conferido é aceita; s
   const none = buildExecutionPlan([item], { readSource, authorize, approvals: {} });
   assert.ok(none.denied.some(d => /DEPENDENCY_UNAPPROVED: tests\/local-http-server\.js/.test(d.reason)));
 });
+
+test('runner --guest-run recusa prova de isolamento com runtime adulterado antes de executar (negativo)', () => {
+  const dir = tmp('sm189-guest-proof-');
+  const out = path.join(dir, 'saida.json');
+  const proof = path.join(dir, 'guest-results.json');
+  const binding = 'c'.repeat(64);
+  fs.writeFileSync(proof, JSON.stringify({
+    expectedBinding: binding,
+    results: [
+      { id: 'runtime-hash', status: 'FAIL' },
+      { id: 'snapshot-bytes', status: 'PASS' },
+      { id: 'snapshot-readonly', status: 'PASS' },
+      { id: 'evidence-writable', status: 'PASS' },
+      { id: 'external-network-blocked', status: 'PASS' },
+      { id: 'loopback-functional', status: 'PASS' },
+      { id: 'subprocess-confinement', status: 'PASS' },
+      { id: 'guest-tamper-rejection', status: 'PASS' },
+      { id: 'node-runs', status: 'PASS' },
+      { id: 'chromium-runs', status: 'PASS' },
+    ],
+  }));
+  let stderr = '';
+  try {
+    execFileSync(process.execPath, [RUNNER, out, '--sandbox-evidence', '--guest-run', '--isolation-proof', proof, '--expected-binding', binding, '--work-dir', 'C:\qa\work'], { stdio: 'pipe', encoding: 'utf8' });
+  } catch (e) {
+    stderr = String(e.stderr || e.message);
+  }
+  assert.ok(/ISOLATION_PROOF_INCOMPLETE: runtime-hash/.test(stderr), 'deve recusar por runtime-hash: ' + stderr);
+  assert.equal(fs.existsSync(out), false, 'nenhum resultado de execução pode ser criado');
+});

@@ -29,12 +29,23 @@ function classifyConsoleErrors({ consoleErrors = [], requestFailures = [] }) {
       : -1;
     if (exempt >= 0) {
       available[exempt].consumed = true;
-      expected.push({ text: entry.text, url: entry.url, matchedFailure: available[exempt].url, resourceType: available[exempt].resourceType });
+      expected.push({ text: entry.text, url: entry.url, matchedFailure: available[exempt].url, resourceType: available[exempt].resourceType, errorText: available[exempt].errorText });
     } else {
       unexpected.push(entry);
     }
   }
   return { expected, unexpected };
+}
+
+// Grava os eventos do filtro em JSON quando QA_FILTER_EVIDENCE_DIR estiver definido (guest). Não grava no host.
+function writeEvidence(outcome) {
+  const dir = process.env.QA_FILTER_EVIDENCE_DIR;
+  if (!dir) return;
+  const fs = require('node:fs');
+  const path = require('node:path');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'filter-' + String(outcome.label).replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + Date.now() + '.json');
+  fs.writeFileSync(file, JSON.stringify({ ...outcome, generatedAt: new Date().toISOString() }, null, 1));
 }
 
 // Acopla o filtro a uma página Playwright. Retorna { errors, pageErrors, finish() }.
@@ -58,9 +69,11 @@ function attachExternalFontFilter(page) {
   });
   return {
     pageErrors,
-    finish() {
+    finish(label = 'v215') {
       const { expected, unexpected } = classifyConsoleErrors({ consoleErrors, requestFailures });
-      return { expected, unexpected: unexpected.map(e => e.text), pageErrors: [...pageErrors] };
+      const outcome = { label, expected, unexpected: unexpected.map(e => e.text), unexpectedEvents: unexpected.map(e => ({ text: e.text, url: e.url })), pageErrors: [...pageErrors], unmatchedFailures: requestFailures.filter(f => !expected.some(x => x.matchedFailure === f.url && x.resourceType === f.resourceType)).map(f => ({ url: f.url, resourceType: f.resourceType, errorText: f.errorText })) };
+      writeEvidence(outcome);
+      return outcome;
     },
   };
 }
