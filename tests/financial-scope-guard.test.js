@@ -176,3 +176,45 @@ test('controle real: mutação de linha financeira aprovada em cópia do index.h
   assert.ok(found.includes('UNAPPROVED_FINANCIAL_LINE'), `inclusão não aprovada: ${found}`);
   assert.ok(found.includes('UNAPPROVED_FINANCIAL_REMOVAL'), `remoção não aprovada: ${found}`);
 });
+
+// SM189.79A.3 (Supermissão 21): exceção de arquivo protegido é estreita — conteúdo E diff exatos.
+const PROTECTED = 'modern/src/host.tsx';
+const EXACT = { sha256: 'aa'.repeat(32), diffSha256: 'bb'.repeat(32) };
+function protectedInput({ fileSha = EXACT.sha256, diffSha = EXACT.diffSha256 } = {}) {
+  return {
+    changed: [{ path: PROTECTED, status: 'M', untracked: false }],
+    lines: {},
+    fileHashes: { [PROTECTED]: fileSha },
+    protectedDiffs: { [PROTECTED]: diffSha },
+    assertDelta: {},
+    approval: {
+      allowedFiles: {},
+      approvedFinancialLines: [],
+      approvedFinancialRemovals: [],
+      approvedAssertionLoss: {},
+      approvedEngineHashes: {},
+      approvedProtectedChanges: { [PROTECTED]: { ...EXACT, commit: 'test', reviewedBy: 'teste', justification: 'teste' } },
+    },
+  };
+}
+
+test('guard: arquivo protegido com conteúdo e diff exatamente aprovados passa (positivo)', () => {
+  const v = evaluateScope(protectedInput());
+  assert.deepEqual(v.map(x => x.code), []);
+});
+
+test('guard: arquivo protegido alterado depois da aprovação falha (negativo: conteúdo)', () => {
+  const v = evaluateScope(protectedInput({ fileSha: 'cc'.repeat(32) }));
+  assert.deepEqual(v.map(x => x.code), ['PROTECTED_FILE_CHANGED']);
+});
+
+test('guard: mesmo conteúdo com diff diferente falha (negativo: diff)', () => {
+  const v = evaluateScope(protectedInput({ diffSha: 'dd'.repeat(32) }));
+  assert.deepEqual(v.map(x => x.code), ['PROTECTED_FILE_CHANGED']);
+});
+
+test('guard: arquivo protegido sem aprovação falha (negativo: sem exceção)', () => {
+  const input = protectedInput();
+  input.approval.approvedProtectedChanges = {};
+  assert.deepEqual(evaluateScope(input).map(x => x.code), ['PROTECTED_FILE_CHANGED']);
+});

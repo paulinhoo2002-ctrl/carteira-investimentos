@@ -1045,5 +1045,14 @@
   ],
   "approvedAssertionLoss": {
     "tests/replace-dividends-integrity.test.js": "Teste aposentado por 806527f: replace_dividends.py não existe no código nem no histórico; ver docs/ai/TEST_RETIREMENTS.md. Status é RETIRED, nunca PASS."
+  },
+  "approvedProtectedChanges": {
+    "modern/src/host.tsx": {
+      "sha256": "4e3c3be9b2f8024d0fc2caecc5e7d530101e314f9b26d57a61d9fa27431cbc04",
+      "diffSha256": "1f216f031088e518d96d433fd1ea25a9ea8f1a4c23b6e05606198905855cc6f8",
+      "commit": "1451839",
+      "reviewedBy": "owner autorizou a revisao (SM189.79A.3 Supermissao 21); revisao individual por Codex",
+      "justification": "Diff de 1827 bytes restrito a isSyntheticTest: parametro em resolveHostOriginMode e createHostDiagnosticsFactory, lido de window.__LOCAL_TEST_MODE__ (true somente com testMode=1 em loopback ou preview QA confiavel). Efeito: apenas originMode/originLabel de diagnostico passa a demo-source em modo de teste. Sem alteracao de formulas, persistencia, gravacao, Firebase ou bootstrap de producao; consumidores (reportsRefreshController, legacy integrations) nao ramificam o comportamento por esse modo."
+    }
   }
 }

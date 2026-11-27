@@ -42,6 +42,10 @@ function evaluateScope(input) {
   for (const entry of input.changed) {
     const file = entry.path;
     if (isProtected(file)) {
+      // Exceção estreita: somente diff exato aprovado por hash (conteúdo atual e diff contra a base). Não é liberação genérica.
+      const exact = (approval.approvedProtectedChanges || {})[file];
+      if (exact && input.fileHashes && input.protectedDiffs
+        && input.fileHashes[file] === exact.sha256 && input.protectedDiffs[file] === exact.diffSha256) continue;
       add('PROTECTED_FILE_CHANGED', file, `${file} é arquivo financeiro protegido e não pode mudar nesta trilha (zero diff exigido).`);
       continue;
     }
@@ -131,12 +135,20 @@ function collectScope(repo, approval) {
     if (added !== removed) assertDelta[entry.path] = added - removed;
   }
   const protectedChanged = changed.filter(e => isProtected(e.path)).map(e => e.path);
-  return { changed, lines, fileHashes, assertDelta, protectedChanged };
+  // Hashes do conteúdo atual e do diff contra a base, somente para arquivos protegidos alterados.
+  const protectedFileHashes = {};
+  const protectedDiffs = {};
+  for (const file of protectedChanged) {
+    const full = path.join(repo, file);
+    if (fs.existsSync(full)) protectedFileHashes[file] = sha256(fs.readFileSync(full));
+    protectedDiffs[file] = sha256(git(repo, ['diff', '--no-color', SCOPE_BASELINE, '--', file]));
+  }
+  return { changed, lines, fileHashes: { ...fileHashes, ...protectedFileHashes }, assertDelta, protectedChanged, protectedDiffs };
 }
 
 function runGuard(repo, approval) {
   const scope = collectScope(repo, approval);
-  const violations = evaluateScope({ changed: scope.changed, lines: scope.lines, fileHashes: scope.fileHashes, approval, assertDelta: scope.assertDelta });
+  const violations = evaluateScope({ changed: scope.changed, lines: scope.lines, fileHashes: scope.fileHashes, protectedDiffs: scope.protectedDiffs, approval, assertDelta: scope.assertDelta });
   return { ...scope, violations };
 }
 
