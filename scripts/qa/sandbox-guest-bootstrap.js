@@ -16,6 +16,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const SNAPSHOT_DIR = 'C:\\qa\\snapshot';
 const RUNTIME_DIR = 'C:\\qa\\runtime';
 const EVIDENCE_DIR = 'C:\\qa\\evidence';
+const GUEST_NODE_MODULES = 'C:\\qa\\node_modules';
 const HOST_MARKERS = ['C:\\Projetos', 'C:\\Users\\Paulo Sergio'];
 
 function sha256File(p) {
@@ -172,10 +173,34 @@ async function main() {
     record(results, 'protected-suite:tests/test-runner-policy.test.js', ok ? 'PASS' : 'FAIL', `exit=${run.status} pass=${pass ? pass[1] : '?'} fail=${fail ? fail[1] : '?'}`);
   } catch (error) { record(results, 'protected-suite:tests/test-runner-policy.test.js', 'FAIL', String(error.message).slice(0, 200)); }
 
+  // 13. Playwright-core: copia conferida byte a byte do runtime para a area temporaria do guest (C:/qa/node_modules).
+  try {
+    const rm = JSON.parse(fs.readFileSync(path.join(RUNTIME_DIR, 'runtime-manifest.json'), 'utf8'));
+    const pwFiles = Object.keys(rm.files).filter(rel => rel.startsWith('node_modules/playwright-core/'));
+    if (!pwFiles.length) throw new Error('PLAYWRIGHT_AUSENTE_NO_RUNTIME');
+    for (const rel of pwFiles) {
+      const bytes = fs.readFileSync(path.join(RUNTIME_DIR, ...rel.split('/')));
+      if (crypto.createHash('sha256').update(bytes).digest('hex') !== rm.files[rel]) throw new Error('PLAYWRIGHT_HASH_DIVERGENTE:' + rel);
+      const dst = path.join(GUEST_NODE_MODULES, ...rel.split('/').slice(1));
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.writeFileSync(dst, bytes);
+    }
+    record(results, 'playwright-provisioned', 'PASS', pwFiles.length + ' arquivos copiados e conferidos');
+  } catch (error) { record(results, 'playwright-provisioned', 'FAIL', String(error.message).slice(0, 200)); }
+
   mark('done');
   const payload = { generatedAt: new Date().toISOString(), expectedBinding: expected, results };
   payload.integrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   fs.writeFileSync(outFile, JSON.stringify(payload, null, 1));
+  // 14. Runner oficial em modo --guest-run, depois das provas acima e vinculado ao arquivo de resultados.
+  try {
+    const workDir = 'C:\\qa\\work';
+    fs.mkdirSync(workDir, { recursive: true });
+    const runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
+    fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stdout.txt'), String(runnerRun.stdout || ''));
+    fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stderr.txt'), String(runnerRun.stderr || ''));
+    fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-exit.txt'), String(runnerRun.status));
+  } catch (error) { fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-fatal.txt'), String(error.message || error)); }
   return payload;
 }
 
