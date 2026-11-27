@@ -887,6 +887,14 @@
       "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
       "justification": "Nota \"Sem posições\" para carteira vazia",
       "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "scripts/qa/test-inventory-decisions.json",
+      "text": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira."
+    },
+    {
+      "file": "scripts/qa/test-inventory-decisions.json",
+      "text": "\"JUSTIFICATION\": \"Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira.\""
     }
   ],
   "approvedFinancialRemovals": [
