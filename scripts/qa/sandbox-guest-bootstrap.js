@@ -150,15 +150,24 @@ async function main() {
     record(results, 'subprocess-confinement', ok ? 'PASS' : 'FAIL', JSON.stringify(info));
   } catch (error) { record(results, 'subprocess-confinement', 'FAIL', String(error.message).slice(0, 200)); }
 
-  // 11. Rejeição de adulteração dentro do guest: cópia de um arquivo do snapshot com um byte alterado não casa com o hash aprovado.
+  // 11. Rejeição efetiva de adulteração pelo verificador real (sandbox-runtime.js): um runtime de fixture é montado,
+  // um byte é alterado somente na cópia de trabalho e verifyRuntime precisa recusar com HASH_DIVERGENTE. O runner exige este PASS.
   try {
-    const original = path.join(SNAPSHOT_DIR, 'tests', 'test-runner-policy.test.js');
-    const copy = path.join(suiteDir, 'tampered.test.js');
-    const bytes = Buffer.from(fs.readFileSync(original));
-    bytes[bytes.length - 1] ^= 0x01;
-    fs.writeFileSync(copy, bytes);
-    const rejected = sha256File(copy) !== sha256File(original);
-    record(results, 'guest-tamper-rejection', rejected ? 'PASS' : 'FAIL', 'hash de cópia adulterada diverge do original do snapshot');
+    const { buildRuntime, verifyRuntime } = require(path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'sandbox-runtime.js'));
+    const tamperRoot = path.join(suiteDir, 'tamper-' + Date.now());
+    const fixtureDir = path.join(tamperRoot, 'fixture');
+    fs.mkdirSync(path.join(fixtureDir, 'pw'), { recursive: true });
+    fs.mkdirSync(path.join(fixtureDir, 'chrome'), { recursive: true });
+    fs.writeFileSync(path.join(fixtureDir, 'node.exe'), 'NODE-FIXTURE');
+    fs.writeFileSync(path.join(fixtureDir, 'pw', 'index.js'), 'module.exports={};');
+    fs.writeFileSync(path.join(fixtureDir, 'chrome', 'chrome.exe'), 'CHROME-FIXTURE');
+    const dest = path.join(tamperRoot, 'runtime');
+    const manifest = buildRuntime({ dest, nodeExe: path.join(fixtureDir, 'node.exe'), playwrightDir: path.join(fixtureDir, 'pw'), chromeAppDir: path.join(fixtureDir, 'chrome') });
+    const cleanReasons = verifyRuntime(dest);
+    fs.writeFileSync(path.join(dest, 'node.exe'), 'NODE-FIXTURE-ADULTERADO');
+    const tamperedReasons = verifyRuntime(dest);
+    const rejected = cleanReasons.length === 0 && tamperedReasons.some(r => r.startsWith('HASH_DIVERGENTE:node.exe'));
+    record(results, 'guest-tamper-rejection', rejected ? 'PASS' : 'FAIL', JSON.stringify({ arquivos: Object.keys(manifest.files).length, limpo: cleanReasons, adulterado: tamperedReasons }));
   } catch (error) { record(results, 'guest-tamper-rejection', 'FAIL', String(error.message).slice(0, 200)); }
 
   // 12. Suíte protegida pequena pelo runner Node nativo, com cwd no diretório exclusivo.
