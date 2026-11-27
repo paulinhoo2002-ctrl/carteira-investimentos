@@ -673,6 +673,8 @@ function buildSnapshot(manifest, options = {}) {
     branch: options.actualBranch || '',
     gitBacked,
     sourceHashes,
+    derivedRoot: options.derivedRoot ? fs.realpathSync(options.derivedRoot) : null,
+    derivedPaths: new Set(Object.keys((options.derived && options.derived.outputs) || {})),
     headTree: new Map([...(headTree instanceof Map ? headTree : new Map())]
       .map(([rel, entry]) => [rel, { ...entry }])),
   });
@@ -751,14 +753,20 @@ function materializeSnapshot(snapshot, targetDir, root = ROOT) {
   for (const [rel, record] of unique) {
     const expectedHash = proof.sourceHashes.get(rel);
     if (!expectedHash || expectedHash !== record.sha256) throw new Error('SNAPSHOT_PROVENIENCIA_INVALIDA');
+    // Artefato derivado: a fonte é a raiz de reconstrução verificada, comparada por hash (não há blob no HEAD).
+    const isDerivedRecord = proof.derivedPaths && proof.derivedPaths.has(rel);
     let source;
     try {
-      source = readRegularFile(proof.root, rel);
+      source = readRegularFile(isDerivedRecord ? proof.derivedRoot : proof.root, rel);
     } catch {
-      throw new Error('SNAPSHOT_FONTE_DIVERGENTE');
+      throw new Error(isDerivedRecord ? 'DERIVADO_FONTE_AUSENTE' : 'SNAPSHOT_FONTE_DIVERGENTE');
     }
-    const expectedBlob = proof.headTree.get(rel);
-    if (sha256(source) !== expectedHash || !expectedBlob || !matchesHeadBlob(source, expectedBlob)) throw new Error('SNAPSHOT_FONTE_DIVERGENTE');
+    if (isDerivedRecord) {
+      if (sha256(source) !== expectedHash) throw new Error('DERIVADO_FONTE_DIVERGENTE');
+    } else {
+      const expectedBlob = proof.headTree.get(rel);
+      if (sha256(source) !== expectedHash || !expectedBlob || !matchesHeadBlob(source, expectedBlob)) throw new Error('SNAPSHOT_FONTE_DIVERGENTE');
+    }
   }
   const target = assertSafeDirectory(targetDir, path.resolve(root));
   assertSafeDirectory(target, root);
