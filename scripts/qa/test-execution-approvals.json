@@ -800,7 +800,7 @@
       "METHOD": "scan-comportamental"
     },
     "tests/movement-id-comparison.test.js": {
-      "SHA256": "3b1c63edfe56765f9ec03cbf3df2a80ec7be69bee0e9f12cb596a7c6d450402b",
+      "SHA256": "6bdb94c9949c93182df012e7208b1a95fdd481599df4b07d3fdcfb50bd066810",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
@@ -1996,7 +1996,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/reconciliation-engine.test.js": {
-      "SHA256": "31cd2a9d4815c4581a9c250461ccbdd6ff8590e59ab09eca6ab91514f8af44f3",
+      "SHA256": "9b60206ec7f2c0c83e14ea3fc579dbc12658309e97a4104ef3ac23eaf983e5ae",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
@@ -2014,7 +2014,7 @@
       }
     },
     "tests/sm189-79a-p0-suzb3.browser.test.js": {
-      "SHA256": "b9e3a9af0d04e368f37dafea2987b32b8d84b31240f44393bf2f5b9dd9307429",
+      "SHA256": "1d33193cd1d92c8691e678a3217f425f35ecddfb36145eed63d6aa5524bf7d96",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],

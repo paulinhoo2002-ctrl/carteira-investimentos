@@ -11,6 +11,13 @@ const { startLocalHttpServer } = require('./local-http-server');
 
 const ROOT = path.join(__dirname, '..');
 
+async function openAssetGroup(page, type = 'Ação') {
+  const group = page.locator(`.assets-premium-shell details.accordion-category[data-asset-group="${type}"]`);
+  await group.waitFor({ state: 'visible' });
+  if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();
+  assert.equal(await group.evaluate(element => element.open), true, `grupo ${type} aberto por interação real`);
+}
+
 test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso externo', async () => {
   const server = await startLocalHttpServer(ROOT);
   let browser;
@@ -25,6 +32,10 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     });
     const page = await context.newPage();
     const outbound = [];
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     const origin = new URL(server.url).origin;
     const evidenceDir = process.env.QA_FILTER_EVIDENCE_DIR;
     if (evidenceDir) {
@@ -69,7 +80,19 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
       await page.locator('#qm-qty').fill(String(qty));
       await page.locator('#qm-price').fill(price);
       await page.locator('.quick-movement-modal button.btn.bsv').click();
-      await page.locator('.quick-movement-modal').waitFor({ state: 'detached' });
+      try {
+        await page.locator('.quick-movement-modal').waitFor({ state: 'detached', timeout: 8000 });
+      } catch (error) {
+        const state = await page.evaluate(() => ({
+          error: S.quickMovementError || null,
+          field: S.quickMovementErrorField || null,
+          saving: !!S.quickMovementSaving,
+          ticker: S.quickMovementDraft?.ticker || null,
+          banner: document.querySelector('.quick-movement-error')?.textContent?.trim() || null,
+          suzb3Movements: (S.aportes || []).filter(item => item.ticker === 'SUZB3').length,
+        }));
+        throw new Error(`Quick movement submission did not close: ${JSON.stringify({ state, pageErrors, consoleErrors })}; ${error.message}`);
+      }
     };
 
     await buy({ date: '2026-08-05', qty: 21, price: '42,85' });
@@ -89,7 +112,10 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     ]);
     assert.equal(before.position, 21, 'posição sem prova não deve aumentar automaticamente');
 
-    await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
+    await openAssetGroup(page);
+    const reconciliation = page.locator('.recon-chip[data-ticker="SUZB3"]');
+    await reconciliation.waitFor({ state: 'visible' });
+    await reconciliation.click();
     const orderedIds = [...before.movements].sort((a, b) => a.date.localeCompare(b.date)).map(item => item.id);
     await page.locator(`[data-recon-inc="${orderedIds[0]}"]`).check();
     await page.locator(`[data-recon-app="${orderedIds[1]}"]`).check();
@@ -385,7 +411,10 @@ test('SUZB3 P0: posição importada com venda parcial só fica consistente após
     });
     await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
-    await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
+    await openAssetGroup(page);
+    const reconciliation = page.locator('.recon-chip[data-ticker="SUZB3"]');
+    await reconciliation.waitFor({ state: 'visible' });
+    await reconciliation.click();
     for (const id of ['SUZB3_IMPORT_BUY_1', 'SUZB3_IMPORT_BUY_2', 'SUZB3_IMPORT_SALE_1']) {
       await page.locator(`[data-recon-inc="${id}"]`).check();
     }
