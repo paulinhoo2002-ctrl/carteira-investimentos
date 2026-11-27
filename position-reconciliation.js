@@ -587,7 +587,7 @@
     };
   }
 
-  // Cria a posição de um ativo a partir de um histórico de compras, somente com confirmação explícita de histórico completo.
+  // Cria a posição atual a partir do histórico completo confirmado, inclusive vendas resolvidas.
   function createPositionFromHistory({ ticker, walletId, movements = [], existingAssets = [], confirmedComplete = false } = {}) {
     const code = String(ticker || '').trim().toUpperCase();
     const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
@@ -604,12 +604,12 @@
     if (rows.length === 0) return fail('NO_MOVEMENTS');
     if (duplicateConflictCount) return fail('DUPLICATE_MOVEMENT_CONFLICT');
     if (duplicateCount) return fail('DUPLICATE_MOVEMENT_ID');
-    if (rows.some(r => r.isSale)) return fail('HISTORY_HAS_SALES');
     if (rows.some(r => r.unknown)) return fail('MOVEMENT_FIELDS_UNKNOWN');
     if (rows.some(r => r.pending)) return fail('SOURCE_PENDING_RECONCILIATION');
     if (rows.some(r => r.proof?.isRf || /renda\s*fixa|tesouro|reserva/i.test(r.proof?.type || ''))) return fail('UNSUPPORTED_ASSET_TYPE');
     const run = runAverageCost(0, 0, rows);
-    if (!run || run.qty <= EPSILON) return fail('NO_POSITION_FROM_HISTORY');
+    if (!run) return fail('SALE_EXCEEDS_HISTORY');
+    if (run.qty <= EPSILON) return fail('NO_POSITION_FROM_HISTORY');
     const ids = rows.map(r => r.id).sort();
     const avgExact = run.costCents / run.qty / 100;
     return {

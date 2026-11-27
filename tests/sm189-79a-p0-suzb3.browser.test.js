@@ -124,11 +124,29 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     assert.ok(Math.abs(result.returnPct - 25.35) < 0.01);
     assert.equal(result.status, 'CONSISTENT');
     assert.equal(result.incorporatedIds.length, 2);
+    await page.getByRole('button', { name: 'Lançamentos', exact: true }).first().click();
+    await page.locator('.aporte-history-card').first().waitFor({ state: 'visible' });
     if (evidenceDir) {
-      await page.screenshot({ path: path.join(evidenceDir, 'p0-suzb3-assets-36.png'), fullPage: true });
-      await page.getByRole('button', { name: 'Lançamentos', exact: true }).first().click();
-      await page.locator('.aporte-history-card').first().waitFor({ state: 'visible' });
       await page.screenshot({ path: path.join(evidenceDir, 'p0-suzb3-two-purchases.png'), fullPage: true });
+    }
+    const firstPurchase = page.locator('.aporte-history-card').filter({ hasText: '42,85' }).first();
+    await firstPurchase.getByRole('button', { name: 'Editar movimentação' }).click();
+    await page.locator('#p-ti').fill('VALE3');
+    await page.getByRole('button', { name: 'Salvar edição' }).click();
+    await page.getByText('Não é possível trocar o ticker de uma movimentação incorporada', { exact: false }).waitFor({ state: 'visible' });
+    const crossTicker = await page.evaluate(() => ({
+      movement: S.aportes.find(item => String(item.id) === String(S.editPId)),
+      position: S.assets.find(item => item.ticker === 'SUZB3'),
+      editOpen: S.showP,
+    }));
+    assert.equal(crossTicker.movement?.ticker, 'SUZB3', 'edição entre tickers é recusada sem mutar o lançamento');
+    assert.equal(crossTicker.position?.qty, 36, 'posição incorporada permanece inalterada');
+    assert.equal(crossTicker.editOpen, true, 'formulário permanece aberto para correção consciente');
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    if (evidenceDir) {
+      await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
+      await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
+      await page.screenshot({ path: path.join(evidenceDir, 'p0-suzb3-assets-36.png'), fullPage: true });
     }
     const storage = await page.evaluate(() => ({
       isolated: localStorage.getItem('civ5__localtest'),
@@ -239,8 +257,39 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
     if (evidenceDir) await page.screenshot({ path: path.join(evidenceDir, 'p0-suzb3-partial-sale.png'), fullPage: true });
 
-    await sell({ date: '2026-08-25', qty: 26, price: '44,00' });
-    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 26 && S.aportes.filter(item => item.ticker === 'SUZB3' && item.reconciliationStatus === 'PENDING_RECONCILIATION').length === 1);
+    await page.getByRole('button', { name: 'Lançamentos', exact: true }).first().click();
+    const saleToEdit = page.locator('.aporte-history-card').filter({ hasText: '20/08/2026' });
+    await saleToEdit.getByRole('button', { name: 'Editar movimentação' }).click();
+    await page.locator('#p-qt').fill('8');
+    await page.locator('.ap-form-actions button.btn.bsv').click();
+    await page.waitForFunction(() => S.aportes.some(item => item.ticker === 'SUZB3' && item.qty === 8 && item.reconciliationStatus === 'PENDING_RECONCILIATION'));
+    await resolveSale('20/08/2026');
+    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 28);
+    const editedSale = await page.evaluate(() => {
+      const asset = S.assets.find(item => item.ticker === 'SUZB3');
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, realized: asset && reconAssetState(asset).realized };
+    });
+    assert.equal(editedSale.qty, 28);
+    assert.equal(Math.round(editedSale.cost * 100), 119373);
+    assert.equal(Math.round(editedSale.realized * 100), 1893);
+    assert.equal(editedSale.status, 'CONSISTENT');
+
+    const editedSaleCard = page.locator('.aporte-history-card').filter({ hasText: '20/08/2026' });
+    page.once('dialog', dialog => dialog.accept());
+    await editedSaleCard.getByRole('button', { name: 'Excluir lançamento' }).click();
+    await page.waitForFunction(() => S.aportes.filter(item => item.ticker === 'SUZB3').length === 2 && S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36);
+    const deletedSale = await page.evaluate(() => {
+      const asset = S.assets.find(item => item.ticker === 'SUZB3');
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status };
+    });
+    assert.equal(deletedSale.qty, 36);
+    assert.equal(Math.round(deletedSale.cost * 100), 153480);
+    assert.equal(deletedSale.status, 'CONSISTENT');
+    await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
+    await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
+
+    await sell({ date: '2026-08-25', qty: 36, price: '44,00' });
+    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36 && S.aportes.filter(item => item.ticker === 'SUZB3' && item.reconciliationStatus === 'PENDING_RECONCILIATION').length === 1);
     await resolveSale('25/08/2026');
     await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 0);
     const fullSale = await page.evaluate(() => {
@@ -249,7 +298,7 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     });
     assert.equal(fullSale.qty, 0);
     assert.equal(Math.round(fullSale.cost * 100), 0);
-    assert.equal(Math.round(fullSale.realized * 100), 5920, 'resultado realizado inclui a venda parcial e a total');
+    assert.equal(Math.round(fullSale.realized * 100), 4920, 'venda total reproduz o custo médio da posição de 36 ações');
     assert.equal(fullSale.status, 'CONSISTENT');
     await page.getByRole('button', { name: 'Lançamentos', exact: true }).first().click();
     await page.locator('.aporte-history-card').first().waitFor({ state: 'visible' });
@@ -257,6 +306,76 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     assert.deepEqual(outbound.filter(item => /firebase|firestore|identitytoolkit/i.test(item.url)), [], 'nenhuma chamada para Firebase/produção');
     assert.deepEqual(outbound.filter(item => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(item.method)), [], 'nenhuma escrita de rede');
 
+  } finally {
+    if (context) await context.close();
+    if (browser) await browser.close();
+    await new Promise(resolve => server.server.close(resolve));
+  }
+});
+
+test('SUZB3 P0: posição importada com venda parcial só fica consistente após replay completo confirmado', async () => {
+  const server = await startLocalHttpServer(ROOT);
+  let browser;
+  let context;
+  try {
+    const executablePath = resolveChromePath();
+    assert.ok(executablePath, 'Chrome/Edge de QA precisa estar disponível no runtime isolado');
+    browser = await chromium.launch({ executablePath, headless: true });
+    context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
+    await context.addInitScript(() => {
+      Object.defineProperty(window, '__LOCAL_TEST_STORAGE_HARNESS__', { value: true, writable: false, configurable: false });
+    });
+    const page = await context.newPage();
+    const origin = new URL(server.url).origin;
+    const outbound = [];
+    await page.route('**/*', route => {
+      const request = route.request();
+      if (new URL(request.url()).origin === origin) return route.continue();
+      outbound.push({ method: request.method(), url: request.url() });
+      return route.abort();
+    });
+    await page.goto(server.url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof S !== 'undefined' && Array.isArray(S.aportes));
+    await page.evaluate(() => {
+      restoreLocalTestData();
+      const active = activeWallet();
+      const history = [
+        { id: 'SUZB3_IMPORT_BUY_1', ticker: 'SUZB3', operation: 'compra', date: '2026-08-05', qty: 21, price: 42.85, type: 'Ação' },
+        { id: 'SUZB3_IMPORT_BUY_2', ticker: 'SUZB3', operation: 'compra', date: '2026-08-14', qty: 15, price: 42.33, type: 'Ação' },
+        { id: 'SUZB3_IMPORT_SALE_1', ticker: 'SUZB3', operation: 'venda', date: '2026-08-20', qty: 10, price: 45, type: 'Ação' },
+      ];
+      const cost = 1108.47;
+      const imported = {
+        ...active,
+        id: 'SM189_79A3_P0_IMPORTED_QA',
+        name: 'Carteira sintética importada SM189.79A.3',
+        assets: [{ id: 'SUZB3_IMPORTED_QA', ticker: 'SUZB3', name: 'SUZB3 sintética', type: 'Ação', qty: 26, avg_price: cost / 26, avg_exact: cost / 26, current_price: 53.44, quoteSource: 'manual', dy: 0, source: 'manual' }],
+        aportes: history, proventos: [], rfEvents: [], goals: {},
+      };
+      S.wallets = [imported];
+      S.activeWalletId = imported.id;
+      S.assets = imported.assets;
+      S.aportes = imported.aportes;
+      S.proventos = imported.proventos;
+      S.rfEvents = imported.rfEvents;
+      render();
+    });
+    await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
+    await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
+    await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
+    for (const id of ['SUZB3_IMPORT_BUY_1', 'SUZB3_IMPORT_BUY_2', 'SUZB3_IMPORT_SALE_1']) {
+      await page.locator(`[data-recon-inc="${id}"]`).check();
+    }
+    await page.locator('#recon-complete-history').check();
+    await page.locator('#recon-ack').check();
+    await page.locator('#recon-confirm').click();
+    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 26);
+    const result = await page.evaluate(() => {
+      const asset = S.assets.find(item => item.ticker === 'SUZB3');
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, proofCount: asset?.reconciliationBaseline?.historyProof?.events?.length };
+    });
+    assert.deepEqual(result, { qty: 26, cost: 1108.47, status: 'CONSISTENT', proofCount: 3 });
+    assert.deepEqual(outbound, [], 'fixture local não acessa serviços externos');
   } finally {
     if (context) await context.close();
     if (browser) await browser.close();

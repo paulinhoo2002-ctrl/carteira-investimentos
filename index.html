@@ -33854,16 +33854,21 @@ function reconSelectionBaseline(asset, movements, incorporatedIds){
   const chosen = movements.filter(m => incorporatedIds.has(String(m.id)));
   if (chosen.length !== incorporatedIds.size) return { error: 'SELECTION_NOT_FOUND' };
   if (chosen.length === 0) return { error: 'SELECTION_EMPTY' };
-  if (chosen.some(m => !/^(compra|buy|purchase|aporte)$/i.test(String(m.operation || m.op || 'compra')))) return { error: 'SELECTION_HAS_SALE' };
-  const qtySum = chosen.reduce((s, m) => s + Number(m.qty || 0), 0);
-  const costCents = chosen.reduce((s, m) => s + Math.round(Number(m.qty || 0) * Number(m.price || 0) * 100), 0);
+  const engine = reconEngine();
+  const replay = engine?.createPositionFromHistory?.({ticker, movements:chosen, confirmedComplete:true});
+  if(!replay?.ok) return {error:`HISTORY_REPLAY_${replay?.error||'UNAVAILABLE'}`};
+  const qtySum = replay.asset.qty;
+  const costCents = reconCents(replay.asset.reconciliationBaseline.totalCost);
   const positionQty = Number(asset.qty);
-  const positionCostCents = Math.round(positionQty * Number(asset.avg_price) * 100);
+  const exactAverage = asset.avg_exact;
+  const positionAverage = exactAverage !== null && exactAverage !== undefined && exactAverage !== '' && Number.isFinite(Number(exactAverage))
+    ? Number(exactAverage) : Number(asset.avg_price);
+  const positionCostCents = Math.round(positionQty * positionAverage * 100);
   if (Math.abs(qtySum - positionQty) > 1e-6) return { error: 'QUANTITY_MISMATCH_WITH_SELECTION', qtySum, positionQty };
   if (Math.abs(costCents - positionCostCents) > 1) return { error: 'COST_MISMATCH_WITH_SELECTION', costCents, positionCostCents };
-  const asOfDate = reconSortMovements(chosen).pop().date;
   const origin = asset.source === 'manual' ? 'MANUAL' : 'UNKNOWN';
-  return { baseline: { version: 1, walletId: null, ticker, origin, asOfDate, quantity: positionQty, totalCost: costCents / 100, coverage: 'PARTIAL', incorporatedMovementIds: chosen.map(m => String(m.id)) } };
+  const {historyProof:_proof,...replayedBaseline}=replay.asset.reconciliationBaseline;
+  return { baseline: { ...replayedBaseline, origin, coverage: 'PARTIAL', incorporatedMovementIds: chosen.map(m => String(m.id)) } };
 }
 function reconPreviewModel(asset, movements, draft){
   const eng = reconEngine();
@@ -40971,6 +40976,18 @@ function svP(){
   if(!ti||qt<=0||pr<=0){ alert('Preencha Ativo/Ticker, Quantidade e Preço.'); return; }
   const reg={id:S.editPId||Date.now(), operation:isReserve?(reserveMode==='saida'?'reserva-saida':'reserva-entrada'):op, ticker:ti, qty:isReserve?1:qt, price:pr, date:dt, decision:dc, type:ty, sector:se};
   const previousMovement=S.editPId?(S.aportes||[]).find(a=>String(a.id)===String(S.editPId))||null:null;
+  if(wasEdit&&previousMovement&&cleanAssetCode(previousMovement.ticker||'')!==ti){
+    const sourceAsset=(S.assets||[]).find(asset=>cleanAssetCode(asset?.ticker||'')===cleanAssetCode(previousMovement.ticker||''));
+    const rawBaseline=sourceAsset?.reconciliationBaseline;
+    const parsedBaseline=rawBaseline&&window.PositionBaseline?.parseBaseline?.(rawBaseline);
+    const included=parsedBaseline?.ok
+      ? parsedBaseline.baseline.incorporatedMovementIds.map(String).includes(String(previousMovement.id))
+      : Boolean(rawBaseline);
+    if(included){
+      toast('Não é possível trocar o ticker de uma movimentação incorporada sem conciliar as posições de origem e destino. Nenhuma alteração foi salva.','#f87171');
+      return;
+    }
+  }
   if(isReserve){
     reg.reserveTarget=reserveTarget;
     reg.reserveMode=reserveMode;

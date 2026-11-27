@@ -27,6 +27,25 @@ test('ativo novo sem histórico comprovado não vira posição completa', () => 
   assert.equal(r.proposed, null);
 });
 
+test('histórico completo confirmado com venda parcial reconstitui somente a posição remanescente', () => {
+  const sale = sell('7002', '2026-08-20', 10, 45);
+  const created = createPositionFromHistory({ ticker: T, movements: [B1, B2, sale], confirmedComplete: true });
+  assert.equal(created.ok, true, created.error);
+  assert.equal(created.asset.qty, 26);
+  assert.equal(created.asset.reconciliationBaseline.totalCost, 1108.47);
+  assert.equal(created.asset.reconciliationBaseline.historyProof.events.length, 3);
+  const reconciled = reconcileTicker({ ticker: T, movements: [B1, B2, sale], position: created.asset, baseline: created.asset.reconciliationBaseline });
+  assert.equal(reconciled.status, 'CONSISTENT');
+  assert.equal(reconciled.proposed.qty, 26);
+});
+
+test('histórico completo confirmado com venda acima do saldo continua bloqueado', () => {
+  const sale = sell('7002', '2026-08-20', 50, 45);
+  const created = createPositionFromHistory({ ticker: T, movements: [B1, sale], confirmedComplete: true });
+  assert.equal(created.ok, false);
+  assert.equal(created.error, 'SALE_EXCEEDS_HISTORY');
+});
+
 test('segunda compra sem base comprovada fica PENDING e não altera a posição existente', () => {
   const r = reconcileTicker({ ticker: T, movements: [B1, B2], position: { qty: 21, avg_price: 42.85 }, baseline: null });
   assert.equal(r.status, 'PENDING_RECONCILIATION');

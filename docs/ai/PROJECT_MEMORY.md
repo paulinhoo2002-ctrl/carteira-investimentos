@@ -1,5 +1,16 @@
 # Carteira LEGACY — memória operacional durável
 
+## SM189.79A.3 / P0 SUZB3 — contrato de conciliação (2026-11-27)
+
+- Causa observada: sem evidência de cobertura completa, `syncAssetsFromAportes` preserva a posição existente e deixa a compra nova somente em Lançamentos. Isso evita inflar quantidade em históricos parciais, mas exige conciliação explícita para confirmar 21 + 15 = 36; não ajustar Ativos manualmente para mascarar a diferença.
+- `incorporatedMovementIds` não prova o conteúdo original. `historyProof` precisa vincular cada ID ao ticker, carteira, data, operação, quantidade e preço; qualquer alteração, remoção ou duplicidade conflitante invalida a consistência até revisão.
+- Replay completo de posição usa a ordem cronológica e o motor existente, incluindo vendas resolvidas; venda pendente ou acima do saldo, histórico ambíguo e identidade de carteira conflitante permanecem bloqueados. Venda total preserva ledger e resultado realizado, mas não cria posição ativa com saldo zero.
+- Alterar o ticker de movimento já incorporado é recusado antes de qualquer mutação enquanto o produto não tiver confirmação atômica das posições de origem e destino.
+- Regressões permanentes pedidas: fluxo UI SUZB3 21→36, recarga sem duplicidade, edição/exclusão de compra e venda, venda parcial/total/excedente, replay importado com venda, operação retroativa, payload divergente sob mesmo ID, duplicidade idêntica/conflitante, falha de salvamento/rollback e consistência entre telas.
+- Estado desta candidata: implementação e revisão estática em curso; build/sintaxe não certificam comportamento. `P0_FINANCIAL_CERTIFICATION=NOT_TESTED` até E2E e suítes financeiras rodarem no Windows Sandbox oficial, no mesmo HEAD, sem acesso a Firebase real ou dados reais.
+
+## Roteamento permanente de Skills — 2026-10-17
+
 ## Roteamento permanente de Skills — 2026-10-17
 
 Este registro atual substitui afirmações anteriores sobre roteadores; blocos

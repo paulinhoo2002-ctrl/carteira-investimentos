@@ -124,3 +124,39 @@ evento financeiro não alteram a prova. Cenário sintético permanente: SUZB3,
 sintética R$ 53,44, valor R$ 1.923,84, resultado não realizado R$ 389,04 e
 rentabilidade 25,35%. Testes funcionais desta implementação ainda dependem do
 runner isolado aprovado; `NOT_TESTED` não equivale a `PASS`.
+
+## 10. P0 SUZB3 — contratos adicionais e estado da validação
+
+A diferença entre Lançamentos e Ativos ocorre quando o histórico da posição não
+tem cobertura completa comprovada: a compra nova permanece no ledger e a
+posição anterior é preservada, sem ser marcada como consistente por mera
+igualdade de IDs. O cenário 21 + 15 só pode resultar em 36 quando o replay do
+histórico completo coincide com quantidade e custo ou quando a conciliação
+explícita confirma a seleção e a completude. Posição sem prova ou com histórico
+ambíguo permanece pendente/incompleta; não é corrigida manualmente para
+esconder a diferença.
+
+O replay de criação de posição aceita compras e vendas resolvidas, em ordem
+cronológica, pelo mesmo motor de custo médio. Venda pendente, duplicidade,
+conteúdo alterado sob ID existente, identidade de carteira ambígua ou venda
+acima do saldo continuam bloqueando a prova. Posição zerada após venda total
+mantém o histórico, mas não vira nova posição ativa.
+
+Uma edição de ticker que moveria uma movimentação já incorporada é recusada
+antes de alterar ledger ou posição. O fluxo ainda não prepara e confirma
+atomicamente duas posições; o operador deve cancelar e conciliar origem e
+destino separadamente. Movimentação não incorporada segue pendente e nunca
+autoriza atualização silenciosa da posição destino.
+
+Regressões obrigatórias: duas compras SUZB3 por interface e reload; edição e
+exclusão de compra incorporada; troca de ticker recusada sem mutação; replay de
+posição importada com venda parcial; edição de venda seguida de nova
+confirmação; exclusão da venda; venda parcial e total; venda acima do saldo;
+duplicidades idênticas/conflitantes; mesmo ID com payload alterado; operação
+retroativa; falha de salvamento com restauração do estado; invariância entre
+telas. Todas devem usar fixture sintética e runner oficial isolado.
+
+Estado nesta branch: implementação dos casos acima em revisão; build estático e
+checagens de sintaxe podem passar sem certificar comportamento. Homologação
+financeira, E2E, isolamento e gates integrados permanecem `NOT_TESTED` até os
+resultados do Sandbox vinculados ao mesmo HEAD.
