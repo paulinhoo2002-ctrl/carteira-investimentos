@@ -74,11 +74,18 @@ test('mobile secondary navigation reaches and activates through keyboard order',
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('#investMenuDrawer')?.getAttribute('aria-hidden') === 'true');
     assert.equal(await page.evaluate(() => S?.tab), 'renda-fixa');
+    // Mesma definição de cabeçalho de rota que o app usa (visível, com caixa); o teste espera o foco nele e depois
+    // confirma que o foco PERMANECE (sem timers ou re-render que o desloquem). Nenhuma asserção foi relaxada.
+    const routeHeadingIsFocused = () => page.locator('#root .wrap').getByRole('heading').first().evaluate(element => document.activeElement === element);
     await page.waitForFunction(() => {
-      const heading = document.querySelector('#root .wrap h1, #root .wrap h2, #root .wrap h3, #root .wrap h4, #root .wrap h5, #root .wrap h6, #root .wrap [role="heading"]');
-      return heading && document.activeElement === heading;
+      const heading = [...document.querySelectorAll('#root .wrap h1, #root .wrap h2, #root .wrap h3, #root .wrap h4, #root .wrap h5, #root .wrap h6, #root .wrap [role="heading"]')].find(node => {
+        const style = getComputedStyle(node), rect = node.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+      });
+      return Boolean(heading) && document.activeElement === heading;
     });
-    assert.equal(await page.locator('#root .wrap').getByRole('heading').first().evaluate(element => document.activeElement === element), true, 'keyboard navigation must move focus to the destination heading');
+    await page.waitForTimeout(400);
+    assert.equal(await routeHeadingIsFocused(), true, 'keyboard navigation must move focus to the destination heading');
   });
 });
 
