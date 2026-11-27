@@ -389,19 +389,64 @@
   },
   "tests/sm189-77g-suzb3-reconciliation.test.js": {
     "RUN_POLICY": "run",
-    "JUSTIFICATION": "Exercita conciliação SUZB3 com fixture sintética, navegador e servidor local; Sandbox bloqueia rede externa, Firebase e dados reais."
+    "JUSTIFICATION": "Exercita conciliação SUZB3 com fixture sintética, navegador e servidor local; Sandbox bloqueia rede externa, Firebase e dados reais.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": { "version": "1.64.0", "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado" }
+    }
   },
   "tests/sm189-77k-reload-suzb3.browser.test.js": {
     "RUN_POLICY": "run",
-    "JUSTIFICATION": "Exercita reload, vendas e falha de salvamento em storage local sintético; navegador e servidor local dentro do Sandbox sem rede externa ou dados reais."
+    "JUSTIFICATION": "Exercita reload, vendas e falha de salvamento em storage local sintético; navegador e servidor local dentro do Sandbox sem rede externa ou dados reais.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": { "version": "1.64.0", "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado" }
+    }
   },
   "tests/sm189-74-reconciliation-flow.browser.test.js": {
     "RUN_POLICY": "run",
-    "JUSTIFICATION": "Fluxo de conciliacao em navegador local com carteiras e lancamentos sinteticos, validando selecao explicita, operacao retroativa e idempotencia; sem acesso a Firebase real ou dados financeiros reais."
+    "JUSTIFICATION": "Fluxo de conciliacao em navegador local com carteiras e lancamentos sinteticos, validando selecao explicita, operacao retroativa e idempotencia; sem acesso a Firebase real ou dados financeiros reais.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": { "version": "1.64.0", "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado" }
+    }
   },
   "tests/sm189-79a-p0-suzb3.browser.test.js": {
     "RUN_POLICY": "run",
-    "JUSTIFICATION": "Regressao P0 SUZB3 somente com carteira sintetica local. O servidor e loopback; o Playwright bloqueia todas as origens externas e verifica que nao houve chamada Firebase nem escrita de rede. Execucao exige Windows Sandbox e runner oficial."
+    "JUSTIFICATION": "Regressao P0 SUZB3 somente com carteira sintetica local. O servidor e loopback; o Playwright bloqueia todas as origens externas e verifica que nao houve chamada Firebase nem escrita de rede. Execucao exige Windows Sandbox e runner oficial.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/helpers/chrome-path.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Resolve o binario Chrome apenas por caminho configurado ou candidatos locais conhecidos; sem rede, subprocesso ou escrita."
+  },
+  "tests/helpers/fp-rich-fixture.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Gera fixture de carteira inteiramente sintética em memória; sem persistência, rede ou identificadores pessoais."
+  },
+  "tests/helpers/fase1-snapshot.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Gera snapshot visual com Playwright e servidor local a partir de fixtures sintéticas; execução limitada ao guest sem rede externa ou Firebase.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/helpers/v289-visual-fixtures.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Cria estados visuais QA sintéticos em memória, sem gravar dados financeiros nem chamar rede."
+  },
+  "tests/helpers/v17-fin-fixture.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Cria títulos de Renda Fixa QA sintéticos em memória para cenários de UI; sem persistência ou rede."
+  },
+  "scripts/qa/sandbox-launch-core.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Módulo puro de validação de mounts e geração WSB como texto; sem criação de processo, escrita de arquivo ou acesso a dados."
   },
   "tests/test-execution-approve-chain-optin.test.js": {
     "RUN_POLICY": "run",

@@ -1881,7 +1881,7 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "tests/snapshot-sanitizer.test.js": {
-      "SHA256": "34f0acebd6b57e04ac88b5aaee61c0fb5a77b0a671dd1bab4ce4a2871c3c0370",
+      "SHA256": "5fcb9c827e2a7c8bd0fdbc2a3d9797fdc94b1104a043192c9ded8001d6bab8aa",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE",
@@ -1891,7 +1891,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-execution-approve.test.js": {
-      "SHA256": "ea4bda03d2d8f0d347b5f9db3fae9d809cc9aaa04edc2948708a735cdcbabe8a",
+      "SHA256": "597d7c4da58384a73bed3672de60236575739c17b1cc21885ba2ed3bf2d82130",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
@@ -1940,7 +1940,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-runner-guest-mode.test.js": {
-      "SHA256": "65a1794d96bab589807384d35f14f0a284a98221dd47737829872506bee2ce76",
+      "SHA256": "31a3b74e8055587fb48e59bbf3266b87e5672a95cf1ed29888e96ed9e7e2cc81",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"

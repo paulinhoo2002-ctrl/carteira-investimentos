@@ -331,6 +331,12 @@ test('snapshot-sanitizer: divisao numerica nao mascara dependencia estatica segu
   const source = [
     'const unitPrice = 634.95 / 15;',
     'const normalized = .75 / 3;',
+    'const annualized = 1e3 / 10;',
+    'const integerRatio = 12n / 3n;',
+    'const legacyOctal = 077 / 7;',
+    'const legacyDecimal = 08.2 / 2;',
+    'const leadingZeroDecimal = 009e1 / 3;',
+    'const numberProperty = 1 .toString();',
     "require('./visible.js');",
     '',
   ].join('\n');
@@ -342,6 +348,21 @@ test('snapshot-sanitizer: divisao numerica nao mascara dependencia estatica segu
   assert.equal(snapshot.executavel, false);
   assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'numeric-division/visible.js'));
   assert.equal(snapshot.erros.some(error => error.reason === 'ANALISE_DE_FONTE_FALHOU' && error.path === rel), false);
+  cleanup();
+});
+
+test('snapshot-sanitizer: literais numericos malformados falham fechado', () => {
+  cleanup();
+  const malformed = ['1e', '0x', '1__2', '0_1', '1.2n', '0b102', '0b1.2', '0x1.2', '1n.2', '077.1', '077e1', '1.2.3', '1..2', '1 .2'];
+  for (const [index, value] of malformed.entries()) {
+    const source = `const invalid = ${value};\n`;
+    const rel = `numeric-invalid/${index}.js`;
+    const abs = writeFileRel(rel, source);
+    const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+    const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+    assert.equal(snapshot.executavel, false, `${value} deve ser recusado`);
+    assert.ok(snapshot.erros.some(error => error.reason === 'ANALISE_DE_FONTE_FALHOU' && error.path === rel), `${value} deve falhar fechado`);
+  }
   cleanup();
 });
 

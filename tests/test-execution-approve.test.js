@@ -20,11 +20,24 @@ test('approval generator: gravacao sem arquivo explicitamente selecionado e nega
   assert.throws(() => parseArgs(['--write']), /EXPLICIT_APPROVAL_REQUIRED/);
 });
 
-test('approval generator: caminhos fora de tests e traversal sao negados', () => {
-  assert.throws(() => parseArgs(['--write', '--approve', 'scripts/qa/example.js']), /APPROVE_PATH_INVALID/);
+test('approval generator: caminhos fora das raizes autorizadas e traversal sao negados', () => {
+  assert.throws(() => parseArgs(['--write', '--approve', 'scripts/other/example.js']), /APPROVE_PATH_INVALID/);
   assert.throws(() => parseArgs(['--write', '--approve', 'tests/../scripts/qa/example.js']), /APPROVE_PATH_INVALID/);
   assert.throws(() => parseArgs(['--write', '--approve', 'tests\\..\\scripts\\qa\\example.js']), /APPROVE_PATH_INVALID/);
   assert.throws(() => parseArgs(['--write', '--approve', 'tests//example.test.js']), /APPROVE_PATH_INVALID/);
+  assert.throws(() => parseArgs(['--write', '--approve', 'scripts/qa/../outside.js']), /APPROVE_PATH_INVALID/);
+  assert.throws(() => parseArgs(['--write', '--approve', 'scripts/qa/example.txt']), /APPROVE_PATH_INVALID/);
+});
+
+test('approval generator: helper QA exige arquivo selecionado e decisao explicita', () => {
+  const file = 'scripts/qa/sandbox-launch-core.js';
+  const args = parseArgs(['--write', '--approve', file]);
+  assert.deepEqual(args.approvePaths, [file]);
+  const result = plan({ requestedPaths: args.approvePaths, decisions: { [file]: decision }, sources: { [file]: 'const helper = true;\n' } });
+  assert.deepEqual(result.updated, [file]);
+  assert.equal(result.canWrite, true);
+  const denied = plan({ requestedPaths: args.approvePaths, decisions: {}, sources: { [file]: 'const helper = true;\n' } });
+  assert.equal(denied.denied[0].reason, 'RUN_POLICY_E_JUSTIFICATIVA_EXPLICITAS_OBRIGATORIAS');
 });
 
 test('approval generator: arquivo oficial malformado ou com caminhos nao canonicos e recusado', () => {

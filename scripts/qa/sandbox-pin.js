@@ -13,6 +13,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_PIN_PATH = 'C:/Projetos/_mission-logs/sm189-79a3/reports/SANDBOX-PIN.json';
 const BINDING_FILES = [
   'scripts/qa/sandbox-launch.js',
+  'scripts/qa/sandbox-launch-core.js',
   'scripts/qa/sandbox-pin.js',
   'scripts/qa/sandbox-runtime.js',
   'scripts/qa/snapshot-sanitizer.js',

@@ -249,9 +249,21 @@ function tokenizeModuleSource(source) {
       if (char === '`') { skipTemplate(); continue; }
       if (isDecimalDigit(char) || (char === '.' && isDecimalDigit(source[index + 1]))) {
         const start = index;
-        const numberLiteral = /^(?:0[xX][\da-fA-F](?:_?[\da-fA-F])*n?|0[bB][01](?:_?[01])*n?|0[oO][0-7](?:_?[0-7])*n?|\d(?:_?\d)*n|(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*)?)?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?)/.exec(source.slice(index));
+        const decimalDigits = '\\d(?:_?\\d)*';
+        const decimalInteger = '(?:0|[1-9](?:_?\\d)*)';
+        const legacyOctalInteger = '0[0-7]+(?![0-9])';
+        const legacyNonOctalDecimal = '0(?:[0-9]*[89][0-9]*)(?:\\.(?:\\d(?:_?\\d)*)?)?(?:[eE][+-]?' + decimalDigits + ')?';
+        const numberLiteral = new RegExp(`^(?:0[xX][\\da-fA-F](?:_?[\\da-fA-F])*n?|0[bB][01](?:_?[01])*n?|0[oO][0-7](?:_?[0-7])*n?|${legacyOctalInteger}|${legacyNonOctalDecimal}|${decimalInteger}n|(?:${decimalInteger}(?:\\.(?:${decimalDigits})?)?|\\.${decimalDigits})(?:[eE][+-]?${decimalDigits})?)`).exec(source.slice(index));
         if (!numberLiteral) throw new Error('NUMERO_JS_INVALIDO');
+        const numericText = numberLiteral[0];
         index += numberLiteral[0].length;
+        if (isIdentifierPart(source[index])
+          || (source[index] === '.' && (/^0[0-7]+$/.test(numericText) || (isDecimalDigit(source[index + 1]) && (/n$/.test(numericText) || /^0[xXbBoO]/.test(numericText)))))) {
+          throw new Error('NUMERO_JS_INVALIDO');
+        }
+        let nextTokenIndex = index;
+        while (/\s/.test(source[nextTokenIndex] || '')) nextTokenIndex += 1;
+        if (source[nextTokenIndex] === '.' && isDecimalDigit(source[nextTokenIndex + 1])) throw new Error('NUMERO_JS_INVALIDO');
         tokens.push({ type: 'number', value: source.slice(start, index) });
         continue;
       }
@@ -850,26 +862,17 @@ function main() {
 
   const snapshotDir = path.join(ROOT, '.qa-state/sandbox-executor', `snapshot-${snapshot.integridade.slice(0, 12)}`);
   const resultDir = path.join(ROOT, '.qa-state/sandbox-executor', `evidence-write-${snapshot.integridade.slice(0, 12)}`);
-  const wsbPath = path.join(evidenceDir, `executor-${snapshot.integridade.slice(0, 12)}.wsb`);
   assertSafeDirectory(evidenceDir, ROOT, { allowNonEmpty: true });
   if (fs.existsSync(snapshotDir)) throw new Error('SNAPSHOT_EXISTENTE_PRESERVADO');
   if (fs.existsSync(resultDir)) throw new Error('PASTA_DE_EVIDENCIAS_EXISTENTE_PRESERVADA');
-  if (fs.existsSync(wsbPath)) throw new Error('EXECUTOR_EXISTENTE_PRESERVADO');
   const tempDir = path.join(ROOT, '.qa-state/sandbox-executor', `.snapshot-tmp-${process.pid}-${crypto.randomBytes(8).toString('hex')}`);
   materializeSnapshot(snapshot, tempDir, ROOT);
   fs.renameSync(tempDir, snapshotDir);
   assertSafeDirectory(resultDir, ROOT);
-  const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const wsb = `<Configuration><Networking>Disable</Networking><vGPU>Disable</vGPU><ProtectedClient>Enable</ProtectedClient><ClipboardRedirection>Disable</ClipboardRedirection><AudioInput>Disable</AudioInput><VideoInput>Disable</VideoInput><PrinterRedirection>Disable</PrinterRedirection><MappedFolders><MappedFolder><HostFolder>${escapeXml(snapshotDir)}</HostFolder><SandboxFolder>C:\\qa\\snapshot</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder><MappedFolder><HostFolder>${escapeXml(resultDir)}</HostFolder><SandboxFolder>C:\\qa\\evidence</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder></MappedFolders></Configuration>`;
   const tempSuffix = `.tmp-${process.pid}-${crypto.randomBytes(8).toString('hex')}`;
   const tempOutput = outputAbs + tempSuffix;
-  const tempWsb = wsbPath + tempSuffix;
   const outputTempFd = fs.openSync(tempOutput, 'wx', 0o600);
   try { fs.writeFileSync(outputTempFd, JSON.stringify(snapshot, null, 2) + '\n', 'utf8'); fs.fsyncSync(outputTempFd); } finally { fs.closeSync(outputTempFd); }
-  const wsbTempFd = fs.openSync(tempWsb, 'wx', 0o600);
-  try { fs.writeFileSync(wsbTempFd, wsb, 'utf8'); fs.fsyncSync(wsbTempFd); } finally { fs.closeSync(wsbTempFd); }
-  fs.linkSync(tempWsb, wsbPath);
-  fs.unlinkSync(tempWsb);
   fs.linkSync(tempOutput, outputAbs);
   fs.unlinkSync(tempOutput);
 }

@@ -37,7 +37,7 @@ function parseExisting(bytes = readApprovalBytes()) {
 }
 
 function readSource(item) {
-  if (typeof item?.PATH !== 'string' || !item.PATH.startsWith('tests/')) throw new Error('TEST_PATH_OUTSIDE_ROOT');
+  if (typeof item?.PATH !== 'string' || !(item.PATH.startsWith('tests/') || item.PATH.startsWith('scripts/qa/'))) throw new Error('APPROVAL_PATH_OUTSIDE_ROOT');
   return readRegularFile(ROOT, item.PATH).toString('utf8');
 }
 

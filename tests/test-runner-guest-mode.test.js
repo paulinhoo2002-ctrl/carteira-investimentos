@@ -11,7 +11,7 @@ const { execFileSync } = require('node:child_process');
 const { runInGuest, runOne } = require('../scripts/qa/test-runner-policy.js');
 const { isAllowedTarget, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir, isGuestProofPath } = require('../scripts/qa/test-inventory-run.js');
 const { assertGuestProcess, runnerSucceeded, bootstrapExitCode, watchProofChanges } = require('../scripts/qa/sandbox-guest-bootstrap.js');
-const { buildWsb, assertDisjointMounts, hostPathsOverlap, normalizeWindowsPath } = require('../scripts/qa/sandbox-launch.js');
+const { buildWsb, assertDisjointMounts, assertApprovedEvidenceMount, hostPathsOverlap, normalizeWindowsPath } = require('../scripts/qa/sandbox-launch-core.js');
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
 const RUNNER = path.join(__dirname, '..', 'scripts', 'qa', 'test-inventory-run.js');
@@ -273,6 +273,42 @@ test('bootstrap comprova diretório real e launcher fixa mounts isolados antes d
     assert.equal(fs.existsSync(missingSiblingProof), false, 'preflight de mount prospectivo é somente leitura');
     assert.equal(hostPathsOverlap('C:\\', 'C:\\qa\\proof'), true, 'raiz do volume contém os demais mounts');
     assert.equal(normalizeWindowsPath('C:\\'), 'c:\\', 'normalização preserva raiz da unidade');
+  } finally {
+    fs.rmSync(host, { recursive: true, force: true });
+  }
+});
+
+test('launcher limita mount gravável de evidências ao destino ligado ao snapshot (positivo/negativos)', () => {
+  const root = tmp('sm189-evidence-root-');
+  const integrity = 'a'.repeat(64);
+  const approved = path.join(root, '.qa-state', 'sandbox-executor', `evidence-write-${integrity.slice(0, 12)}`);
+  const outside = path.join(root, 'other-writeable');
+  fs.mkdirSync(approved, { recursive: true });
+  fs.mkdirSync(outside);
+  try {
+    assert.equal(assertApprovedEvidenceMount({ root, evidenceHost: approved, snapshotIntegrity: integrity }), approved);
+    assert.throws(() => assertApprovedEvidenceMount({ root, evidenceHost: outside, snapshotIntegrity: integrity }), /EVIDENCE_DESTINATION_MISMATCH/);
+    assert.throws(() => assertApprovedEvidenceMount({ root, evidenceHost: approved, snapshotIntegrity: 'invalid' }), /SNAPSHOT_INTEGRITY_INVALID/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('gerador WSB rejeita binding fora de SHA-256 antes de interpolar comando (negativo)', () => {
+  const host = tmp('sm189-wsb-binding-');
+  const dirs = Object.fromEntries(['snapshot', 'runtime', 'evidence', 'proof'].map(name => {
+    const folder = path.join(host, name);
+    fs.mkdirSync(folder, { recursive: true });
+    return [name, folder];
+  }));
+  try {
+    assert.throws(() => buildWsb({
+      snapshotHost: dirs.snapshot,
+      runtimeHost: dirs.runtime,
+      evidenceHost: dirs.evidence,
+      proofHost: dirs.proof,
+      binding: 'a'.repeat(63) + '" & calc & "',
+    }), /BINDING_INVALID/);
   } finally {
     fs.rmSync(host, { recursive: true, force: true });
   }

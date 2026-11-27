@@ -23,7 +23,8 @@ function parseArgs(args) {
       const file = args[++i];
       if (!file) throw new Error('APPROVE_PATH_REQUIRED');
       const segments = file.split('/');
-      if (!file.startsWith('tests/') || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':'))) {
+      const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/');
+      if (!allowedRoot || !file.endsWith('.js') || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':'))) {
         throw new Error('APPROVE_PATH_INVALID');
       }
       approvePaths.push(file);
@@ -49,6 +50,12 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
     return { approvals, updated, preserved, denied: [{ path: '<approval>', reason: 'CHAIN_APPROVAL_SINGLE_FILE_REQUIRED' }], canWrite: false };
   }
   const eligible = new Map(items.filter(item => (item.KIND === 'test' || item.KIND === 'helper') && (!item.EXECUTED_BY_TEST_CHAIN || includeTestChain)).map(item => [item.PATH, item]));
+  // QA modules are explicit helpers only when selected and backed by a written decision.
+  for (const file of requestedPaths) {
+    if (file.startsWith('scripts/qa/') && file.endsWith('.js') && decisions[file]) {
+      eligible.set(file, { PATH: file, KIND: 'helper', EXECUTED_BY_TEST_CHAIN: false });
+    }
+  }
 
   for (const file of requestedPaths) {
     const item = eligible.get(file);
