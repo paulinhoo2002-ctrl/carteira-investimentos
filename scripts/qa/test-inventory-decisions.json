@@ -271,5 +271,9 @@
   "tests/sandbox-pin-runtime.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Testes do pin externo do manifesto e do runtime dedicado do Sandbox (SM189.79A.3, Supermissao 19): fixtures somente em os.tmpdir, removidas ao final; nenhum processo externo, sem rede, sem Firebase, sem escrita no repositorio."
+  },
+  "tests/dividendos-historico-matriz-estado.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira."
   }
 }

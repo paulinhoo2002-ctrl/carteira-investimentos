@@ -1885,6 +1885,12 @@
       ],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/dividendos-historico-matriz-estado.smoke.test.js": {
+      "SHA256": "3fcd0922cca45af657e102547bca83f9d4676cd047e03f28781f056b0386bc71",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }

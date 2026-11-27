@@ -37577,6 +37577,8 @@ function clearDividendMonthlyHistoryFilters(){
   S.dividendMonthlyHistoryExpandedYears=false;
   render();
 }
+// Estado de UI do bloco (não persistido): mantém o <details> aberto ao trocar Lista/Matriz, porque render() recria o elemento.
+let divMonthlyHistoryBlockUiOpen=false;
 function dividendMonthlyHistoryV4(rows,startOpen=false){
   const sourceRows=dividendMonthlyHistoryRows(rows);
   if(!sourceRows.length){
@@ -37661,7 +37663,7 @@ function dividendMonthlyHistoryV4(rows,startOpen=false){
     ? `<div class="div-monthly-scroll-note" style="margin-top:0">${historyExpanded ? `${visibleYearRows.length} de ${yearRows.length} ano(s) visível(is)` : `${visibleYearRows.length} de ${yearRows.length} ano(s) visível(is)`} · <button class="btn bgh" type="button" aria-expanded="${historyExpanded?'true':'false'}" aria-controls="div-month-history-years" onclick="setDividendMonthlyHistoryExpandedYears(${historyExpanded ? 'false' : 'true'})">${historyExpanded ? 'Mostrar menos' : 'Ver histórico completo'}</button></div>`
     : '';
   const content=view==='list' ? listContent : matrixContent;
-  return `<details class="div-monthly-table-block"${startOpen ? ' open' : ''}>
+  return `<details class="div-monthly-table-block"${startOpen || divMonthlyHistoryBlockUiOpen ? ' open' : ''} ontoggle="divMonthlyHistoryBlockUiOpen=this.open">
     <summary>
       <div class="div-monthly-head-main">
         <div class="div-monthly-title">Histórico mensal</div>
