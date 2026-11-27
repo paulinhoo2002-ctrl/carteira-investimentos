@@ -1891,6 +1891,14 @@
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/snapshot-browser-asset.test.js": {
+      "SHA256": "ce7cd6b67ecbb63e84b26af0878ece579af1c1d85c6e57e3dd0f52e33801a6a8",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }

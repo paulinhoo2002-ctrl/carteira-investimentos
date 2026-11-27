@@ -275,5 +275,9 @@
   "tests/dividendos-historico-matriz-estado.smoke.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira."
+  },
+  "tests/snapshot-browser-asset.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Sanitizador do snapshot: ativo de navegador (kind browser-asset) e recusas de kind desconhecido e de ativo em caminho Node (SM189.79A.3, Supermissao 29). Sem rede, sem Firebase, sem escrita fora de leitura do HEAD."
   }
 }

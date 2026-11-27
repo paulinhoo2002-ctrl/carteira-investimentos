@@ -473,6 +473,8 @@ function buildSnapshot(manifest, options = {}) {
       continue;
     }
     if (entry.readonly !== true) errors.push({ path: entry.path, reason: 'ARQUIVO_DEVE_SER_SOMENTE_LEITURA' });
+    if (entry.kind !== undefined && entry.kind !== 'browser-asset') errors.push({ path: entry.path, reason: 'KIND_DESCONHECIDO' });
+    if (entry.kind === 'browser-asset' && /^(tests|scripts)\//.test(entry.path)) errors.push({ path: entry.path, reason: 'BROWSER_ASSET_EM_CAMINHO_NODE' });
     const abs = path.resolve(root, entry.path);
     if (!isWithinRoot(abs, root)) {
       errors.push({ path: entry.path, reason: 'FORA_DA_RAIZ' });
@@ -529,6 +531,10 @@ function buildSnapshot(manifest, options = {}) {
     };
     if (item.rootFile) files[item.rel] = record;
     else dependencies[item.origin].push({ path: item.rel, ...record });
+
+    // Ativo de navegador (kind: browser-asset): servido ao Chromium do guest, nunca executado pelo Node.
+    // Recebe verificação de bytes, hash aprovado e blob do HEAD; não passa pela análise de módulos Node.
+    if (item.rootFile && item.manifestEntry.kind === 'browser-asset') continue;
 
     const source = bytes.toString('utf8');
     if (!Buffer.from(source, 'utf8').equals(bytes)) {
