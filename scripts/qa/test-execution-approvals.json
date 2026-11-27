@@ -1882,7 +1882,7 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "tests/snapshot-sanitizer.test.js": {
-      "SHA256": "609371f70b9a2294e4e7fa473176a78834aeb63a3048b11504bfb5525d3736a0",
+      "SHA256": "3bef20b29b87e9626968dae0d20d1c15e9916eeacab9cd2278d52f78a880a05c",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"
@@ -2117,7 +2117,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "scripts/qa/snapshot-sanitizer.js": {
-      "SHA256": "d98ba5e663db4e1ba54ac07f1b5343fe9be7fa2e99e1fcce99a0b79eba3a6793",
+      "SHA256": "2e378c4809f2044ed4cc5519290a0e91d0664006331f47b46df2e1a03c1cddc5",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"

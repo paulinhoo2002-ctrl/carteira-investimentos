@@ -723,6 +723,34 @@ test('snapshot-sanitizer: materializacao preserva um destino ja existente', () =
   cleanup();
 });
 
+test('snapshot-sanitizer: materializacao inclui copia byte a byte do snapshot para o launcher', () => {
+  cleanup();
+  const abs = writeFileRel('materialize/snapshot-source.js', 'export const a = 1;\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  const target = path.join(FIXTURE_ROOT, 'snapshot-copy');
+  const { materializeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+  materializeSnapshot(snapshot, target, FIXTURE_ROOT);
+  const copy = fs.readFileSync(path.join(target, 'snapshot.json'));
+  assert.deepEqual(copy, Buffer.from(JSON.stringify(snapshot, null, 2) + '\n', 'utf8'));
+  assert.equal(JSON.parse(copy.toString('utf8')).integridade, snapshot.integridade);
+  cleanup();
+});
+
+test('snapshot-sanitizer: reserva os caminhos de metadata antes da materializacao', () => {
+  cleanup();
+  const abs = writeFileRel('snapshot.json', '{}\n');
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+  const target = path.join(FIXTURE_ROOT, 'metadata-path-conflict');
+  const { materializeSnapshot } = require('../scripts/qa/snapshot-sanitizer.js');
+  assert.throws(() => materializeSnapshot(snapshot, target, FIXTURE_ROOT), /SNAPSHOT_METADATA_PATH_CONFLICT/);
+  assert.equal(fs.existsSync(target), false);
+  cleanup();
+});
+
 test('snapshot-sanitizer: materializacao rejeita metadata alterada antes de criar destino', () => {
   cleanup();
   const abs = writeFileRel('integrity/a.js', 'export const a = 1;\n');

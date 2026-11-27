@@ -796,6 +796,7 @@ function materializeSnapshot(snapshot, targetDir, root = ROOT) {
       if (sha256(source) !== expectedHash || !expectedBlob || !matchesHeadBlob(source, expectedBlob)) throw new Error('SNAPSHOT_FONTE_DIVERGENTE');
     }
   }
+  if (unique.has('snapshot.json') || unique.has('.qa-snapshot.json')) throw new Error('SNAPSHOT_METADATA_PATH_CONFLICT');
   const target = assertSafeDirectory(targetDir, path.resolve(root));
   assertSafeDirectory(target, root);
   for (const [rel, record] of unique) {
@@ -819,6 +820,10 @@ function materializeSnapshot(snapshot, targetDir, root = ROOT) {
     }
     fs.writeFileSync(dest, bytes, { flag: 'wx' });
   }
+  const snapshotPath = path.join(target, 'snapshot.json');
+  const snapshotBytes = Buffer.from(JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
+  const snapshotFd = fs.openSync(snapshotPath, 'wx', 0o600);
+  try { fs.writeFileSync(snapshotFd, snapshotBytes); fs.fsyncSync(snapshotFd); } finally { fs.closeSync(snapshotFd); }
   const manifestPath = path.join(target, '.qa-snapshot.json');
   fs.writeFileSync(manifestPath, JSON.stringify({ head: snapshot.head, branch: snapshot.branch, integridade: snapshot.integridade }, null, 2) + '\n', { flag: 'wx' });
   return target;
