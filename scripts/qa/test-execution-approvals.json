@@ -1643,7 +1643,7 @@
       "METHOD": "scan-comportamental"
     },
     "tests/v215-fixed-income-ui.test.js": {
-      "SHA256": "fdc1b92abd1abe2e0bce6525a7e2ad7f8c0787c76a0b86f5c44f40671b2ea1ae",
+      "SHA256": "6f0fb4063187e03c46eb243b2cb655d75a34fd3a8be16022ade9a49a0e16bf87",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual",
@@ -1972,6 +1972,23 @@
     },
     "tests/v250-offline-banner-clickable.browser.test.js": {
       "SHA256": "ba426be18b27cfa01ee01930baeffd234d676560ad5ef8e3d539556e3321b960",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/external-font-filter.test.js": {
+      "SHA256": "c5055f2d1a4fe18771fc1fa711ca042f2195886e548c1b8dcb957992a52a89bf",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "api.example.com",
+        "firestore.googleapis.com"
+      ],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/helpers/external-font-failures.js": {
+      "SHA256": "fb9413bab382fa6af6ab449a41525e53f4e0cf4a95a28cd390f9405c9dfdf842",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"

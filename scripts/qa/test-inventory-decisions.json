@@ -366,5 +366,13 @@
   "tests/v250-offline-banner-clickable.browser.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Regressao do aviso offline (SM189.79A.3, Supermissao 34): o aviso nao intercepta o botao de navegacao complementar em 390 px. Navegador local, dados sinteticos, sem rede externa, sem Firebase."
+  },
+  "tests/external-font-filter.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes positivos e negativos do filtro estrito de falhas de fontes externas no Sandbox (SM189.79A.3, Supermissao 34). Classificacao pura, sem rede, sem Firebase."
+  },
+  "tests/helpers/external-font-failures.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper do filtro estrito de falhas de fontes externas no Sandbox (SM189.79A.3, Supermissao 34): classificacao pura, sem rede; isenta apenas fontes/CSS do Google com ERR_INTERNET_DISCONNECTED pareados a erro de console."
   }
 }

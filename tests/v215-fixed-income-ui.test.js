@@ -6,6 +6,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server.js');
 const { navigateToVisibleRoute } = require('./helpers/grouped-navigation.js');
+const { attachExternalFontFilter } = require('./helpers/external-font-failures.js');
 
 function browserPath() {
   return [
@@ -33,9 +34,7 @@ for (const viewport of [
     const browser = await chromium.launch({ executablePath, headless: true });
     const context = await browser.newContext({ viewport, isMobile: viewport.width <= 430, hasTouch: viewport.width <= 430 });
     const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    const filter = attachExternalFontFilter(page);
     try {
       await page.goto(harness.url, { waitUntil: 'networkidle' });
       await navigateToVisibleRoute(page, 'renda-fixa');
@@ -103,7 +102,8 @@ for (const viewport of [
       assert.equal(snapshot.overflow, false);
       assert.match(snapshot.visiblePositions, /^\d+\/\d+ posições$/);
       assert.ok(snapshot.headings.includes('Renda Fixa'));
-      assert.deepEqual(errors, []);
+      const outcome = filter.finish();
+    assert.deepEqual([...outcome.unexpected, ...outcome.pageErrors], []);
     } finally {
       await context.close();
       await browser.close();
@@ -119,9 +119,7 @@ test('mobile fixed income filters collapse, stay usable, and unknown values stay
   const browser = await chromium.launch({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const filter = attachExternalFontFilter(page);
   try {
     await page.goto(harness.url, { waitUntil: 'networkidle' });
     await navigateToVisibleRoute(page, 'renda-fixa');
@@ -154,7 +152,8 @@ test('mobile fixed income filters collapse, stay usable, and unknown values stay
     assert.equal(result?.value, '—', 'resultado agregado não deve converter valuation ausente em zero');
     assert.ok(result?.note.toLocaleLowerCase('pt-BR').includes('indisponível'));
 
-    assert.deepEqual(errors, []);
+    const outcome = filter.finish();
+    assert.deepEqual([...outcome.unexpected, ...outcome.pageErrors], []);
   } finally {
     await context.close();
     await browser.close();
@@ -169,9 +168,7 @@ test('fixed income result stays unknown when the applied base is missing', async
   const browser = await chromium.launch({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const filter = attachExternalFontFilter(page);
   try {
     await page.goto(harness.url, { waitUntil: 'networkidle' });
     await navigateToVisibleRoute(page, 'renda-fixa');
@@ -193,7 +190,8 @@ test('fixed income result stays unknown when the applied base is missing', async
     assert.equal(kpis.kpis.find(item => item.label === 'Valor atual informado')?.value, kpis.explicitTotal);
     assert.equal(kpis.kpis.find(item => item.label === 'Capital aplicado')?.value, '—');
     assert.equal(kpis.kpis.find(item => item.label === 'Resultado da posição')?.value, '—', 'base aplicada ausente não pode virar zero para calcular resultado');
-    assert.deepEqual(errors, []);
+    const outcome = filter.finish();
+    assert.deepEqual([...outcome.unexpected, ...outcome.pageErrors], []);
   } finally {
     await context.close();
     await browser.close();
