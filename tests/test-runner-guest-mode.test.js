@@ -136,3 +136,18 @@ test('snapshotApprovals: inclui dependências registradas pelo sanitizador (posi
   assert.equal(out['tests/local-http-server.js'].SHA256, 'd'.repeat(64));
   assert.equal(out['tests/nao.js'], undefined);
 });
+
+test('plano de execução: dependência aprovada com hash conferido é aceita; sem aprovação é recusada (positivo e negativo)', () => {
+  const { buildExecutionPlan } = require('../scripts/qa/test-runner-policy.js');
+  const crypto = require('node:crypto');
+  const item = { PATH: 'tests/irpf-surface.smoke.test.js', KIND: 'test' };
+  const source = fs.readFileSync(path.join(__dirname, 'irpf-surface.smoke.test.js'), 'utf8');
+  const depSrc = fs.readFileSync(path.join(__dirname, 'local-http-server.js'), 'utf8');
+  const depHash = crypto.createHash('sha256').update(depSrc, 'utf8').digest('hex');
+  const readSource = () => source;
+  const authorize = () => ({ action: 'RUN' });
+  const ok = buildExecutionPlan([item], { readSource, authorize, approvals: { 'tests/local-http-server.js': { SHA256: depHash } } });
+  assert.ok(!ok.denied.some(d => /DEPENDENCY_UNAPPROVED/.test(d.reason)), JSON.stringify(ok.denied.map(d => d.reason)));
+  const none = buildExecutionPlan([item], { readSource, authorize, approvals: {} });
+  assert.ok(none.denied.some(d => /DEPENDENCY_UNAPPROVED: tests\/local-http-server\.js/.test(d.reason)));
+});

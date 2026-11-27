@@ -103,6 +103,7 @@ function main() {
     return fs.readFileSync(realSource, 'utf8');
     },
     authorize: (item, source) => decide(item.PATH, source, { approvals: APPROVALS, decisions: DECISIONS }),
+    approvals: APPROVALS, // dependências são conferidas contra as mesmas aprovações (antes faltava e todas eram recusadas)
   });
   const stateDir = path.dirname(out);
   if (sandboxEvidence) {
