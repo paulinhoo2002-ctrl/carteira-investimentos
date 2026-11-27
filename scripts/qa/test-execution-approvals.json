@@ -1891,7 +1891,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-execution-approve.test.js": {
-      "SHA256": "597d7c4da58384a73bed3672de60236575739c17b1cc21885ba2ed3bf2d82130",
+      "SHA256": "2d26da393767dd2e3df7c5dd461c2e7dc8f8c6103852eec0753cfcdfdb901a93",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"

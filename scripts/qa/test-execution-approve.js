@@ -119,4 +119,4 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 1; }
 }
 
-module.exports = { parseExisting, readSource, writeAtomically };
+module.exports = { parseExisting, readSource };

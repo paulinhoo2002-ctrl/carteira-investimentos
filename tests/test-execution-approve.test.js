@@ -3,7 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApprovalPlan, parseArgs } = require('../scripts/qa/test-execution-approval-core.js');
-const { parseExisting } = require('../scripts/qa/test-execution-approve.js');
+const approvalTool = require('../scripts/qa/test-execution-approve.js');
+const { parseExisting } = approvalTool;
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
 const sourceA = 'const value = 1;\n';
@@ -11,6 +12,10 @@ const sourceB = 'const value = 2;\n';
 const itemA = { PATH: 'tests/a.test.js', KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
 const itemB = { PATH: 'tests/b.test.js', KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
 const decision = { RUN_POLICY: 'run', JUSTIFICATION: 'Teste local puro, sem rede ou escrita.' };
+
+test('approval generator: writer do manifesto nao e exposto ao importar o modulo', () => {
+  assert.equal(Object.hasOwn(approvalTool, 'writeAtomically'), false);
+});
 
 function plan({ requestedPaths = [], items = [itemA, itemB], decisions = { [itemA.PATH]: decision, [itemB.PATH]: decision }, existing = {}, sources = { [itemA.PATH]: sourceA, [itemB.PATH]: sourceB }, forceRenew = false } = {}) {
   return createApprovalPlan({ items, decisions, existing, requestedPaths, forceRenew, readSource: item => sources[item.PATH] });

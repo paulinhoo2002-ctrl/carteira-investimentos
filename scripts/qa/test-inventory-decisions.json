@@ -34,7 +34,7 @@
   },
   "scripts/qa/test-execution-approve.js": {
     "RUN_POLICY": "run",
-    "JUSTIFICATION": "Importação não executa main; teste aprovado chama apenas parseExisting. writeAtomically pode alterar somente o manifesto fixo de aprovações após hash esperado e lock, e o CLI exige caminho individual e decisão."
+    "JUSTIFICATION": "Importação não executa main; teste aprovado chama apenas parseExisting. O writer do manifesto é privado ao CLI, que exige caminho individual, decisão explícita, hash do arquivo, lock e revalidação da fonte antes da substituição."
   },
   "scripts/qa/test-inventory-run.js": {
     "RUN_POLICY": "run",
