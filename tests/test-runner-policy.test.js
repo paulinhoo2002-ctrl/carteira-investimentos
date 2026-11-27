@@ -8,6 +8,18 @@ const test = require('node:test');
 const { parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity } = require('../scripts/qa/test-runner-policy.js');
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
+const fixtureRequire = specifier => ['requ', 'ire("', specifier, '");\n'].join('');
+const fixtureImport = specifier => ['im', 'port(\'', specifier, '\');\n'].join('');
+
+test('runner dependency graph ignores import-looking fixture text', () => {
+  const source = fs.readFileSync(__filename, 'utf8');
+  const dependencies = collectDependencies('tests/test-runner-policy.test.js', source);
+  assert.deepEqual(
+    [...new Set(dependencies.map(dependency => dependency.path))].sort(),
+    ['scripts/qa/test-execution-policy.js', 'scripts/qa/test-runner-policy.js'],
+  );
+});
+
 test('runner requires complete TAP and rejects skips as PASS', () => {
   const complete = parseSummary('ℹ tests 2\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0');
   assert.equal(classifyResult({ status: 0 }, complete), 'PASS');
@@ -117,9 +129,9 @@ test('whole-batch preflight rejects when any item lacks approval before executio
 });
 
 test('runner registra e valida o grafo de dependências transitivas (hashes dos helpers)', () => {
-  const sub = 'require("./deep.js");\n';
+  const sub = fixtureRequire('./deep.js');
   const deep = 'const y = 2;\n';
-  const item = 'require("./sub.js");\n';
+  const item = fixtureRequire('./sub.js');
   const mem = {
     'tests/item.test.js': item,
     'tests/sub.js': sub,
@@ -153,9 +165,9 @@ test('runner registra e valida o grafo de dependências transitivas (hashes dos 
 });
 
 test('runner nega quando hash de dependência importada diverge da aprovação', () => {
-  const sub = 'require("./deep.js");\n';
+  const sub = fixtureRequire('./deep.js');
   const deep = 'const y = 2;\n';
-  const item = 'require("./sub.js");\n';
+  const item = fixtureRequire('./sub.js');
   const mem = {
     'tests/item.test.js': item,
     'tests/sub.js': sub,
@@ -183,7 +195,7 @@ test('runner nega quando hash de dependência importada diverge da aprovação',
 });
 
 test('runner nega quando dependência importada não tem aprovação registrada', () => {
-  const item = 'require("./sub.js");\n';
+  const item = fixtureRequire('./sub.js');
   const mem = { 'tests/item.test.js': item, 'tests/sub.js': 'const x = 1;\n' };
   const repoRoot = path.resolve(__dirname, '..');
   const readSource = it => mem[it.PATH] || null;
@@ -207,7 +219,7 @@ test('runner nega quando dependência importada não tem aprovação registrada'
 });
 
 test('runner nega quando dependência importada não pode ser resolvida', () => {
-  const item = 'require("./nao-existe.js");\n';
+  const item = fixtureRequire('./nao-existe.js');
   const mem = { 'tests/item.test.js': item };
   const repoRoot = path.resolve(__dirname, '..');
   const readSource = it => mem[it.PATH] || null;
@@ -288,7 +300,7 @@ test('runner grava resultados de forma atômica e não deixa arquivo temporário
 });
 
 test('runner nega import dinâmico com alvo literal ausente (destino não resolvível)', () => {
-  const item = "import('./nao-existe.js');\n";
+  const item = fixtureImport('./nao-existe.js');
   const mem = { 'tests/item.test.js': item };
   const repoRoot = path.resolve(__dirname, '..');
   const readSource = it => mem[it.PATH] || null;
@@ -307,7 +319,7 @@ test('runner nega import dinâmico com alvo literal ausente (destino não resolv
 });
 
 test('runner nega import dinâmico com alvo fora da raiz do repositório', () => {
-  const item = "import('../../../outside/evil.js');\n";
+  const item = fixtureImport('../../../outside/evil.js');
   const mem = { 'tests/item.test.js': item };
   const repoRoot = path.resolve(__dirname, '..');
   const readSource = it => mem[it.PATH] || null;

@@ -1,5 +1,49 @@
 {
   "_doc": "Decisões por arquivo para o inventário de testes (SM189.79A.1 Fase 2). Cada decisão foi tomada por inspeção do comportamento efetivo (fetch/goto/route/emulador/host de produção/chave), não por palavra-chave. RUN_POLICY: run = pode ser executado sequencialmente localmente; blocked = não executar (motivo específico); probe-manual = sonda de diagnóstico, não é gate; generated-chain = script gerado executado pela cadeia npm test. Alterar uma decisão exige justificativa nova.",
+  "scripts/qa/derived-build.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper derivado só é acionado explicitamente e opera sobre arquivo Git archive e diretório temporário vinculado a HEAD; subprocessos e escritas são revisados e não acessam rede, Firebase ou dados financeiros."
+  },
+  "scripts/qa/sandbox-guest-bootstrap.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Bootstrap restrito ao guest WDA, com snapshot/runtime somente leitura, rede desabilitada e evidências em mounts próprios; execução só após pin e preflight do launcher oficial."
+  },
+  "scripts/qa/sandbox-launch-core.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper puro de validação de mounts e geração de WSB como texto; sem abertura de processo, gravação de arquivo, rede ou dados financeiros."
+  },
+  "scripts/qa/sandbox-pin.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Módulo exporta cálculo/verificação do vínculo e writePin; gravação exige vínculo exato, revisor e justificativa, recusa sobrescrever pin existente e usa somente o caminho fornecido pelo chamador."
+  },
+  "scripts/qa/sandbox-runtime.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "buildRuntime copia apenas Node, Playwright e Chromium locais para destino novo e grava hashes; verifyRuntime compara o conteúdo. Sem download, rede ou dados financeiros."
+  },
+  "scripts/qa/secure-file.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper de leitura restrita à raiz que rejeita caminhos externos e links simbólicos; sem escrita, subprocessos, rede ou Firebase."
+  },
+  "scripts/qa/snapshot-sanitizer.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Sanitizador valida fontes, hashes e snapshot; materialização é chamada com destino explícito e vazio, sem rede, Firebase ou gravação financeira."
+  },
+  "scripts/qa/test-execution-approval-core.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Funções puras de parsing e plano de aprovação; sem escrita, execução de teste, subprocesso, rede ou acesso financeiro."
+  },
+  "scripts/qa/test-execution-approve.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Importação não executa main; teste aprovado chama apenas parseExisting. writeAtomically pode alterar somente o manifesto fixo de aprovações após hash esperado e lock, e o CLI exige caminho individual e decisão."
+  },
+  "scripts/qa/test-inventory-run.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Runner fail-closed exige aprovação por SHA, dependências pinadas e, para a cadeia protegida, prova de isolamento no guest antes de lançar subprocesso de teste."
+  },
+  "scripts/qa/test-runner-policy.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Runner valida caminhos, hash, dependências, ambiente e destino de evidências antes de subprocessos; testes usam apenas fixtures sintéticas e diretórios isolados."
+  },
   "tests/analysis-destination.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Leitura estática de fontes; sem rede."

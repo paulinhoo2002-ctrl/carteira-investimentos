@@ -1586,7 +1586,7 @@
       "METHOD": "scan-comportamental-revisao-individual"
     },
     "tests/test-runner-policy.test.js": {
-      "SHA256": "dded63043186cca39c1b381ae28249a1e580260541a88e8f0e344bd9fecb163e",
+      "SHA256": "3c874d63ba4a9af7fca81ca24f7596b9e434b3ad4f6b7f395ef62099462f8cb3",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"
@@ -1864,13 +1864,14 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "scripts/qa/test-runner-policy.js": {
-      "SHA256": "eb8ed953acc6ba1a194f98193b6a4ad50485d908d8934ea0b11acd8f26df341d",
+      "SHA256": "27658b09517c8b4775446de6845d07134760fd68832b075bf781eed795d09498",
       "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
         "FS_WRITE",
         "DYNAMIC_IMPORT"
       ],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "revisao-dependencia-infraestrutura-individual"
+      "METHOD": "revisao-com-aprovacao-individual"
     },
     "scripts/qa/test-inventory.js": {
       "SHA256": "f8b4c53a8bcf06d0db00b7930e11ab7c1d991af3bba416861c31bf4c1c13761f",
@@ -1881,11 +1882,10 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "tests/snapshot-sanitizer.test.js": {
-      "SHA256": "5fcb9c827e2a7c8bd0fdbc2a3d9797fdc94b1104a043192c9ded8001d6bab8aa",
+      "SHA256": "609371f70b9a2294e4e7fa473176a78834aeb63a3048b11504bfb5525d3736a0",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
-        "FS_WRITE",
-        "DYNAMIC_IMPORT"
+        "FS_WRITE"
       ],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
@@ -2047,6 +2047,91 @@
     },
     "tests/sm189-77k-reload-suzb3.browser.test.js": {
       "SHA256": "150ee518b815fc2a5f1e4fc5113ed226c5f170b4d26ba1134039527e1b2062ed",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/derived-build.js": {
+      "SHA256": "82f5cfb6b63dadff79ffa2786c1e7ee90ca4bf57818ac38915e891e1bf03d2fa",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/sandbox-guest-bootstrap.js": {
+      "SHA256": "b550d41564b034be7b877813f2c821739fc75e6e4c02b21f13d57facf4382440",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE",
+        "NETWORK_CALL"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/sandbox-launch-core.js": {
+      "SHA256": "8bc418c1bab7dca192791261c0ab7b81e1c6c37b1639b8550fcd5293907412bb",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/sandbox-pin.js": {
+      "SHA256": "5bd978280889cb5fc51d9d1c23a51066cfd46a8dc9f11ce0284a0a56d5174321",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/sandbox-runtime.js": {
+      "SHA256": "6fa52e8f5d95c451ea55eb30e316ec8c66cd0a2c6eb6b586eacc4d21c63abde3",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/secure-file.js": {
+      "SHA256": "595b771ded54b3a601ba68f2ab0fc3d78951ac6d5dc0a2ff2103886c26167e2d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/snapshot-sanitizer.js": {
+      "SHA256": "d98ba5e663db4e1ba54ac07f1b5343fe9be7fa2e99e1fcce99a0b79eba3a6793",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/test-execution-approval-core.js": {
+      "SHA256": "fd8d96a4d585b98b9d43decf01a925e6ad0fb31e1e3b0cc8f2f9a5a6cd838dfe",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/test-execution-approve.js": {
+      "SHA256": "755341cb59d730c73500be9dfe7fe01c25df7ca691ca9f72055f3386767e1c72",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "scripts/qa/test-inventory-run.js": {
+      "SHA256": "9eec8c76035c82deb169b517f10402c377f56f45a87a365e7b192deaee0269bb",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/helpers/chrome-path.js": {
+      "SHA256": "a5efd6314cffee1ebbd271131b11ccef1f32e110f025f8c828f43d0176070060",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"

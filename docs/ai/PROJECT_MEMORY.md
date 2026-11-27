@@ -11,6 +11,7 @@
 - Regressão adicional obrigatória: venda importada com taxa de R$ 0,25 mantém taxa e resultado líquido após editar pela interface; compra importada com total R$ 634,95 alterada de 15 para 16 ações a R$ 42,33 não exibe o agregado antigo e apresenta R$ 677,28 na linha / R$ 1.577,13 no resumo das duas compras.
 - Continuidade visual fica fora deste P0: perfis oficiais Samsung Galaxy S25 360×780 CSS e Dell Latitude 5450 conforme `VISUAL_UX_RESPONSIVE_CONTRACT.md`; Investidor10 segue como referência de profundidade/usabilidade para etapa futura, sem copiar sua identidade ou ampliar este patch.
 - Certificação exige suítes financeiras e E2E no Windows Sandbox oficial, vinculadas ao mesmo HEAD, sem Firebase real ou dados reais. Build/sintaxe são apenas checks estáticos; estado e resultados devem constar no relatório de certificação do HEAD final.
+- O coletor de dependências do runner reconhece imports estáticos no código-fonte; exemplos de imports dentro de strings de fixtures devem ser montados em runtime para não virar dependência fictícia. Regressão obrigatória: extrair o grafo do teste de política deve listar somente seus imports reais, sem relaxar resolução, hash ou bloqueio fail-closed.
 
 ## Roteamento permanente de Skills — 2026-10-17
 
