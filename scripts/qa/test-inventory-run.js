@@ -8,7 +8,39 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { build } = require('./test-inventory.js');
 const { decide, sha256 } = require('./test-execution-policy.js');
-const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, atomicWriteJson } = require('./test-runner-policy.js');
+const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, runInGuest, atomicWriteJson } = require('./test-runner-policy.js');
+
+const GUEST_CHROME = 'C:\\qa\\runtime\\chromium\\chrome.exe';
+
+// Modo --guest-run: HEAD vem do snapshot.json (sem Git), que o bootstrap já verificou byte a byte.
+function guestSnapshotHead() {
+  const snap = JSON.parse(fs.readFileSync(path.join(ROOT, 'snapshot.json'), 'utf8'));
+  if (snap.executavel !== true || (snap.erros || []).length) throw new Error('SNAPSHOT_NAO_EXECUTAVEL.');
+  if (!/^[a-f0-9]{40}$/.test(snap.head || '')) throw new Error('SNAPSHOT_HEAD_INVALIDO.');
+  return snap.head;
+}
+
+// Prova de isolamento: arquivo gerado pelo bootstrap do guest, vinculado ao binding recebido do host.
+function requireIsolationProof(expectedBinding) {
+  const idx = process.argv.indexOf('--isolation-proof');
+  if (idx < 0 || !process.argv[idx + 1]) throw new Error('ISOLATION_PROOF_REQUIRED.');
+  if (!expectedBinding || !/^[a-f0-9]{64}$/.test(expectedBinding)) throw new Error('EXPECTED_BINDING_REQUIRED.');
+  const proof = JSON.parse(fs.readFileSync(process.argv[idx + 1], 'utf8'));
+  if (proof.expectedBinding !== expectedBinding) throw new Error('ISOLATION_PROOF_BINDING_MISMATCH.');
+  const required = ['runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
+  const byId = Object.fromEntries((proof.results || []).map(r => [r.id, r.status]));
+  const missing = required.filter(id => byId[id] !== 'PASS');
+  if (missing.length) throw new Error('ISOLATION_PROOF_INCOMPLETE: ' + missing.join(','));
+}
+
+// Diretório de trabalho exclusivo do guest (fora de evidências, snapshot e runtime).
+function guestWorkDir() {
+  const idx = process.argv.indexOf('--work-dir');
+  if (idx < 0 || !process.argv[idx + 1]) throw new Error('WORK_DIR_REQUIRED.');
+  const dir = path.win32.resolve(process.argv[idx + 1]);
+  if (!dir.toLowerCase().startsWith('c:\\qa\\work')) throw new Error('WORK_DIR_OUTSIDE_GUEST_AREA.');
+  return dir;
+}
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APPROVALS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-execution-approvals.json'), 'utf8')).approvals || {};
@@ -19,6 +51,10 @@ function main() {
   const outName = process.argv[2];
   if (!outName) throw new Error('RESULT_PATH_REQUIRED: informe um nome .json, sem diretórios.');
   const sandboxEvidence = process.argv.includes('--sandbox-evidence');
+  if (process.argv.includes('--guest-run')) {
+    if (!sandboxEvidence) throw new Error('GUEST_RUN_REQUIRES_SANDBOX_EVIDENCE.');
+    requireIsolationProof(process.argv[process.argv.indexOf('--expected-binding') + 1]);
+  }
   const out = resolveResultPath(outName, ROOT, { sandboxEvidence });
   const onlyIdx = process.argv.indexOf('--only');
   if (onlyIdx > -1 && !process.argv[onlyIdx + 1]) throw new Error('ONLY_TARGET_REQUIRED.');
@@ -30,7 +66,8 @@ function main() {
   if (patternIdx > -1 && !process.argv[patternIdx + 1]) throw new Error('PATTERN_REQUIRED.');
   const pattern = patternIdx > -1 ? process.argv[patternIdx + 1] : null;
   if (patternIdx > -1 && (!pattern || pattern.includes('\0'))) throw new Error('PATTERN_INVALID.');
-  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const guestRun = process.argv.includes('--guest-run');
+  const head = guestRun ? guestSnapshotHead() : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const inv = build();
   if (only && !inv.items.some(item => item.KIND === 'test' && item.PATH === only && !item.EXECUTED_BY_TEST_CHAIN)) throw new Error('ONLY_TARGET_INVALID.');
   const selected = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && (!only || i.PATH === only));
@@ -99,7 +136,7 @@ function main() {
       console.error('WHOLE_BATCH_PREFLIGHT_DENIED; no tests executed.');
       process.exitCode = 1;
     } else for (const { item, SHA256 } of plan.targets) {
-      const result = runOne(item.PATH, timeout, pattern, ROOT, SHA256);
+      const result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME } }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
       res.byFile[item.PATH] = { ...result, SHA256 };
       console.log(`${res.byFile[item.PATH].status} ${item.PATH}`);
       persist();

@@ -1,0 +1,96 @@
+'use strict';
+// SM189.79A.3 (Supermissão 30): modo de execução real do runner no guest (runInGuest) — positivos e negativos.
+// Fixtures somente em os.tmpdir(); nenhum arquivo do repositório é alterado; sem rede; sem Firebase.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const { execFileSync } = require('node:child_process');
+const { runInGuest, runOne } = require('../scripts/qa/test-runner-policy.js');
+const { sha256 } = require('../scripts/qa/test-execution-policy.js');
+
+const RUNNER = path.join(__dirname, '..', 'scripts', 'qa', 'test-inventory-run.js');
+
+function tmp(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+function writeSuite(dir, name, body) {
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, body, 'utf8');
+  return file;
+}
+
+test('runInGuest: suíte aprovada com hash conferido passa (positivo)', () => {
+  const dir = tmp('sm189-guest-ok-');
+  const work = tmp('sm189-guest-work-');
+  try {
+    writeSuite(dir, 'ok.test.js', "const test=require('node:test');const assert=require('node:assert/strict');test('um',()=>assert.equal(1,1));\n");
+    const body = fs.readFileSync(path.join(dir, 'ok.test.js'));
+    const result = runInGuest('ok.test.js', 60000, null, dir, sha256(body), { workDir: work });
+    assert.equal(result.status, 'PASS', result.tail);
+    assert.equal(result.tests, 1);
+    assert.equal(result.pass, 1);
+    assert.equal(result.fail, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('runInGuest: hash divergente não executa a suíte (negativo: rejeição antes da execução)', () => {
+  const dir = tmp('sm189-guest-hash-');
+  const work = tmp('sm189-guest-work-');
+  try {
+    const marker = path.join(work, 'EXECUTOU.txt');
+    writeSuite(dir, 'marca.test.js', `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'x');\nconst test=require('node:test');test('m',()=>{});\n`);
+    const result = runInGuest('marca.test.js', 60000, null, dir, 'a'.repeat(64), { workDir: work });
+    assert.equal(result.status, 'HASH_DIVERGENTE');
+    assert.equal(fs.existsSync(marker), false, 'suíte não deve ter iniciado');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('runInGuest: falha real e teste pulado nunca viram PASS (negativos)', () => {
+  const dir = tmp('sm189-guest-fail-');
+  const work = tmp('sm189-guest-work-');
+  try {
+    writeSuite(dir, 'falha.test.js', "const test=require('node:test');test('f',()=>{throw new Error('falha esperada');});\n");
+    writeSuite(dir, 'pulado.test.js', "const test=require('node:test');test('p',{skip:true},()=>{});\n");
+    assert.equal(runInGuest('falha.test.js', 60000, null, dir, null, { workDir: work }).status, 'FAIL');
+    assert.equal(runInGuest('pulado.test.js', 60000, null, dir, null, { workDir: work }).status, 'FAIL');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('runInGuest: sem diretório de trabalho exclusivo é recusado (negativo)', () => {
+  const dir = tmp('sm189-guest-nowork-');
+  try {
+    writeSuite(dir, 'a.test.js', "const test=require('node:test');test('a',()=>{});\n");
+    assert.throws(() => runInGuest('a.test.js', 60000, null, dir, null, {}), /GUEST_WORKDIR_REQUIRED/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('host: runOne continua bloqueando por isolamento (comportamento padrão preservado)', () => {
+  const result = runOne('tests/qualquer.test.js', 1000, null, process.cwd(), null);
+  assert.equal(result.status, 'BLOCKED_ISOLATION');
+});
+
+test('runner --guest-run sem --sandbox-evidence é recusado antes de qualquer execução (negativo)', () => {
+  const out = path.join(tmp('sm189-guest-cli-'), 'saida.json');
+  let error = null;
+  try {
+    execFileSync(process.execPath, [RUNNER, out, '--guest-run'], { stdio: 'pipe', encoding: 'utf8' });
+  } catch (e) {
+    error = String(e.stderr || e.message);
+  }
+  assert.ok(error && /GUEST_RUN_REQUIRES_SANDBOX_EVIDENCE/.test(error), 'deve recusar: ' + error);
+  assert.equal(fs.existsSync(out), false);
+});

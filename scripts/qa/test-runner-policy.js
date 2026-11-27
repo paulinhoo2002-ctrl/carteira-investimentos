@@ -245,4 +245,29 @@ function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash
   };
 }
 
-module.exports = { RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity };
+// Execução real somente no modo --guest-run (guest do Windows Sandbox). O chamador deve ter provado o isolamento.
+// Lê os bytes da fonte, confere o hash aprovado antes de executar e roda 'node --test' com cwd de trabalho exclusivo.
+function runInGuest(file, timeout, pattern = null, cwd = process.cwd(), expectedHash = null, { workDir, extraEnv = {}, spawn = require('node:child_process').spawnSync } = {}) {
+  const started = Date.now();
+  const abs = path.resolve(cwd, file);
+  if (!workDir) throw new Error('GUEST_WORKDIR_REQUIRED');
+  const bytes = fs.readFileSync(abs);
+  if (expectedHash && sha256(bytes) !== String(expectedHash).toLowerCase()) {
+    return { status: 'HASH_DIVERGENTE', exit: null, seconds: 0, pattern, tests: null, pass: null, fail: null, cancelled: null, skipped: null, todo: null, tail: 'SOURCE_HASH_MISMATCH: ' + String(file) };
+  }
+  const args = ['--test'];
+  if (pattern) args.push('--test-name-pattern', pattern);
+  args.push(abs);
+  const env = { ...buildTestEnvironment(), TEMP: workDir, TMP: workDir, ...extraEnv };
+  const run = spawn(process.execPath, args, { cwd: workDir, env, timeout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+  const stdout = String(run.stdout || '');
+  const summary = parseSummary(stdout);
+  const status = classifyResult({ status: run.status, error: run.error }, summary, pattern);
+  return {
+    status, exit: run.status, seconds: Math.round((Date.now() - started) / 100) / 10, pattern,
+    tests: summary.tests, pass: summary.pass, fail: summary.fail, cancelled: summary.cancelled, skipped: summary.skipped, todo: summary.todo,
+    tail: (stdout + String(run.stderr || '')).slice(-2000),
+  };
+}
+
+module.exports = { runInGuest, RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity };

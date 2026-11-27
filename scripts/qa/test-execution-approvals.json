@@ -1938,6 +1938,15 @@
         "brapi.dev"
       ],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/test-runner-guest-mode.test.js": {
+      "SHA256": "e18cf75533c16c8fb6c3506b50e37785325aad0b69e7e223ecfb47c04cab0995",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS",
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }

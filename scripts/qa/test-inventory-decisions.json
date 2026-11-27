@@ -332,5 +332,9 @@
   "tests/local-http-server.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Servidor HTTP local oficial de QA: loopback, sem rede externa (Supermissao 29)."
+  },
+  "tests/test-runner-guest-mode.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Modo guest do runner oficial (SM189.79A.3, Supermissao 30): execucao real so com hash conferido e prova de isolamento; testes com fixtures em os.tmpdir, sem rede, sem Firebase, sem escrita no repositorio."
   }
 }
