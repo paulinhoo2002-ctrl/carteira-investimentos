@@ -94,3 +94,34 @@ test('runner --guest-run sem --sandbox-evidence é recusado antes de qualquer ex
   assert.ok(error && /GUEST_RUN_REQUIRES_SANDBOX_EVIDENCE/.test(error), 'deve recusar: ' + error);
   assert.equal(fs.existsSync(out), false);
 });
+
+test('dependências: require sem extensão resolve para .js dentro da raiz (positivo)', () => {
+  const { collectDependencies } = require('../scripts/qa/test-runner-policy.js');
+  const root = path.resolve(__dirname, '..');
+  const src = "const { x } = require('./helpers/fixture-dep');\nconst test = require('node:test');\ntest('a', () => {});\n";
+  const deps = collectDependencies('tests/fixture-origem.test.js', src, {
+    readFile: abs => {
+      const rel = path.relative(root, abs).split(path.sep).join('/');
+      if (rel === 'tests/helpers/fixture-dep.js') return 'module.exports = {};';
+      throw new Error('ENOENT');
+    },
+  });
+  assert.equal(deps.filter(d => d.reason).length, 0, JSON.stringify(deps));
+  assert.ok(deps.some(d => d.path === 'tests/helpers/fixture-dep.js'));
+});
+
+test('dependências: require ausente continua NAO_ENCONTRADO (negativo)', () => {
+  const { collectDependencies } = require('../scripts/qa/test-runner-policy.js');
+  const deps = collectDependencies('tests/x.test.js', "require('./nao-existe-xyz');\n", { readFile: () => { throw new Error('ENOENT'); } });
+  assert.ok(deps.some(d => d.reason === 'NAO_ENCONTRADO'));
+});
+
+test('snapshotApprovals: só arquivos aprovados do snapshot viram aprovação; não sobrescreve nem inventa (positivo e negativo)', () => {
+  const { snapshotApprovals } = require('../scripts/qa/test-runner-policy.js');
+  const snap = { files: { 'scripts/qa/a.js': { sha256: 'a'.repeat(64), aprovado: true }, 'scripts/qa/b.js': { sha256: 'b'.repeat(64), aprovado: false } } };
+  const out = snapshotApprovals(snap, { 'scripts/qa/a.js': { SHA256: 'c'.repeat(64) } });
+  assert.equal(out['scripts/qa/a.js'].SHA256, 'c'.repeat(64), 'não sobrescreve aprovação existente');
+  assert.equal(out['scripts/qa/b.js'], undefined, 'arquivo não aprovado no snapshot não vira aprovação');
+  const fresh = snapshotApprovals(snap, {});
+  assert.equal(fresh['scripts/qa/a.js'].SHA256, 'a'.repeat(64));
+});

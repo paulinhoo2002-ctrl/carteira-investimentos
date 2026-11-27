@@ -172,11 +172,21 @@ function collectDependencies(itemPath, source, { readFile = readFileOnce } = {})
         deps.push({ path: rel, reason: 'FORA_DA_RAIZ' });
         continue;
       }
-      let depSrc;
-      try {
-        depSrc = readFile(depAbs);
-      } catch (error) {
-        if (String(error.message || '').startsWith('DEPENDENCY_SYMLINK_DENIED')) {
+      // Resolução no estilo Node: caminho exato, depois .js/.cjs/.mjs e index.js (cada candidato dentro da raiz).
+      let depSrc = null;
+      let lastError = null;
+      for (const candidate of [depAbs, depAbs + '.js', depAbs + '.cjs', depAbs + '.mjs', path.join(depAbs, 'index.js')]) {
+        if (!isPathWithinRoot(rootResolved, candidate)) continue;
+        try {
+          depSrc = readFile(candidate);
+          depAbs = candidate;
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      if (depSrc === null) {
+        if (String(lastError && lastError.message || '').startsWith('DEPENDENCY_SYMLINK_DENIED')) {
           deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'SYMLINK_NAO_PERMITIDO' });
         } else {
           deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'NAO_ENCONTRADO' });
@@ -245,6 +255,16 @@ function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash
   };
 }
 
+// Aprovações de dependências no guest: cada arquivo do snapshot já verificado pelo sanitizador (bytes e hash do manifesto
+// ou aprovação individual) vira aprovação de dependência. Não aceita arquivo fora do snapshot.
+function snapshotApprovals(snapshot, base = {}) {
+  const out = { ...base };
+  for (const [rel, rec] of Object.entries((snapshot && snapshot.files) || {})) {
+    if (rec && rec.aprovado === true && typeof rec.sha256 === 'string' && !out[rel]) out[rel] = { SHA256: rec.sha256 };
+  }
+  return out;
+}
+
 // Execução real somente no modo --guest-run (guest do Windows Sandbox). O chamador deve ter provado o isolamento.
 // Lê os bytes da fonte, confere o hash aprovado antes de executar e roda 'node --test' com cwd de trabalho exclusivo.
 function runInGuest(file, timeout, pattern = null, cwd = process.cwd(), expectedHash = null, { workDir, extraEnv = {}, spawn = require('node:child_process').spawnSync } = {}) {
@@ -270,4 +290,4 @@ function runInGuest(file, timeout, pattern = null, cwd = process.cwd(), expected
   };
 }
 
-module.exports = { runInGuest, RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity };
+module.exports = { runInGuest, snapshotApprovals, RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity };

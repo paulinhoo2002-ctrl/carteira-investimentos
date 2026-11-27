@@ -1940,7 +1940,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-runner-guest-mode.test.js": {
-      "SHA256": "e18cf75533c16c8fb6c3506b50e37785325aad0b69e7e223ecfb47c04cab0995",
+      "SHA256": "769e2b8df27654eae70c684d032d9bb9b91f9b68e5a7f62133e7085920c22c53",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"

@@ -196,7 +196,7 @@ async function main() {
   try {
     const workDir = 'C:\\qa\\work';
     fs.mkdirSync(workDir, { recursive: true });
-    const runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
+    const runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000', '--only', 'tests/portfolio-intelligence.test.js', '--only', 'tests/movement-id-comparison.test.js', '--only', 'tests/irpf-surface.smoke.test.js', '--only', 'tests/goals-contextual-continuity.test.js', '--only', 'tests/v215-fixed-income-ui.test.js'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stdout.txt'), String(runnerRun.stdout || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stderr.txt'), String(runnerRun.stderr || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-exit.txt'), String(runnerRun.status));

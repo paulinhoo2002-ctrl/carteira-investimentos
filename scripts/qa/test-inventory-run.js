@@ -8,7 +8,9 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { build } = require('./test-inventory.js');
 const { decide, sha256 } = require('./test-execution-policy.js');
-const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, runInGuest, atomicWriteJson } = require('./test-runner-policy.js');
+const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, runInGuest, snapshotApprovals, atomicWriteJson } = require('./test-runner-policy.js');
+
+const GUEST_RUN = process.argv.includes('--guest-run');
 
 const GUEST_CHROME = 'C:\\qa\\runtime\\chromium\\chrome.exe';
 
@@ -43,7 +45,9 @@ function guestWorkDir() {
 }
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const APPROVALS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-execution-approvals.json'), 'utf8')).approvals || {};
+const APPROVALS_FILE = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-execution-approvals.json'), 'utf8')).approvals || {};
+// No guest, dependências são aprovadas pelo próprio snapshot já verificado (snapshot.json); fora dele nada é aprovado.
+let APPROVALS = APPROVALS_FILE; // no modo --guest-run é substituído dentro de main(), após as provas de isolamento.
 const DECISIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-inventory-decisions.json'), 'utf8'));
 
 function main() {
@@ -55,10 +59,13 @@ function main() {
     if (!sandboxEvidence) throw new Error('GUEST_RUN_REQUIRES_SANDBOX_EVIDENCE.');
     requireIsolationProof(process.argv[process.argv.indexOf('--expected-binding') + 1]);
   }
+  if (GUEST_RUN) APPROVALS = snapshotApprovals(JSON.parse(fs.readFileSync(path.join(ROOT, 'snapshot.json'), 'utf8')), APPROVALS_FILE);
   const out = resolveResultPath(outName, ROOT, { sandboxEvidence });
   const onlyIdx = process.argv.indexOf('--only');
   if (onlyIdx > -1 && !process.argv[onlyIdx + 1]) throw new Error('ONLY_TARGET_REQUIRED.');
   const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
+  // No modo --guest-run aceita vários --only (lista explícita de suítes do conjunto aprovado).
+  const onlyList = GUEST_RUN ? process.argv.flatMap((arg, i, all) => (arg === '--only' && all[i + 1] ? [all[i + 1]] : [])) : (only ? [only] : []);
   const tIdx = process.argv.indexOf('--timeout-ms');
   const timeout = tIdx > -1 ? Number(process.argv[tIdx + 1]) : 240000;
   if (!Number.isFinite(timeout) || timeout < 1 || timeout > 600000) throw new Error('TIMEOUT_INVALID: use 1..600000 ms.');
@@ -69,8 +76,8 @@ function main() {
   const guestRun = process.argv.includes('--guest-run');
   const head = guestRun ? guestSnapshotHead() : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const inv = build();
-  if (only && !inv.items.some(item => item.KIND === 'test' && item.PATH === only && !item.EXECUTED_BY_TEST_CHAIN)) throw new Error('ONLY_TARGET_INVALID.');
-  const selected = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && (!only || i.PATH === only));
+  for (const target of onlyList) if (!inv.items.some(item => item.KIND === 'test' && item.PATH === target && !item.EXECUTED_BY_TEST_CHAIN)) throw new Error('ONLY_TARGET_INVALID.');
+  const selected = inv.items.filter(i => i.KIND === 'test' && !i.EXECUTED_BY_TEST_CHAIN && (onlyList.length === 0 || onlyList.includes(i.PATH)));
   if (!selected.length) throw new Error('NO_TEST_TARGETS_SELECTED.');
   const res = {
     generatedAt: new Date().toISOString(),
