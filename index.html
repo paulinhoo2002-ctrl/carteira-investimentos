@@ -43363,6 +43363,9 @@ html body .premium-rf-page .premium-rf-act--link{color:var(--fp-accent-text)}
 @media (max-width:699px){
   html body .premium-rf-page .premium-rf-position-row{grid-template-columns:minmax(0,1fr)}
   html body .premium-rf-page .premium-rf-position-row>.premium-rf-row-value,html body .premium-rf-page .premium-rf-position-row>.premium-rf-row-actions{grid-column:1;grid-row:auto}
+  /* Celular: valor atual e valor aplicado em uma coluna; sem isso o valor grande sobrepõe o aplicado (SM189.79A.3). */
+  html body .premium-rf-page .premium-rf-position-row>.premium-rf-row-value{grid-template-columns:minmax(0,1fr)}
+  html body .premium-rf-page .premium-rf-row-applied{grid-column:1}
   html body .premium-rf-page .premium-rf-position-row>.premium-rf-row-actions{justify-content:stretch}
   html body .premium-rf-page .premium-rf-act{flex:1 1 40%}
 }
