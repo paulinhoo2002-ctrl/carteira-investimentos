@@ -72,3 +72,21 @@ Use seletores semânticos estáveis (`role`, nome acessível, estado funcional e
 ## Limites financeiros
 
 A camada visual apresenta valores e estados canônicos; não cria cálculos, cobertura, projeções, custo médio ou reconciliações. Preserve `UNKNOWN != ZERO`, `MISSING != ZERO`, `PARTIAL != COMPLETE` e `EXPECTED != RECEIVED`. Mudanças em Finance Core, fiscal, persistência, Firebase, Auth, Rules, backups ou dados hospedados exigem fase e autorização próprias.
+
+## Equipamentos oficiais de referência (emulação)
+
+Estes perfis são referências de emulação para a matriz de homologação responsiva. Eles não substituem a homologação física. Aprovação em equipamento real só vale quando executada nele, e deve ser registrada como tal.
+
+| Perfil | Tela física | Viewport CSS de referência | DPR | Plataforma e interação | Escalas e zoom |
+| --- | --- | --- | --- | --- | --- |
+| Samsung Galaxy S25 (6,2") | 1080×2340 | 360×780 (vertical e horizontal) | 3 | Android Chrome, `isMobile`, toque; teclado virtual reduz a altura visível | Cobertura complementar em 390×844 |
+| Dell Latitude 5450 (14") | 1920×1080 | 1920×1080 e larguras intermediárias | 1 | Windows, Chrome e Edge, mouse e teclado | Escalas de sistema 100%, 125% e 150%; zoom do navegador 100%, 125%, 150% e 200% |
+
+Distinga sempre quatro coisas nos registros de evidência:
+
+- **Emulação de dispositivo:** viewport, DPR, `isMobile` e toque simulados pelo navegador de teste.
+- **Redução de viewport:** largura CSS menor sem alterar o zoom do navegador.
+- **Zoom real do navegador:** configurado no próprio navegador (ver `FASE1_HANDOFF.md` para o método validado no repositório). Não é o mesmo que redução de viewport nem `zoom` de CSS.
+- **Teste físico:** execução no equipamento real, com registro do modelo, do sistema operacional e do navegador.
+
+Toda evidência deve informar HEAD, viewport, DPR, tema, zoom e navegador.

@@ -222,3 +222,7 @@ Este documento registra decisões arquiteturais que foram validadas pelo projeto
 - Merge para `main` só após certificação DR completa (backup real + `REAL_RECOVERY_CERTIFIED=YES`)
 
 **Status**: Ativo — aguarda certificação DR do proprietário
+
+## Memória técnica permanente e equipamentos de referência
+
+- Data: 2026-11-27. Decisão: a memória técnica do projeto fica no repositório. O mapa canônico `docs/ai/CANONICAL_MAP.md` aponta os documentos existentes, sem duplicá-los. Os perfis Samsung Galaxy S25 e Dell Latitude 5450 são referências de emulação, não homologação física (ver `VISUAL_UX_RESPONSIVE_CONTRACT.md`).
