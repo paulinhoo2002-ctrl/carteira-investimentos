@@ -1266,10 +1266,10 @@
       "METHOD": "scan-comportamental"
     },
     "tests/reports-functional.e2e.test.js": {
-      "SHA256": "32c19e1ae57c2170f1c09cce0dd0ec59d365e055e6ad3200d88f5328e5aaab93",
+      "SHA256": "b4e3944f6b5d878d38003d2932c06450f00c0482a5c35279472bbddeb5284a58",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/reports-kpi-readability.smoke.test.js": {
       "SHA256": "0c0838437ffc519234d42e696e8f897c17131a5e46b670148296793272f67564",
@@ -1548,10 +1548,10 @@
       "METHOD": "scan-comportamental"
     },
     "tests/sm189-72b1-reports.browser.test.js": {
-      "SHA256": "8bb7518a60872ad9e070269684cac56abd9b22c9e8b11438e8b375d657338be0",
+      "SHA256": "84c7e3635b2e3206449dc89d937b4e729adb36313493a0e46a7820f977fb8eee",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/sm189-72b2-dividends.browser.test.js": {
       "SHA256": "e38b89da7684a01b33482befd0aa8eb22c00cd1f267fbf80de294f39d63f3181",

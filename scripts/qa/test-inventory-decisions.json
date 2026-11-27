@@ -340,5 +340,13 @@
   "tests/v289-visual-shell.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Teste visual de navegador (Playwright) para navegação por teclado no shell; leitura de DOM local, sem rede, sem Firebase, sem escrita financeira."
+  },
+  "tests/reports-functional.e2e.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Seletor de exportacao atualizado para o summary do details (decisao de produto f13d481: botao Exportar duplicado removido). Teste de navegador local, sem rede, sem Firebase."
+  },
+  "tests/sm189-72b1-reports.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Seletor de exportacao atualizado para o summary do details (decisao de produto f13d481: botao Exportar duplicado removido). Teste de navegador local, sem rede, sem Firebase."
   }
 }

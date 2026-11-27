@@ -140,7 +140,7 @@ test.describe('SM189.72-B6 — compactação mobile', () => {
   test('Exportar abre o painel com CSV, JSON e PDF preservados em 390 px', async () => {
     const { ctx, page } = await open('relatorios', 390, 844);
     try {
-      await page.locator('.reports-export-cta').click();
+      await page.locator('#reports-export-details > summary').click();
       assert.equal(await page.evaluate(() => document.getElementById('reports-export-details').open), true, 'painel abre');
       const text = await page.evaluate(() => document.getElementById('reports-export-details').innerText);
       for (const fmt of ['CSV', 'JSON', 'PDF']) assert.match(text, new RegExp(fmt), `formato ${fmt} preservado`);

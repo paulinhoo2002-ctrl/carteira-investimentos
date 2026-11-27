@@ -69,7 +69,7 @@ test.describe('SM189.72-B1 — Relatórios', () => {
     const page = await openReports();
     try {
       assert.equal(await page.evaluate(() => document.getElementById('reports-export-details').open), false, 'fechado por padrão');
-      await page.locator('.reports-export-cta').focus();
+      await page.locator('#reports-export-details > summary').focus();
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => document.getElementById('reports-export-details').open), true, 'Enter abre o painel');
     } finally {

@@ -420,7 +420,7 @@ test('RELATÓRIOS: smoke - navegação UI real e conteúdo semântico', async ()
     }
     
     // Also verify we can click the Export button and see export cards
-    const exportCta = await page.$('.reports-export-cta');
+    const exportCta = await page.$('#reports-export-details > summary');
     assert.ok(exportCta, 'Botão Exportar deve existir');
     
     // Check no console errors
