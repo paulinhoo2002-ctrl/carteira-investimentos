@@ -1955,6 +1955,20 @@
       ],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sandbox-guest-probe.guest.test.js": {
+      "SHA256": "5d3d036637af823db7f1a5d9b453de433a99bc72d61a7f44676d96ece43bed48",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado (runtime-manifest)"
+        }
+      }
     }
   }
 }

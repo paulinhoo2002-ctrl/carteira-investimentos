@@ -201,9 +201,9 @@ async function main() {
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stderr.txt'), String(runnerRun.stderr || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-exit.txt'), String(runnerRun.status));
   } catch (error) { fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-fatal.txt'), String(error.message || error)); }
-  // 15. Diagnóstico de boot do app no guest (não é suíte): console, erros de página e estado da navegação.
+  // 15. Diagnóstico de boot do app no guest (teste de diagnóstico, não suíte de regressão): console, erros e navegação.
   try {
-    const probeRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'sandbox-guest-probe.js')], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 300000, maxBuffer: 64 * 1024 * 1024 });
+    const probeRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), ['--test', path.join(SNAPSHOT_DIR, 'tests', 'sandbox-guest-probe.guest.test.js')], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 300000, maxBuffer: 64 * 1024 * 1024 });
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-stdout.txt'), String(probeRun.stdout || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-stderr.txt'), String(probeRun.stderr || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'probe-exit.txt'), String(probeRun.status));

@@ -352,5 +352,15 @@
   "tests/derived-build.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Verificacao de artefato derivado modern/dist (SM189.79A.3, Supermissao 34): positivos e negativos de integridade, ausencia e inesperados, manifesto invalido e link simbolico. Fixtures em os.tmpdir, sem rede, sem Firebase."
+  },
+  "tests/sandbox-guest-probe.guest.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Diagnostico de boot do app no guest (SM189.79A.3, Supermissao 34): reproduz o inicio da suite V215 e grava console, erros e estado de navegacao. Nao e regressao; sem rede externa, sem Firebase, dados sinteticos. Dependencia playwright-core fixada no runtime verificado.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado (runtime-manifest)"
+      }
+    }
   }
 }
