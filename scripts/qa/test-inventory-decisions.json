@@ -348,5 +348,9 @@
   "tests/sm189-72b1-reports.browser.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Seletor de exportacao atualizado para o summary do details (decisao de produto f13d481: botao Exportar duplicado removido). Teste de navegador local, sem rede, sem Firebase."
+  },
+  "tests/derived-build.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Verificacao de artefato derivado modern/dist (SM189.79A.3, Supermissao 34): positivos e negativos de integridade, ausencia e inesperados, manifesto invalido e link simbolico. Fixtures em os.tmpdir, sem rede, sem Firebase."
   }
 }

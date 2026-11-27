@@ -476,6 +476,12 @@ function buildSnapshot(manifest, options = {}) {
     if (entry.readonly !== true) errors.push({ path: entry.path, reason: 'ARQUIVO_DEVE_SER_SOMENTE_LEITURA' });
     if (entry.kind !== undefined && entry.kind !== 'browser-asset') errors.push({ path: entry.path, reason: 'KIND_DESCONHECIDO' });
     if (entry.kind === 'browser-asset' && /^(tests|scripts)\//.test(entry.path)) errors.push({ path: entry.path, reason: 'BROWSER_ASSET_EM_CAMINHO_NODE' });
+    if (entry.kind === 'derived-artifact') {
+      const derivedOutputs = options.derived && options.derived.outputs;
+      if (!derivedOutputs || !Object.prototype.hasOwnProperty.call(derivedOutputs, entry.path)) errors.push({ path: entry.path, reason: 'DERIVADO_NAO_DECLARADO' });
+      else if (entry.SHA256 !== undefined && String(entry.SHA256).toLowerCase() !== derivedOutputs[entry.path]) errors.push({ path: entry.path, reason: 'DERIVADO_HASH_MANIFESTO_DIVERGENTE' });
+      if (!entry.path.startsWith('modern/dist/')) errors.push({ path: entry.path, reason: 'DERIVADO_FORA_DE_MODERN_DIST' });
+    }
     const abs = path.resolve(root, entry.path);
     if (!isWithinRoot(abs, root)) {
       errors.push({ path: entry.path, reason: 'FORA_DA_RAIZ' });
@@ -488,7 +494,7 @@ function buildSnapshot(manifest, options = {}) {
       continue;
     }
     seen.add(duplicateKey);
-    queue.push({ abs, rel, rootFile: true, origin: '<manifest>', manifestEntry: entry });
+    queue.push({ abs, rel, rootFile: true, origin: '<manifest>', manifestEntry: entry, derivedArtifact: entry.kind === 'derived-artifact' });
   }
 
   while (queue.length) {
@@ -497,19 +503,33 @@ function buildSnapshot(manifest, options = {}) {
     processed.add(item.abs);
     let bytes;
     try {
-      bytes = readRegularFile(realRoot, item.rel);
+      bytes = item.derivedArtifact ? readRegularFile(options.derivedRoot, item.rel) : readRegularFile(realRoot, item.rel);
     } catch (error) {
       errors.push({ path: item.rel, reason: error.code === 'ENOENT' ? 'NAO_ENCONTRADO' : (error.message || 'LEITURA_NEGADA') });
       if (!item.rootFile) dependencies[item.origin].push({ path: item.rel, reason: error.message || 'LEITURA_NEGADA' });
       continue;
     }
 
-    const approval = item.rootFile
-      ? manifestApprovalFor(item.manifestEntry, item.rel, bytes, approvals, errors, unapproved)
-      : approvalFor(approvals, item.rel, bytes, errors, unapproved);
+    let approval;
     let headMatches = true;
-    const expected = headTree instanceof Map ? headTree.get(item.rel) : null;
-    if (!expected || expected.type !== 'blob' || !['100644', '100755'].includes(expected.mode)) {
+    if (item.derivedArtifact) {
+      const derivedHash = sha256(bytes);
+      const declared = options.derived && options.derived.outputs ? options.derived.outputs[item.rel] : undefined;
+      approval = { hash: derivedHash, approved: declared === derivedHash };
+      if (!approval.approved) {
+        errors.push({ path: item.rel, reason: 'DERIVADO_HASH_DIVERGENTE' });
+        unapproved.push({ path: item.rel, reason: 'DERIVADO_HASH_DIVERGENTE' });
+      }
+      headMatches = approval.approved;
+    } else {
+      approval = item.rootFile
+        ? manifestApprovalFor(item.manifestEntry, item.rel, bytes, approvals, errors, unapproved)
+        : approvalFor(approvals, item.rel, bytes, errors, unapproved);
+    }
+    const expected = item.derivedArtifact ? null : (headTree instanceof Map ? headTree.get(item.rel) : null);
+    if (item.derivedArtifact) {
+      // verificado acima contra o manifesto derivado; não existe blob no HEAD para arquivo ignorado
+    } else if (!expected || expected.type !== 'blob' || !['100644', '100755'].includes(expected.mode)) {
       const reason = 'ARQUIVO_AUSENTE_NA_ARVORE_HEAD';
       errors.push({ path: item.rel, reason });
       unapproved.push({ path: item.rel, reason });
@@ -535,7 +555,7 @@ function buildSnapshot(manifest, options = {}) {
 
     // Ativo de navegador (kind: browser-asset): servido ao Chromium do guest, nunca executado pelo Node.
     // Recebe verificação de bytes, hash aprovado e blob do HEAD; não passa pela análise de módulos Node.
-    if (item.rootFile && item.manifestEntry.kind === 'browser-asset') continue;
+    if (item.rootFile && (item.manifestEntry.kind === 'browser-asset' || item.derivedArtifact)) continue;
 
     const source = bytes.toString('utf8');
     if (!Buffer.from(source, 'utf8').equals(bytes)) {
@@ -604,6 +624,20 @@ function buildSnapshot(manifest, options = {}) {
           errors.push({ path: dep.path, reason: dep.reason });
         }
       }
+    }
+  }
+
+  // Artefato derivado: o build deve ser do mesmo HEAD, as fontes devem ser os blobs do HEAD e nenhuma saída pode ficar de fora.
+  if (options.derived) {
+    const derived = options.derived;
+    if (derived.head !== manifest?.head) errors.push({ path: '<derivado>', reason: 'DERIVADO_HEAD_DIVERGENTE' });
+    for (const [src, oid] of Object.entries(derived.sources || {})) {
+      const treeEntry = headTree instanceof Map ? headTree.get(src) : null;
+      if (!treeEntry || treeEntry.oid !== oid) errors.push({ path: src, reason: 'DERIVADO_FONTE_DIVERGENTE_DO_HEAD' });
+    }
+    const included = new Set(entries.filter(e => e && e.kind === 'derived-artifact').map(e => e.path));
+    for (const out of Object.keys(derived.outputs || {})) {
+      if (!included.has(out)) errors.push({ path: out, reason: 'DERIVADO_SAIDA_NAO_INCLUIDA' });
     }
   }
 
@@ -770,7 +804,18 @@ function main() {
   const actualHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const actualBranch = execFileSync('git', ['branch', '--show-current'], { cwd: ROOT, encoding: 'utf8' }).trim();
   const headTree = readHeadTree(ROOT, actualHead);
-  const snapshot = buildSnapshot(manifest, { actualHead, actualBranch, headTree, nodeVersion: process.version });
+  // Artefatos derivados (modern/dist): só entram com manifesto derivado do mesmo HEAD e bytes íntegros na raiz de reconstrução.
+  const derivedManifestPath = path.join(ROOT, '.qa-state/sandbox-executor/derived-manifest.json');
+  let derived = null;
+  let derivedRoot = null;
+  if (fs.existsSync(derivedManifestPath)) {
+    const { verifyDerivedDir } = require('./derived-build.js');
+    derived = JSON.parse(fs.readFileSync(derivedManifestPath, 'utf8'));
+    derivedRoot = path.join(ROOT, '.qa-state/derived-build', actualHead.slice(0, 12));
+    const derivedReasons = verifyDerivedDir(derived, derivedRoot);
+    if (derivedReasons.length) throw new Error('DERIVADO_INVALIDO: ' + derivedReasons.join(', '));
+  }
+  const snapshot = buildSnapshot(manifest, { actualHead, actualBranch, headTree, nodeVersion: process.version, derived, derivedRoot });
   console.log(JSON.stringify({ pastaSaida: saidaDir, arquivos: Object.keys(snapshot.files).length, dependenciasNaoAprovadas: snapshot.dependenciasNaoAprovadas.length, erros: snapshot.erros.length, executavel: snapshot.executavel, integridade: snapshot.integridade }));
   if (!snapshot.executavel) {
     process.exitCode = 1;

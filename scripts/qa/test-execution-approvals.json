@@ -1947,6 +1947,14 @@
       ],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/derived-build.test.js": {
+      "SHA256": "2446f302b3b76ca9f490cf37e0444aec902b432c63d5300aeed32a0c565c5087",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }
