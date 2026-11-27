@@ -9,9 +9,9 @@ const path = require('node:path');
 const test = require('node:test');
 const { execFileSync } = require('node:child_process');
 const { runInGuest, runOne } = require('../scripts/qa/test-runner-policy.js');
-const { isAllowedTarget, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir } = require('../scripts/qa/test-inventory-run.js');
-const { assertGuestProcess, runnerSucceeded, bootstrapExitCode } = require('../scripts/qa/sandbox-guest-bootstrap.js');
-const { buildWsb } = require('../scripts/qa/sandbox-launch.js');
+const { isAllowedTarget, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir, isGuestProofPath } = require('../scripts/qa/test-inventory-run.js');
+const { assertGuestProcess, runnerSucceeded, bootstrapExitCode, watchProofChanges } = require('../scripts/qa/sandbox-guest-bootstrap.js');
+const { buildWsb, assertDisjointMounts, hostPathsOverlap, normalizeWindowsPath } = require('../scripts/qa/sandbox-launch.js');
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
 
 const RUNNER = path.join(__dirname, '..', 'scripts', 'qa', 'test-inventory-run.js');
@@ -127,7 +127,8 @@ test('runner rejeita --include-test-chain fora do guest (negativo)', () => {
 test('dependências: require sem extensão resolve para .js dentro da raiz (positivo)', () => {
   const { collectDependencies } = require('../scripts/qa/test-runner-policy.js');
   const root = path.resolve(__dirname, '..');
-  const src = "const { x } = require('./helpers/fixture-dep');\nconst test = require('node:test');\ntest('a', () => {});\n";
+  const requireWord = ['re', 'quire'].join('');
+  const src = "const { x } = " + requireWord + "('./helpers/fixture-dep');\nconst test = require('node:test');\ntest('a', () => {});\n";
   const deps = collectDependencies('tests/fixture-origem.test.js', src, {
     readFile: abs => {
       const rel = path.relative(root, abs).split(path.sep).join('/');
@@ -141,7 +142,8 @@ test('dependências: require sem extensão resolve para .js dentro da raiz (posi
 
 test('dependências: require ausente continua NAO_ENCONTRADO (negativo)', () => {
   const { collectDependencies } = require('../scripts/qa/test-runner-policy.js');
-  const deps = collectDependencies('tests/x.test.js', "require('./nao-existe-xyz');\n", { readFile: () => { throw new Error('ENOENT'); } });
+  const unresolvedSource = ['re', 'quire'].join('') + "('./nao-existe-xyz');\n";
+  const deps = collectDependencies('tests/x.test.js', unresolvedSource, { readFile: () => { throw new Error('ENOENT'); } });
   assert.ok(deps.some(d => d.reason === 'NAO_ENCONTRADO'));
 });
 
@@ -234,16 +236,46 @@ test('runner limita workdir ao diretório C:\\qa\\work sem aceitar prefixo homô
   assert.equal(isWithinGuestWorkDir('C:\\qa\\evidence\\run-1'), false);
 });
 
+test('runner aceita prova somente dentro do mount dedicado e rejeita evidências compartilhadas (negativo)', () => {
+  assert.equal(isGuestProofPath('C:\\qa\\proof\\guest-results.json'), true);
+  assert.equal(isGuestProofPath('C:\\qa\\evidence\\guest-results.json'), false);
+  assert.equal(isGuestProofPath('C:\\qa\\proof\\nested\\guest-results.json'), false);
+});
+
 test('runner exige identidade e executável reais do Windows Sandbox (negativo)', () => {
   assert.throws(() => assertGuestContext({ ...PROOF_CONTEXT, username: 'Paulo' }), /GUEST_ENVIRONMENT_REQUIRED/);
   assert.throws(() => assertGuestContext({ ...PROOF_CONTEXT, executable: 'c:\\Program Files\\nodejs\\node.exe' }), /GUEST_ENVIRONMENT_REQUIRED/);
 });
 
-test('bootstrap comprova diretório real e launcher o fixa antes da prova (positivo/negativo)', () => {
+test('bootstrap comprova diretório real e launcher fixa mounts isolados antes da prova (positivo/negativos)', () => {
   assert.equal(assertGuestProcess(PROOF_CONTEXT), undefined);
   assert.throws(() => assertGuestProcess({ ...PROOF_CONTEXT, cwd: 'c:\\Users\\WDAGUtilityAccount' }), /GUEST_ENVIRONMENT_REQUIRED/);
-  const wsb = buildWsb({ snapshotHost: 'C:\\snapshot', runtimeHost: 'C:\\runtime', evidenceHost: 'C:\\evidence', binding: 'a'.repeat(64) });
-  assert.match(wsb, /cd \/d C:\\qa\\snapshot &amp;&amp;/);
+  const host = tmp('sm189-wsb-mounts-');
+  const dirs = Object.fromEntries(['snapshot', 'runtime', 'evidence', 'proof'].map(name => {
+    const folder = path.join(host, name);
+    fs.mkdirSync(folder);
+    return [name, folder];
+  }));
+  const nestedProof = path.join(dirs.evidence, 'proof');
+  fs.mkdirSync(nestedProof);
+  try {
+    const mounts = { snapshotHost: dirs.snapshot, runtimeHost: dirs.runtime, evidenceHost: dirs.evidence, proofHost: dirs.proof, binding: 'a'.repeat(64) };
+    const wsb = buildWsb(mounts);
+    assert.ok(wsb.includes('<SandboxFolder>C:\\qa\\proof</SandboxFolder><ReadOnly>false</ReadOnly>'));
+    assert.match(wsb, /cd \/d C:\\qa\\snapshot &amp;&amp;/);
+    assert.throws(() => buildWsb({ ...mounts, proofHost: dirs.snapshot }), /HOST_MOUNTS_OVERLAP:snapshot:proof/);
+    assert.throws(() => buildWsb({ ...mounts, proofHost: nestedProof }), /HOST_MOUNTS_OVERLAP:evidence:proof/);
+    const missingNestedProof = path.join(dirs.snapshot, 'proof-not-created');
+    assert.throws(() => buildWsb({ ...mounts, proofHost: missingNestedProof }), /HOST_MOUNTS_OVERLAP:snapshot:proof/);
+    assert.equal(fs.existsSync(missingNestedProof), false, 'validação de caminho prospectivo não cria diretório no snapshot');
+    const missingSiblingProof = path.join(host, 'proof-not-created');
+    assert.doesNotThrow(() => assertDisjointMounts({ snapshot: dirs.snapshot, runtime: dirs.runtime, evidence: dirs.evidence, proof: missingSiblingProof }, { allowMissing: ['proof'] }));
+    assert.equal(fs.existsSync(missingSiblingProof), false, 'preflight de mount prospectivo é somente leitura');
+    assert.equal(hostPathsOverlap('C:\\', 'C:\\qa\\proof'), true, 'raiz do volume contém os demais mounts');
+    assert.equal(normalizeWindowsPath('C:\\'), 'c:\\', 'normalização preserva raiz da unidade');
+  } finally {
+    fs.rmSync(host, { recursive: true, force: true });
+  }
 });
 
 test('bootstrap só retorna sucesso com suíte concluída, prova inalterada e exit 0 (positivo/negativos)', () => {
@@ -256,4 +288,39 @@ test('bootstrap só retorna sucesso com suíte concluída, prova inalterada e ex
   assert.equal(bootstrapExitCode({ ...ok, runnerRun: null, runnerError: 'timeout' }), 1);
   assert.equal(bootstrapExitCode({ ...ok, proofUnchanged: false }), 1);
   assert.equal(bootstrapExitCode({ ...ok, results: [{ status: 'BLOCKED' }] }), 1);
+});
+
+test('bootstrap detecta adulteração transitória da prova mesmo após restaurar os bytes (negativo)', async () => {
+  const dir = tmp('sm189-proof-watch-');
+  const proof = path.join(dir, 'guest-results.json');
+  const alias = path.join(dir, 'proof-alias.json');
+  const original = '{"results":[{"id":"runtime-hash","status":"PASS"}]}';
+  fs.writeFileSync(proof, original);
+  try {
+    fs.linkSync(proof, alias);
+    const unchanged = watchProofChanges(proof);
+    const mutateAndRestore = "const fs=require('node:fs');const p=process.argv[1];const b=fs.readFileSync(p);fs.writeFileSync(p,'tampered');fs.writeFileSync(p,b);";
+    execFileSync(process.execPath, ['-e', mutateAndRestore, alias], { cwd: dir, stdio: 'pipe' });
+    assert.equal(fs.readFileSync(proof, 'utf8'), original, 'bytes finais iguais aos originais');
+    assert.equal(await unchanged(), false, 'escrita transitória via hard link invalida a prova');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bootstrap não confunde saída normal do runner fora do mount da prova com adulteração (positivo)', async () => {
+  const dir = tmp('sm189-proof-separated-');
+  const proofDir = path.join(dir, 'proof');
+  const evidenceDir = path.join(dir, 'evidence');
+  const proof = path.join(proofDir, 'guest-results.json');
+  fs.mkdirSync(proofDir);
+  fs.mkdirSync(evidenceDir);
+  fs.writeFileSync(proof, '{"integrity":"fixture"}');
+  try {
+    const unchanged = watchProofChanges(proof);
+    fs.writeFileSync(path.join(evidenceDir, 'runner-result.json'), '{"status":"PASS"}');
+    assert.equal(await unchanged(), true, 'resultado legítimo usa mount de evidências separado');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

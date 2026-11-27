@@ -16,10 +16,63 @@ const { computeBinding, verifyPin, readPin, DEFAULT_PIN_PATH, sha256 } = require
 const { verifyRuntime } = require('./sandbox-runtime.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const GUEST = { snapshot: 'C:\\qa\\snapshot', runtime: 'C:\\qa\\runtime', evidence: 'C:\\qa\\evidence' };
+const GUEST = { snapshot: 'C:\\qa\\snapshot', runtime: 'C:\\qa\\runtime', evidence: 'C:\\qa\\evidence', proof: 'C:\\qa\\proof' };
 
 function escapeXml(v) {
   return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function normalizeWindowsPath(value) {
+  const normalized = path.win32.normalize(String(value))
+    .replace(/^\\\\\?\\UNC\\/i, '\\\\')
+    .replace(/^\\\\\?\\/, '');
+  const trimmed = normalized.replace(/[\\/]+$/, '');
+  return (/^[a-z]:$/i.test(trimmed) ? trimmed + '\\' : trimmed).toLowerCase();
+}
+
+function canonicalHostPath(value, allowMissingLeaf = false) {
+  try {
+    return normalizeWindowsPath(fs.realpathSync.native(value));
+  } catch (error) {
+    if (!allowMissingLeaf || error.code !== 'ENOENT') throw error;
+    const parent = path.dirname(value);
+    const leaf = path.basename(value);
+    if (!leaf || leaf === '.' || leaf === '..') throw new Error('HOST_MOUNT_PATH_INVALID');
+    return normalizeWindowsPath(path.join(fs.realpathSync.native(parent), leaf));
+  }
+}
+
+function hostPathsOverlap(parent, child) {
+  const relative = path.win32.relative(parent, child);
+  return relative === '' || (relative !== '..' && !relative.startsWith('..\\') && !path.win32.isAbsolute(relative));
+}
+
+function assertDisjointMounts(mounts, { allowMissing = [] } = {}) {
+  const missingAllowed = new Set(allowMissing);
+  const realPaths = Object.entries(mounts).map(([name, folder]) => {
+    if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw new Error('HOST_MOUNT_PATH_INVALID:' + name);
+    let missing = false;
+    try {
+      const stat = fs.lstatSync(folder);
+      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('HOST_MOUNT_DIRECTORY_INVALID:' + name);
+    } catch (error) {
+      if (error.code !== 'ENOENT' || !missingAllowed.has(name)) throw error;
+      missing = true;
+      const parent = fs.lstatSync(path.dirname(folder));
+      if (!parent.isDirectory() || parent.isSymbolicLink()) throw new Error('HOST_MOUNT_PARENT_INVALID:' + name);
+    }
+    const requested = normalizeWindowsPath(path.resolve(folder));
+    const physical = canonicalHostPath(folder, missing);
+    if (requested !== physical) throw new Error('HOST_MOUNT_ALIAS_DENIED:' + name);
+    return [name, physical];
+  });
+  for (let i = 0; i < realPaths.length; i++) {
+    for (let j = i + 1; j < realPaths.length; j++) {
+      if (hostPathsOverlap(realPaths[i][1], realPaths[j][1]) || hostPathsOverlap(realPaths[j][1], realPaths[i][1])) {
+        throw new Error('HOST_MOUNTS_OVERLAP:' + realPaths[i][0] + ':' + realPaths[j][0]);
+      }
+    }
+  }
 }
 
 // Verifica tudo antes de qualquer abertura. Retorna { ok, reasons, binding }.
@@ -48,7 +101,9 @@ function preflight({ snapshotDir, runtimeDir, snapshotJson, manifest, evidenceWr
   return { ok: reasons.length === 0, reasons, binding: current.binding, head, branch };
 }
 
-function buildWsb({ snapshotHost, runtimeHost, evidenceHost, binding }) {
+function buildWsb({ snapshotHost, runtimeHost, evidenceHost, proofHost, binding }) {
+  if (!proofHost || !evidenceHost) throw new Error('EVIDENCE_AND_PROOF_MOUNTS_REQUIRED');
+  assertDisjointMounts({ snapshot: snapshotHost, runtime: runtimeHost, evidence: evidenceHost, proof: proofHost }, { allowMissing: ['proof'] });
   return [
     '<Configuration>',
     '<Networking>Disable</Networking>',
@@ -62,6 +117,7 @@ function buildWsb({ snapshotHost, runtimeHost, evidenceHost, binding }) {
     `<MappedFolder><HostFolder>${escapeXml(runtimeHost)}</HostFolder><SandboxFolder>${GUEST.runtime}</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>`,
     `<MappedFolder><HostFolder>${escapeXml(snapshotHost)}</HostFolder><SandboxFolder>${GUEST.snapshot}</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>`,
     `<MappedFolder><HostFolder>${escapeXml(evidenceHost)}</HostFolder><SandboxFolder>${GUEST.evidence}</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>`,
+    `<MappedFolder><HostFolder>${escapeXml(proofHost)}</HostFolder><SandboxFolder>${GUEST.proof}</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>`,
     '</MappedFolders>',
     // LogonCommand com marcador de boot e códigos de saída gravados na pasta de evidências, mesmo se o node não iniciar.
     `<LogonCommand><Command>cmd /c "echo boot &gt; ${GUEST.evidence}\\boot-marker.txt &amp; cd /d ${GUEST.snapshot} &amp;&amp; ${GUEST.runtime}\\node.exe ${GUEST.snapshot}\\scripts\\qa\\sandbox-guest-bootstrap.js --expected-binding ${binding} &gt; ${GUEST.evidence}\\bootstrap-stdout.txt 2&gt; ${GUEST.evidence}\\bootstrap-stderr.txt &amp; if errorlevel 1 (echo nonzero &gt; ${GUEST.evidence}\\bootstrap-exit.txt) else (echo zero &gt; ${GUEST.evidence}\\bootstrap-exit.txt)"</Command></LogonCommand>`,
@@ -78,19 +134,30 @@ function main() {
     throw new Error('USO: --check|--write|--launch <snapshotDir> <runtimeDir> <snapshotJson> <manifest> <evidenceWriteDir>');
   }
   const res = preflight({ snapshotDir, runtimeDir, snapshotJson, manifest, evidenceWriteDir, pinPath });
-  console.log(JSON.stringify({ ok: res.ok, reasons: res.reasons, binding: res.binding, head: res.head }, null, 1));
-  if (!res.ok) { process.exitCode = 1; return; }
-  if (mode === '--check') return;
+  if (!res.ok) {
+    console.log(JSON.stringify({ ok: false, reasons: res.reasons, binding: res.binding, head: res.head }, null, 1));
+    process.exitCode = 1;
+    return;
+  }
   // Caminhos ABSOLUTOS: a sessão do Windows Sandbox não herda o diretório do worktree.
+  if (!['--check', '--write', '--launch'].includes(mode)) throw new Error('MODO_INVALIDO');
   const wsbPath = path.resolve(path.dirname(evidenceWriteDir), `executor-${path.basename(snapshotDir)}-${res.binding.slice(0, 12)}.wsb`);
+  const resolvedEvidenceHost = path.resolve(evidenceWriteDir);
+  const proofHost = path.resolve(path.dirname(resolvedEvidenceHost), path.basename(resolvedEvidenceHost) + '-proof-' + res.binding.slice(0, 12));
+  assertDisjointMounts({
+    snapshot: path.resolve(snapshotDir), runtime: path.resolve(runtimeDir), evidence: resolvedEvidenceHost, proof: proofHost,
+  }, { allowMissing: ['proof'] });
+  console.log(JSON.stringify({ ok: true, reasons: [], binding: res.binding, head: res.head }, null, 1));
+  if (mode === '--check') return;
   if (fs.existsSync(wsbPath)) throw new Error('WSB_EXISTENTE_PRESERVADO');
-  const wsbText = buildWsb({ snapshotHost: path.resolve(snapshotDir), runtimeHost: path.resolve(runtimeDir), evidenceHost: path.resolve(evidenceWriteDir), binding: res.binding });
+  const wsbText = buildWsb({ snapshotHost: path.resolve(snapshotDir), runtimeHost: path.resolve(runtimeDir), evidenceHost: resolvedEvidenceHost, proofHost, binding: res.binding });
+  if (!fs.existsSync(proofHost)) fs.mkdirSync(proofHost);
   fs.writeFileSync(wsbPath, wsbText, { flag: 'wx' });
   const runDir = path.resolve(ROOT, '.qa-state', 'sandbox-executor', 'runs', res.binding.slice(0, 12));
   fs.mkdirSync(runDir, { recursive: true });
   const record = {
     head: res.head, branch: res.branch, binding: res.binding, wsbPath, wsbSha256: sha256(Buffer.from(wsbText, 'utf8')),
-    snapshotDir: path.resolve(snapshotDir), runtimeDir: path.resolve(runtimeDir), evidenceWriteDir: path.resolve(evidenceWriteDir),
+    snapshotDir: path.resolve(snapshotDir), runtimeDir: path.resolve(runtimeDir), evidenceWriteDir: resolvedEvidenceHost, proofHost,
     launchedAt: new Date().toISOString(), pinPath,
   };
   fs.writeFileSync(path.join(runDir, 'record.json'), JSON.stringify(record, null, 1) + '\n', { flag: 'wx' });
@@ -123,4 +190,4 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message || error); process.exitCode = 2; }
 }
 
-module.exports = { preflight, buildWsb, GUEST };
+module.exports = { preflight, buildWsb, assertDisjointMounts, normalizeWindowsPath, canonicalHostPath, hostPathsOverlap, GUEST };

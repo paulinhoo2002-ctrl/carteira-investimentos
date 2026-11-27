@@ -382,7 +382,7 @@ test('snapshot-sanitizer: regex apos declaracao de funcao ou classe nao esconde 
   cleanup();
 });
 
-test('snapshot-sanitizer: divisao apos expressao async function preserva o require real', () => {
+test('snapshot-sanitizer: divisao ambigua apos expressao async function falha fechado', () => {
   cleanup();
   const source = "const expression = async function() {} / /\\/\\//.test('x'); require('./hidden.js');\n";
   const abs = writeFileRel('regex-async-expression/a.js', source);
@@ -391,7 +391,8 @@ test('snapshot-sanitizer: divisao apos expressao async function preserva o requi
   const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
 
   assert.equal(snapshot.executavel, false);
-  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-async-expression/hidden.js'));
+  assert.ok(snapshot.erros.some(error => (error.reason === 'ANALISE_DE_FONTE_FALHOU' && error.path === rel)
+    || (error.reason === 'NAO_ENCONTRADO' && error.path === 'regex-async-expression/hidden.js')));
   cleanup();
 });
 
@@ -434,6 +435,44 @@ test('snapshot-sanitizer: loaders do processo, Module e vm falham fechado', () =
 
   assert.equal(snapshot.executavel, false);
   assert.ok(snapshot.erros.some(error => error.reason === 'CODIGO_DINAMICO_NAO_RESOLVIDO'));
+  cleanup();
+});
+
+test('snapshot-sanitizer: identificadores Unicode escapados falham fechado', () => {
+  cleanup();
+  const source = [
+    'const load = ' + String.raw`\u0072equire` + "; load('./unicode-hidden.js');",
+    'const run = ' + String.raw`\u0065val` + '; run("require(\\\'./unicode-eval-hidden.js\\\')");',
+    'const a = 1; const x = {} /' + String.raw`\u0061` + String.raw` / /\/\//.test('x'); require('./unicode-divider-hidden.js');`,
+    '',
+  ].join('\n');
+  const abs = writeFileRel('unicode-escaped-loader/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'ANALISE_DE_FONTE_FALHOU' && error.path === rel));
+  cleanup();
+});
+
+test('snapshot-sanitizer: barra ambígua após expressão function/class falha fechado', () => {
+  cleanup();
+  const sources = [
+    String.raw`const x = !function f() {} / /\/\//.test('x'); require('./hidden-function.js');`,
+    String.raw`const x = !class C {} / /\/\//.test('x'); require('./hidden-class.js');`,
+    String.raw`const x = new class C {} / /\/\//.test('x'); require('./hidden-new-class.js');`,
+    String.raw`const x = void class C {} / /\/\//.test('x'); require('./hidden-void-class.js');`,
+    String.raw`const x = typeof class C {} / /\/\//.test('x'); require('./hidden-typeof-class.js');`,
+  ];
+  for (const [index, source] of sources.entries()) {
+    const abs = writeFileRel(`ambiguous-expression/${index}.js`, source);
+    const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+    const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+    const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+    assert.equal(snapshot.executavel, false);
+    assert.ok(snapshot.erros.some(error => error.reason === 'ANALISE_DE_FONTE_FALHOU' && error.path === rel));
+  }
   cleanup();
 });
 

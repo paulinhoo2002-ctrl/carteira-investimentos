@@ -135,7 +135,9 @@ function tokenizeModuleSource(source) {
       if (value === 'function') {
         let beforeFunction = list[cursor - 1]?.value;
         if (beforeFunction === 'async') beforeFunction = list[cursor - 2]?.value;
-        return !['=', 'return', 'yield', 'await', '(', '[', ':', ',', '?'].includes(beforeFunction);
+        const beforeToken = list[cursor - 1]?.value === 'async' ? list[cursor - 2] : list[cursor - 1];
+        if (beforeToken?.type === 'punct' && !['{', '}', ';'].includes(beforeToken.value)) return false;
+        return !['=', 'return', 'yield', 'await', 'void', 'typeof', 'delete', 'new', 'instanceof', 'in', 'of', '(', '[', ':', ',', '?'].includes(beforeFunction);
       }
       if ([';', '{', '}', '=', '=>', 'return', 'yield', 'await'].includes(value)) return false;
     }
@@ -145,7 +147,9 @@ function tokenizeModuleSource(source) {
     for (let cursor = list.length - 1; cursor >= 0; cursor -= 1) {
       const value = list[cursor].value;
       if (value === 'class') {
-        return !['=', 'return', 'yield', 'await', '(', '[', ':', ',', '?'].includes(list[cursor - 1]?.value);
+        const beforeToken = list[cursor - 1];
+        if (beforeToken?.type === 'punct' && !['{', '}', ';'].includes(beforeToken.value)) return false;
+        return !['=', 'return', 'yield', 'await', 'void', 'typeof', 'delete', 'new', 'instanceof', 'in', 'of', 'throw', '(', '[', ':', ',', '?'].includes(list[cursor - 1]?.value);
       }
       if ([';', '{', '}', '=>', 'return', 'yield', 'await'].includes(value)) return false;
     }
@@ -155,7 +159,6 @@ function tokenizeModuleSource(source) {
     const previous = list[list.length - 1];
     return !previous
       || closesControlCondition(list)
-      || (previous.value === '}' && source[index + 1] === '\\')
       || (previous.value === '}' && previous.blockClose === true)
       || (previous.type === 'punct' && ![')', ']', '}', '++', '--'].includes(previous.value))
       || (previous.type === 'identifier' && ['return', 'throw', 'case', 'delete', 'void', 'typeof', 'instanceof', 'in', 'of', 'yield', 'await', 'else', 'do'].includes(previous.value));
@@ -243,7 +246,11 @@ function tokenizeModuleSource(source) {
         continue;
       }
       if (char === '`') { skipTemplate(); continue; }
+      if (char === '/' && tokens[tokens.length - 1]?.value === '}' && tokens[tokens.length - 1]?.blockClose !== true) {
+        throw new Error('BARRA_AMBIGUA_APOS_CHAVE_JS');
+      }
       if (char === '/' && canStartRegex(tokens)) { skipRegex(); continue; }
+      if (char === '\\') throw new Error('IDENTIFICADOR_JS_ESCAPADO_NAO_SUPORTADO');
       if (isIdentifierStart(char)) {
         const start = index++;
         while (isIdentifierPart(source[index])) index += 1;

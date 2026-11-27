@@ -20,6 +20,7 @@ const GUEST_PATHS = Object.freeze({
   root: 'C:\\qa\\snapshot',
   runtime: 'C:\\qa\\runtime',
   evidence: 'C:\\qa\\evidence',
+  proof: 'C:\\qa\\proof',
   work: 'C:\\qa\\work',
   node: 'C:\\qa\\runtime\\node.exe',
 });
@@ -52,6 +53,10 @@ function isWithinGuestWorkDir(value) {
   const dir = normalizedWindowsPath(value);
   const root = normalizedWindowsPath(GUEST_PATHS.work);
   return dir === root || dir.startsWith(root + '\\');
+}
+
+function isGuestProofPath(value) {
+  return normalizedWindowsPath(path.win32.dirname(path.win32.resolve(String(value || '')))) === normalizedWindowsPath(GUEST_PATHS.proof);
 }
 
 function verifyIsolationProof({ proof, expectedBinding, expectedContext, snapshot, runtimeManifestSha256 }) {
@@ -117,7 +122,7 @@ function requireIsolationProof(expectedBinding) {
   if (idx < 0 || !process.argv[idx + 1]) throw new Error('ISOLATION_PROOF_REQUIRED.');
   if (!expectedBinding || !/^[a-f0-9]{64}$/.test(expectedBinding)) throw new Error('EXPECTED_BINDING_REQUIRED.');
   const proofPath = path.win32.resolve(process.argv[idx + 1]);
-  if (normalizedWindowsPath(path.win32.dirname(proofPath)) !== normalizedWindowsPath(GUEST_PATHS.evidence)) throw new Error('ISOLATION_PROOF_OUTSIDE_EVIDENCE.');
+  if (!isGuestProofPath(proofPath)) throw new Error('ISOLATION_PROOF_OUTSIDE_PROOF_MOUNT.');
   const proofStat = fs.lstatSync(proofPath);
   if (!proofStat.isFile() || proofStat.isSymbolicLink()) throw new Error('ISOLATION_PROOF_FILE_INVALID.');
   const proof = JSON.parse(fs.readFileSync(proofPath, 'utf8'));
@@ -268,4 +273,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { decide, runOne, isAllowedTarget, normalizedWindowsPath, currentGuestContext, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir, verifySnapshotOnDisk };
+module.exports = { decide, runOne, isAllowedTarget, normalizedWindowsPath, currentGuestContext, assertGuestContext, verifyIsolationProof, isWithinGuestWorkDir, isGuestProofPath, verifySnapshotOnDisk };

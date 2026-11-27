@@ -17,6 +17,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const SNAPSHOT_DIR = 'C:\\qa\\snapshot';
 const RUNTIME_DIR = 'C:\\qa\\runtime';
 const EVIDENCE_DIR = 'C:\\qa\\evidence';
+const PROOF_DIR = 'C:\\qa\\proof';
 const GUEST_NODE_MODULES = 'C:\\qa\\node_modules';
 const HOST_MARKERS = ['C:\\Projetos', 'C:\\Users\\Paulo Sergio'];
 
@@ -29,6 +30,19 @@ function bootstrapExitCode(payload) {
   if (failedIsolation || !payload.proofUnchanged) return 1;
   if (!runnerSucceeded(payload.runnerRun, payload.runnerError)) return 1;
   return 0;
+}
+
+function watchProofChanges(filePath) {
+  let changed = false;
+  // Qualquer mudança no diretório invalida a prova: hard links notificam pelo nome do alias.
+  const watcher = fs.watch(path.dirname(filePath), () => { changed = true; });
+  watcher.on('error', () => { changed = true; });
+  return async () => {
+    await new Promise(resolve => setImmediate(resolve));
+    watcher.close();
+    await new Promise(resolve => setImmediate(resolve));
+    return !changed;
+  };
 }
 
 function normalizedWindowsPath(value) {
@@ -113,7 +127,7 @@ async function main() {
   const results = [];
   record(results, 'guest-environment', 'PASS', JSON.stringify(context));
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  const outFile = path.join(EVIDENCE_DIR, `guest-results-${Date.now()}.json`);
+  const outFile = path.join(PROOF_DIR, `guest-results-${Date.now()}.json`);
   let snapshotMeta = {};
   let runtimeManifestSha256 = '';
 
@@ -242,6 +256,7 @@ async function main() {
   payload.integrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   fs.writeFileSync(outFile, JSON.stringify(payload, null, 1));
   const proofDigestBeforeRun = sha256File(outFile);
+  const proofWasNotChanged = watchProofChanges(outFile);
   let runnerRun = null;
   let runnerError = null;
   // 14. Runner oficial em modo --guest-run, depois das provas acima e vinculado ao arquivo de resultados.
@@ -250,7 +265,8 @@ async function main() {
     fs.mkdirSync(workDir, { recursive: true });
     runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--include-test-chain', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000', '--only', 'tests/portfolio-intelligence.test.js', '--only', 'tests/movement-id-comparison.test.js', '--only', 'tests/irpf-surface.smoke.test.js', '--only', 'tests/goals-contextual-continuity.test.js', '--only', 'tests/v215-fixed-income-ui.test.js', '--only', 'tests/test-runner-policy.test.js', '--only', 'tests/test-runner-guest-mode.test.js', '--only', 'tests/test-execution-approve-chain-optin.test.js', '--only', 'tests/sandbox-guest-probe.guest.test.js', '--only', 'tests/position-reconciliation.test.js', '--only', 'tests/reconciliation-engine.test.js', '--only', 'tests/position-baseline.test.js', '--only', 'tests/sm189-74-reconciliation-flow.browser.test.js', '--only', 'tests/sm189-77g-suzb3-reconciliation.test.js', '--only', 'tests/sm189-77k-reload-suzb3.browser.test.js', '--only', 'tests/sm189-79a-p0-suzb3.browser.test.js'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
   } catch (error) { runnerError = String(error.message || error); }
-  const proofUnchanged = fs.existsSync(outFile) && sha256File(outFile) === proofDigestBeforeRun;
+  const proofUnchanged = await proofWasNotChanged()
+    && fs.existsSync(outFile) && sha256File(outFile) === proofDigestBeforeRun;
   if (runnerRun) {
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stdout.txt'), String(runnerRun.stdout || ''));
     fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-stderr.txt'), String(runnerRun.stderr || ''));
@@ -277,4 +293,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { externalConnect, loopbackOk, normalizedWindowsPath, guestContext, assertGuestProcess, runnerSucceeded, bootstrapExitCode };
+module.exports = { externalConnect, loopbackOk, normalizedWindowsPath, guestContext, assertGuestProcess, runnerSucceeded, bootstrapExitCode, watchProofChanges };

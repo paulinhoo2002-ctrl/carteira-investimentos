@@ -1881,7 +1881,7 @@
       "METHOD": "revisao-dependencia-infraestrutura-individual"
     },
     "tests/snapshot-sanitizer.test.js": {
-      "SHA256": "33c879f2e53f601f66f030c121961ccc552e5cef07f7df2206cd0bd2fcae6e12",
+      "SHA256": "2d10b5faba48ab0f7367564f31c6f3875e3e0e96bfcf91ac98a9807d9323d7a5",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE",
@@ -1940,7 +1940,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/test-runner-guest-mode.test.js": {
-      "SHA256": "5ae5426c03ededf63a6c22a0ad6553605fd50717cede51108bab1dacba10d2e8",
+      "SHA256": "65a1794d96bab589807384d35f14f0a284a98221dd47737829872506bee2ce76",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE"
@@ -1996,7 +1996,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/reconciliation-engine.test.js": {
-      "SHA256": "63bbe0dee7f3801c23c26884a7a34cd19b26b1be6084646f41a85718e8e3cf26",
+      "SHA256": "31cd2a9d4815c4581a9c250461ccbdd6ff8590e59ab09eca6ab91514f8af44f3",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
@@ -2008,7 +2008,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/sm189-79a-p0-suzb3.browser.test.js": {
-      "SHA256": "20e1283d6cff9d4721b397a3e44c2fd3477376b727eb7478da847ff4d9751e6c",
+      "SHA256": "bfa61bb194514ce81de65fa95e4e03948fa7c6d5df185e0a00f12aee6e036d39",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
