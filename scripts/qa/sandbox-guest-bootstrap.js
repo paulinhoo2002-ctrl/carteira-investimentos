@@ -153,7 +153,7 @@ async function main() {
   // 11. Rejeição efetiva de adulteração pelo verificador real (sandbox-runtime.js): um runtime de fixture é montado,
   // um byte é alterado somente na cópia de trabalho e verifyRuntime precisa recusar com HASH_DIVERGENTE. O runner exige este PASS.
   try {
-    const { buildRuntime, verifyRuntime } = require(path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'sandbox-runtime.js'));
+    const { buildRuntime, verifyRuntime } = require('./sandbox-runtime.js');
     const tamperRoot = path.join(suiteDir, 'tamper-' + Date.now());
     const fixtureDir = path.join(tamperRoot, 'fixture');
     fs.mkdirSync(path.join(fixtureDir, 'pw'), { recursive: true });
