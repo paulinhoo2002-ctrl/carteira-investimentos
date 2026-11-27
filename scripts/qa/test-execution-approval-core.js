@@ -40,7 +40,7 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
   const updated = [];
   const preserved = [];
   const denied = [];
-  const eligible = new Map(items.filter(item => item.KIND === 'test' && !item.EXECUTED_BY_TEST_CHAIN).map(item => [item.PATH, item]));
+  const eligible = new Map(items.filter(item => (item.KIND === 'test' || item.KIND === 'helper') && !item.EXECUTED_BY_TEST_CHAIN).map(item => [item.PATH, item]));
 
   for (const file of requestedPaths) {
     const item = eligible.get(file);
@@ -72,11 +72,14 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
     }
     const currentHash = sha256(source);
     const old = existing[file];
-    if (old?.SHA256 === currentHash) {
+    // Mesmo hash, mas exceção declarada na decisão ainda não gravada: atualiza só os campos de exceção (hash inalterado).
+    const exceptionsDiffer = (Array.isArray(decision.DYNAMIC_REASONS_APPROVED) && JSON.stringify(old?.DYNAMIC_REASONS_APPROVED) !== JSON.stringify(decision.DYNAMIC_REASONS_APPROVED))
+      || (decision.PINNED_DEPENDENCIES && JSON.stringify(old?.PINNED_DEPENDENCIES) !== JSON.stringify(decision.PINNED_DEPENDENCIES));
+    if (old?.SHA256 === currentHash && !exceptionsDiffer) {
       preserved.push(file);
       continue;
     }
-    if (old && !forceRenew) {
+    if (old && old.SHA256 !== currentHash && !forceRenew) {
       denied.push({ path: file, reason: 'HASH_DIVERGENTE_REQUER_REVISAO_EXPLICITA' });
       continue;
     }
@@ -86,6 +89,9 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
       EXTERNAL_HOSTS: scan.externalHosts,
       METHOD: 'revisao-com-aprovacao-individual',
     };
+    // Exceções declaradas na decisão de inventário (revisada por humano) são vinculadas ao mesmo hash.
+    if (Array.isArray(decision.DYNAMIC_REASONS_APPROVED)) approvals[file].DYNAMIC_REASONS_APPROVED = decision.DYNAMIC_REASONS_APPROVED;
+    if (decision.PINNED_DEPENDENCIES && typeof decision.PINNED_DEPENDENCIES === 'object') approvals[file].PINNED_DEPENDENCIES = decision.PINNED_DEPENDENCIES;
     updated.push(file);
   }
 

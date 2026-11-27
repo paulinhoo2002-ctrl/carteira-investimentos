@@ -279,5 +279,58 @@
   "tests/snapshot-browser-asset.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Sanitizador do snapshot: ativo de navegador (kind browser-asset) e recusas de kind desconhecido e de ativo em caminho Node (SM189.79A.3, Supermissao 29). Sem rede, sem Firebase, sem escrita fora de leitura do HEAD."
+  },
+  "tests/portfolio-intelligence.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação financeira SM189.79A.3 (Supermissao 29): contratos de inteligência de portfólio. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
+    "DYNAMIC_REASONS_APPROVED": [
+      "CODIGO_DINAMICO_NAO_RESOLVIDO"
+    ]
+  },
+  "tests/movement-id-comparison.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação financeira SM189.79A.3 (Supermissao 29): comparação de IDs de movimentação. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
+    "DYNAMIC_REASONS_APPROVED": [
+      "CODIGO_DINAMICO_NAO_RESOLVIDO"
+    ]
+  },
+  "tests/v262-protected-offline-cache.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação V262 (Supermissao 29): cache offline protegido. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
+    "DYNAMIC_REASONS_APPROVED": [
+      "CODIGO_DINAMICO_NAO_RESOLVIDO"
+    ]
+  },
+  "tests/irpf-surface.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação IRPF (Supermissao 29): superfície de IRPF no navegador do guest; playwright-core fixado no runtime verificado.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado (runtime-manifest)"
+      }
+    }
+  },
+  "tests/v215-fixed-income-ui.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação V215 (Supermissao 29): UI de renda fixa no navegador do guest; playwright-core fixado no runtime verificado.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado (runtime-manifest)"
+      }
+    }
+  },
+  "tests/goals-contextual-continuity.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação de continuidade contextual de Metas (Supermissao 29)."
+  },
+  "tests/helpers/grouped-navigation.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper de navegação agrupada usado pelas suítes de navegador (Supermissao 29)."
+  },
+  "tests/local-http-server.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Servidor HTTP local oficial de QA: loopback, sem rede externa (Supermissao 29)."
   }
 }

@@ -447,6 +447,7 @@ function buildSnapshot(manifest, options = {}) {
   const files = Object.create(null);
   const dependencies = Object.create(null);
   const unapproved = [];
+  const dynamicApprovals = [];
   const errors = [];
   const processed = new Set();
   const queue = [];
@@ -548,7 +549,16 @@ function buildSnapshot(manifest, options = {}) {
       errors.push({ path: item.rel, reason: 'ANALISE_DE_FONTE_FALHOU' });
       continue;
     }
+    // Exceção estreita e vinculada ao hash: somente arquivo com aprovação individual vigente pode declarar
+    // motivos dinâmicos (DYNAMIC_REASONS_APPROVED) e dependências externas fixadas (PINNED_DEPENDENCIES).
+    const approvedEntry = approval.approved ? (approvals[item.rel] || {}) : {};
+    const approvedDynamic = Array.isArray(approvedEntry.DYNAMIC_REASONS_APPROVED) ? approvedEntry.DYNAMIC_REASONS_APPROVED : [];
+    const pinned = approvedEntry.PINNED_DEPENDENCIES && typeof approvedEntry.PINNED_DEPENDENCIES === 'object' ? approvedEntry.PINNED_DEPENDENCIES : {};
     for (const reason of imports.unresolved) {
+      if (approvedDynamic.includes(reason)) {
+        dynamicApprovals.push({ path: item.rel, reason });
+        continue;
+      }
       const finding = { path: item.rel, reason };
       errors.push(finding);
       if (!item.rootFile) dependencies[item.origin].push(finding);
@@ -556,6 +566,7 @@ function buildSnapshot(manifest, options = {}) {
     const localSpecs = new Set();
     for (const specifier of imports.specifiers) {
       if (specifier.startsWith('./') || specifier.startsWith('../')) localSpecs.add(specifier);
+      else if (Object.prototype.hasOwnProperty.call(pinned, specifier)) dynamicApprovals.push({ path: item.rel, dependency: specifier, pinnedVersion: pinned[specifier].version || null });
       else if (!isBuiltin(specifier)) {
         const finding = { path: item.rel, dependency: specifier, reason: 'DEPENDENCIA_EXTERNA_NAO_PINADA' };
         errors.push(finding);
@@ -565,7 +576,10 @@ function buildSnapshot(manifest, options = {}) {
 
     dependencies[item.rel] = dependencies[item.rel] || [];
     for (const specifier of localSpecs) {
-      const depAbs = path.resolve(path.dirname(item.abs), specifier);
+      // Resolução no estilo Node: caminho exato, depois extensões .js/.cjs/.mjs e index.js (somente arquivo regular).
+      const base = path.resolve(path.dirname(item.abs), specifier);
+      const depAbs = [base, base + '.js', base + '.cjs', base + '.mjs', path.join(base, 'index.js')]
+        .find(candidate => { try { return fs.statSync(candidate).isFile(); } catch { return false; } }) || base;
       if (!isWithinRoot(depAbs, realRoot)) {
         const finding = { path: specifier, reason: 'DEPENDENCIA_FORA_DA_RAIZ' };
         dependencies[item.rel].push(finding);
@@ -607,6 +621,7 @@ function buildSnapshot(manifest, options = {}) {
     files,
     dependencies,
     dependenciasNaoAprovadas: unapproved,
+    aprovacoesDinamicas: dynamicApprovals,
     erros: errors,
   };
   const result = { ...snapshot, integridade: snapshotIntegrity(snapshot) };

@@ -437,7 +437,13 @@
       "SHA256": "9f82ac138276fc2f18dee8bf54593498c3debd2f78d90a72f4b8c5e53722eacb",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado (runtime-manifest)"
+        }
+      }
     },
     "tests/legacy-assets-active-wallet-host.smoke.test.js": {
       "SHA256": "e119ee80e3090842de05def084dc180d78cb30994a38aa314253167c2815c103",
@@ -799,7 +805,10 @@
         "CHILD_PROCESS"
       ],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "DYNAMIC_REASONS_APPROVED": [
+        "CODIGO_DINAMICO_NAO_RESOLVIDO"
+      ]
     },
     "tests/package2-v3-local.test.js": {
       "SHA256": "a5b5ced1fef7f4a68cf48921fe67a57801be415d90c30909a1310710009cb26d",
@@ -1028,7 +1037,10 @@
       "SHA256": "7000f37ef4c6fad9b0e5d4730f003804e58adc126622401649006c3de5fbc075",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "DYNAMIC_REASONS_APPROVED": [
+        "CODIGO_DINAMICO_NAO_RESOLVIDO"
+      ]
     },
     "tests/portfolio-movement-contract.test.js": {
       "SHA256": "d7c2198ff906020b02c9733d80570a59a0decbca47ef6fda5e52fa9d35ebb270",
@@ -1634,7 +1646,13 @@
       "SHA256": "fdc1b92abd1abe2e0bce6525a7e2ad7f8c0787c76a0b86f5c44f40671b2ea1ae",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado (runtime-manifest)"
+        }
+      }
     },
     "tests/v246-market-data.test.js": {
       "SHA256": "3183349bce98580422e6c5d96250e2f1d8837c7730120e05f9a1434eb91be2dc",
@@ -1898,6 +1916,27 @@
         "CHILD_PROCESS"
       ],
       "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/helpers/grouped-navigation.js": {
+      "SHA256": "529196a18e270c5fd4baf60cf096b97a5bec48c83371955ad9e283a754b44c1e",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/local-http-server.js": {
+      "SHA256": "f46fecde95e6f0409a47656052e5335e8c23d57117953ade60801deda3ac9df6",
+      "REVIEW_SIGNALS": [
+        "EXTERNAL_URL_TEXT"
+      ],
+      "EXTERNAL_HOSTS": [
+        "apis.google.com",
+        "127.0.0.1:",
+        "firestore.googleapis.com",
+        "identitytoolkit.googleapis.com",
+        "securetoken.googleapis.com",
+        "brapi.dev"
+      ],
       "METHOD": "revisao-com-aprovacao-individual"
     }
   }
