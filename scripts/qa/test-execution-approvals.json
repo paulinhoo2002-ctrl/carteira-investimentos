@@ -2005,7 +2005,13 @@
       "SHA256": "5092720ee9a9b9a3729e849c8a1e6bc5e4ca6634d0b65c0e0151f25e327e4999",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "revisao-com-aprovacao-individual"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+        }
+      }
     },
     "tests/sm189-79a-p0-suzb3.browser.test.js": {
       "SHA256": "b9e3a9af0d04e368f37dafea2987b32b8d84b31240f44393bf2f5b9dd9307429",
@@ -2043,13 +2049,25 @@
       "SHA256": "f9afe6ce6e502ac7237864d68c0c7582ac91564bc2211afd146a0e49e555fa61",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "revisao-com-aprovacao-individual"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+        }
+      }
     },
     "tests/sm189-77k-reload-suzb3.browser.test.js": {
       "SHA256": "150ee518b815fc2a5f1e4fc5113ed226c5f170b4d26ba1134039527e1b2062ed",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "revisao-com-aprovacao-individual"
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+        }
+      }
     },
     "scripts/qa/derived-build.js": {
       "SHA256": "82f5cfb6b63dadff79ffa2786c1e7ee90ca4bf57818ac38915e891e1bf03d2fa",
@@ -2132,6 +2150,36 @@
     },
     "tests/helpers/chrome-path.js": {
       "SHA256": "a5efd6314cffee1ebbd271131b11ccef1f32e110f025f8c828f43d0176070060",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/helpers/fp-rich-fixture.js": {
+      "SHA256": "6c295446fbabebefff06df1c99b21bcc1b495eba39a40335aea8df88bb8c0b41",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/helpers/fase1-snapshot.js": {
+      "SHA256": "bcccbd203d9bee590f91710ba1e770ab544d7cb20bf56dcb1254da6086459161",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual",
+      "PINNED_DEPENDENCIES": {
+        "playwright-core": {
+          "version": "1.64.0",
+          "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+        }
+      }
+    },
+    "tests/helpers/v289-visual-fixtures.js": {
+      "SHA256": "366e19f816624df76b37c112a60f18864ab68a5815752fb3f1a25246c37cb2ec",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/helpers/v17-fin-fixture.js": {
+      "SHA256": "1b444540635f84a3c24c4a5798ad16daf403e7a11ac011e0bd02050bb14a5860",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
