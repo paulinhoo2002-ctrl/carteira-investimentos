@@ -165,7 +165,8 @@ test('Fase 1 - guard financeiro: escopo de arquivos, linhas financeiras, motores
   ['finance-core.js', 'persistence-core.js', 'sw.js', 'manifest.json', 'firestore.rules', 'modern/src'].forEach(file => {
     const changed = git(['diff', '--name-only', 'origin/main', '--', file]).toString().trim().split(/\r?\n/).filter(Boolean);
     if (file === 'modern/src') {
-      const approved = Object.keys(approval.allowedFiles).filter(path => path.startsWith('modern/src/'));
+      // Caminhos aprovados: allowedFiles (aprovação de arquivo) e approvedProtectedChanges (exceção por hash, verificada por runGuard).
+      const approved = [...Object.keys(approval.allowedFiles), ...Object.keys(approval.approvedProtectedChanges || {})].filter(path => path.startsWith('modern/src/'));
       assert.deepEqual(changed.filter(path => !approved.includes(path)), [], 'modern/src may differ only at explicitly approved exact paths; runGuard verifies approved hashes');
     } else {
       assert.deepEqual(changed, [], `${file} não pode mudar`);
