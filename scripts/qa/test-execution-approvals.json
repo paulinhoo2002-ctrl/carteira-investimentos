@@ -1739,10 +1739,10 @@
       "METHOD": "scan-comportamental-revisao-individual"
     },
     "tests/v289-visual-shell.test.js": {
-      "SHA256": "77e3965ce69211a4ed5c56755f9a3e5e2e24d8da41c7f1aefd0a1663ca05dec5",
+      "SHA256": "406505296d89f8fb35e13d0de74b10ae66477578beca7f1e134c00c89f44723c",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental-revisao-individual"
+      "METHOD": "revisao-individual-diferenca-divergencia"
     },
     "tests/v296-xlsx-integration.test.js": {
       "SHA256": "87ddb50f8833729023d87fb0afbea594e80204304197f49baec84dec15ff7437",

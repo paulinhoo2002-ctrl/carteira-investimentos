@@ -336,5 +336,9 @@
   "tests/test-runner-guest-mode.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Modo guest do runner oficial (SM189.79A.3, Supermissao 30): execucao real so com hash conferido e prova de isolamento; testes com fixtures em os.tmpdir, sem rede, sem Firebase, sem escrita no repositorio."
+  },
+  "tests/v289-visual-shell.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Teste visual de navegador (Playwright) para navegação por teclado no shell; leitura de DOM local, sem rede, sem Firebase, sem escrita financeira."
   }
 }
