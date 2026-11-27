@@ -2008,3 +2008,26 @@ Em 27/08/2026, `index.html` foi encontrado totalmente sobrescrito por um fragmen
 - [`VISUAL_UX_RESPONSIVE_CONTRACT.md`](VISUAL_UX_RESPONSIVE_CONTRACT.md) é a fonte canônica de comportamento responsivo, progressive disclosure, tipografia, acessibilidade e matriz de QA; `VISUAL_CANON_V2.md` continua responsável pela linguagem visual e padrões de componente.
 - A fase visual autorizada está limitada à PR #503 e à branch `feat/legacy-slim-ui-refinement-2026-10-17`; confira o estado remoto antes de continuar. O feature freeze geral e as fronteiras financeiras permanecem ativos.
 - Ativos usa categorias recolhidas, resumo primeiro e ações contextuais; esse padrão pode orientar outras telas sem remover capacidades.
+
+## Backlog UX — lançamentos rápidos e consecutivos (2026-11-27)
+
+- Estado: planejar e implementar somente após a certificação financeira P0;
+  este registro não autoriza mudanças de interface durante o P0.
+- Referência informada pelo proprietário: vídeo `20261127-2006-11.3344823.mp4`.
+  A referência visual deve ser inspecionada na fase futura antes da implementação.
+- Simplificar o formulário de compra e venda, com busca de ativo, data,
+  quantidade, preço e total claros. Taxas e dados auxiliares ficam em seção
+  expansível. Desktop usa modal proporcional ao conteúdo; mobile preserva
+  leitura e operação sem overflow.
+- Para novas movimentações consecutivas, após confirmação de salvamento local,
+  manter o formulário aberto, preservar data/carteira/operação, limpar os dados
+  da movimentação e devolver foco à busca. Exibir sucesso e o estado real de
+  sincronização. Erro preserva os campos. Edição existente segue fluxo distinto.
+  Limpar não remove movimentações já salvas; cliques repetidos não podem
+  duplicar registros.
+- A fase futura preserva os fluxos de renda fixa, as regras de reconciliação e
+  os contratos financeiros. Validar ao menos dez compras sintéticas
+  consecutivas sem duplicidade e com consistência entre Lançamentos e Ativos,
+  além de teclado físico/virtual, Tab/Enter, temas claro/escuro e os perfis Dell
+  Latitude 5450 e Galaxy S25. Limitar a evidência final a quatro capturas com
+  caminhos absolutos.
