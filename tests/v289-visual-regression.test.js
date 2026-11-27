@@ -875,7 +875,10 @@ test('Relatórios mantém detalhes secundários fechados e abre exportação pel
     assert.equal(await runtime.page.locator('.reports-details').first().getAttribute('open'), null, 'histórico e detalhes devem começar recolhidos');
     const exportDetails = runtime.page.locator('#reports-export-details');
     assert.equal(await exportDetails.getAttribute('open'), null, 'formatos devem aguardar a escolha explícita de exportação');
-    await runtime.page.getByRole('button', { name: 'Exportar' }).click();
+    // O botão "Exportar" duplicado no topo foi intencionalmente removido (f13d481).
+    // A funcionalidade de exportação é acessível pelo summary "Exportar relatórios"
+    // dentro do <details id="reports-export-details"> (desktop e mobile, teclado).
+    await runtime.page.locator('#reports-export-details summary:has-text("Exportar relatórios")').first().click();
     await runtime.page.waitForFunction(() => document.querySelector('#reports-export-details')?.open === true);
     assert.equal(await runtime.page.locator('.reports-export-grid').isVisible(), true, 'ação principal deve revelar relatórios e formatos');
     const firstReport = runtime.page.locator('.reports-export-grid details.report-export-card').first();
