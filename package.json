@@ -65,7 +65,7 @@
     "check:lock": "npm ls --omit=dev --json && echo package-lock.json valid",
     "test:v16-e1": "node --test tests/v16-e1-passive-income-projection.test.js",
     "test:v16-e21": "node --test tests/v16-e21-passive-income-read-contract.test.js",
-    "test:sm189-72-73": "node --test tests/position-reconciliation.test.js tests/reconciliation-engine.test.js && node --test --test-concurrency=1 tests/sm189-72b6-mobile-compact.browser.test.js tests/sm189-72b7-reports-period.browser.test.js tests/sm189-72b7-more-modes.browser.test.js tests/sm189-73-cross-tab-suzb3.browser.test.js",
+    "test:sm189-72-73": "node --test tests/position-reconciliation.test.js tests/reconciliation-engine.test.js && node --test --test-concurrency=1 tests/sm189-72b6-mobile-compact.browser.test.js tests/sm189-72b7-reports-period.browser.test.js tests/sm189-72b7-more-modes.browser.test.js tests/sm189-73-cross-tab-suzb3.browser.test.js tests/sm189-79a-p0-suzb3.browser.test.js",
     "test:sm189-74": "node --test tests/position-baseline.test.js && node --test --test-concurrency=1 tests/sm189-74-schema-compat.browser.test.js tests/sm189-74-reconciliation-flow.browser.test.js tests/sm189-74b-visibility.browser.test.js tests/sm189-74b-matrix.browser.test.js",
     "test:sm189-77e": "node --test tests/financial-scope-guard.test.js && node --test --test-concurrency=1 tests/sm189-77e-responsive-edges.browser.test.js tests/sm189-77e-reports-semantics.browser.test.js",
     "test:sm189-77m": "node --test tests/sm189-77l-save-recovery.test.js tests/sm189-77m-cloud-sync-status.test.js tests/sm189-77m-persistence-negative-controls.test.js && node --test --test-concurrency=1 tests/sm189-77l-save-recovery.browser.test.js tests/sm189-77l-irpf-informational.browser.test.js",

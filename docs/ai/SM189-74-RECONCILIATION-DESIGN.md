@@ -1,6 +1,6 @@
 # SM189.74 — Desenho de conciliação Lançamentos × Posição
 
-Status: DESENHO. Nenhuma regra de persistência foi alterada. Mudanças de schema exigem autorização específica do owner.
+Status: desenho original preservado; implementação P0 em validação local. Nenhuma migração de dados foi executada. O campo opcional `historyProof` é compatível com bases antigas; não o sintetizar para posições importadas ou ambíguas.
 
 ## 1. Estado atual (verificado no código de `index.html`)
 
@@ -81,3 +81,46 @@ Não implementado. Mudança em persistência:
 - Qualquer mudança de fórmula de custo ou resultado existente.
 - Reprocessamento automático de posições.
 - Reforma visual de Ativos e Lançamentos (Unidade C).
+
+## 9. P0 — prova de conteúdo e reavaliação de histórico completo
+
+`incorporatedMovementIds` sozinho não prova que uma operação continua existindo
+com os mesmos valores. Bases antigas que guardam somente IDs passam a ser
+`INCOMPLETE_HISTORY` quando não há movimentação pendente; não são exibidas como
+conciliadas. Se um ID incorporado sumir, o estado também é incompleto.
+
+Uma base `COMPLETE` pode conter `historyProof` com os campos financeiros e de
+identidade de cada evento incorporado. O parser exige correspondência entre
+ticker, carteira, cobertura completa e conjunto de IDs. O motor reexecuta a
+sequência cronológica pelo custo médio já existente e compara quantidade e
+custo da base. Eventos adicionados, editados, excluídos ou duplicados de forma
+conflitante não alteram a posição automaticamente.
+
+Para histórico completo criado a partir dos lançamentos, o usuário confirma
+explicitamente que a lista exibida representa todo o histórico. Na conciliação
+de posição existente, confirmação da correspondência entre valores e seleção
+não basta: há uma confirmação separada de completude. Só quando todos os
+eventos conhecidos estão incorporados e a reprodução coincide com a posição a
+prova completa pode ser gravada. Com prova válida, compra nova pode recalcular
+a posição no mesmo salvamento; edição e exclusão explícitas recalculam a mesma
+sequência. Falha de prova mantém a posição anterior e exige revisão.
+
+Histórico completo rejeita qualquer ID repetido, mesmo com payload idêntico;
+repetições com conteúdo ou estado pendente divergentes retornam conflito. A
+deduplicação antiga por ID permanece somente no caminho sem prova completa e
+não certifica cobertura. Isso evita que uma cópia pendente seja escondida por
+outra cópia do mesmo lançamento.
+
+Renda fixa permanece fora do recálculo genérico de ações. Venda pendente exige
+revisão explícita; após resolução, sua operação entra na prova completa. Editar
+uma venda volta a exigir resolução, sem aplicar a venda silenciosamente.
+Vendas novas confirmadas e edições de operações já incorporadas usam caminhos
+distintos de recálculo, ambos reproduzindo a sequência cronológica inteira.
+
+O custo continua calculado em centavos pelo motor existente e o preço médio
+interno mantém precisão integral. Preço-teto e demais metadados sem efeito no
+evento financeiro não alteram a prova. Cenário sintético permanente: SUZB3,
+21 × R$ 42,85 + 15 × R$ 42,33 = 36 ações e custo R$ 1.534,80; com cotação
+sintética R$ 53,44, valor R$ 1.923,84, resultado não realizado R$ 389,04 e
+rentabilidade 25,35%. Testes funcionais desta implementação ainda dependem do
+runner isolado aprovado; `NOT_TESTED` não equivale a `PASS`.

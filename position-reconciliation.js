@@ -128,19 +128,78 @@
     const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
     return br ? `${br[3]}-${br[2]}-${br[1]}` : text;
   }
+  function movementProof(movement, ticker, walletId) {
+    const id = movementId(movement);
+    const qty = finiteOrNull(movement?.qty);
+    const price = finiteOrNull(movement?.price);
+    const fees = movement?.fees === undefined || movement?.fees === null || String(movement.fees).trim() === '' ? null : finiteOrNull(movement.fees);
+    const date = normalizeIsoDate(movement?.date);
+    if (id === null || !/^\d{4}-\d{2}-\d{2}$/.test(date) || qty === null || qty <= 0 || price === null || price <= 0
+      || movement?.fees !== undefined && movement?.fees !== null && String(movement.fees).trim() !== '' && (fees === null || fees < 0)) return null;
+    return {
+      id,
+      ticker: String(movement?.ticker || '').trim().toUpperCase(),
+      walletId: movement?.walletId === undefined || movement?.walletId === null
+        ? (walletId === undefined || walletId === null ? null : String(walletId))
+        : String(movement.walletId),
+      operation: String(movement?.operation || movement?.op || 'compra').trim().toLowerCase(),
+      date,
+      qty: roundQty(qty),
+      price,
+      fees,
+      type: String(movement?.type || movement?.asset_type || '').trim(),
+      kind: String(movement?.kind || movement?.aporteKind || '').trim().toLowerCase(),
+      isRf: movement?.isRf === true,
+      _ticker: ticker,
+    };
+  }
+  function publicProofEvent(event) {
+    if (!event) return null;
+    const { _ticker, ...publicEvent } = event;
+    return publicEvent;
+  }
+  function proofSignature(event) {
+    return JSON.stringify(event ? publicProofEvent(event) : null);
+  }
+  function proofRow(event) {
+    const op = String(event?.operation || '').toLowerCase();
+    const isSale = SELL.has(op);
+    const isBuy = BUY.has(op) || op === 'compra';
+    return {
+      id: event?.id ?? null,
+      date: String(event?.date || ''),
+      isSale,
+      qty: finiteOrNull(event?.qty),
+      price: finiteOrNull(event?.price),
+      fees: event?.fees ?? null,
+      pending: false,
+      unknown: !isBuy && !isSale || !Number.isFinite(Number(event?.qty)) || Number(event.qty) <= 0
+        || !Number.isFinite(Number(event?.price)) || Number(event.price) <= 0,
+      proof: event,
+    };
+  }
   function normalizeRows(movements, ticker, walletId) {
     const seen = new Set();
+    const signatures = new Map();
     const rows = [];
     let duplicateCount = 0;
+    let duplicateConflictCount = 0;
     let neutralCount = 0;
     for (const m of Array.isArray(movements) ? movements : []) {
       if (!m || String(m.ticker || '').trim().toUpperCase() !== ticker) continue;
       // Lançamento sem walletId pertence à carteira ativa (legado); com walletId diferente, fica de fora.
       if (walletId !== undefined && walletId !== null && m.walletId !== undefined && String(m.walletId) !== String(walletId)) continue;
       const id = movementId(m);
+      const proof = movementProof(m, ticker, walletId);
+      const signature = JSON.stringify({ event: proofSignature(proof), pending: isPending(m) });
       if (id !== null) {
-        if (seen.has(id)) { duplicateCount += 1; continue; }
+        if (seen.has(id)) {
+          duplicateCount += 1;
+          if (signatures.get(id) !== signature) duplicateConflictCount += 1;
+          continue;
+        }
         seen.add(id);
+        signatures.set(id, signature);
       }
       if (isNeutral(m)) { neutralCount += 1; continue; }
       const op = String(m.operation || m.op || 'compra').trim().toLowerCase();
@@ -149,11 +208,11 @@
       const qty = finiteOrNull(m.qty);
       const price = finiteOrNull(m.price);
       const date = normalizeIsoDate(m.date);
-      const unknown = (!isBuy && !isSale) || qty === null || qty <= 0 || date === '' || price === null || price <= 0;
-      rows.push({ id, date, isSale, qty: qty === null ? null : roundQty(qty), price, fees: m.fees, pending: isPending(m), unknown });
+      const unknown = id === null || !proof || (!isBuy && !isSale) || qty === null || qty <= 0 || date === '' || price === null || price <= 0;
+      rows.push({ id, date, isSale, qty: qty === null ? null : roundQty(qty), price, fees: m.fees, pending: isPending(m), unknown, proof: publicProofEvent(proof) });
     }
     rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (String(a.id) < String(b.id) ? -1 : 1)));
-    return { rows, duplicateCount, neutralCount };
+    return { rows, duplicateCount, duplicateConflictCount, neutralCount };
   }
 
   // Custo médio em centavos. Retorna null se alguma venda excede o saldo conhecido (nunca posição negativa).
@@ -184,16 +243,142 @@
     return { qty: result.qty, cost: fromCents(result.costCents), avg_price: avg, avg_exact: avgExact };
   }
 
+  function historyProofFor(rows) {
+    return { version: 1, complete: true, events: rows.map(row => row.proof).filter(Boolean).sort((a, b) => String(a.id).localeCompare(String(b.id))) };
+  }
+  function completeHistoryCheck({ rows, baseline, position = null, duplicateCount = 0, duplicateConflictCount = 0 } = {}) {
+    const fail = (reason, extra = {}) => ({ ok: false, status: 'INCOMPLETE_HISTORY', reason, pendingIds: [], incorporatedIds: [], unresolvedIds: [], ...extra });
+    if (!baseline?.historyProof || baseline.historyProof.version !== 1 || baseline.historyProof.complete !== true) return fail('COMPLETE_HISTORY_PROOF_MISSING');
+    if (duplicateConflictCount) return fail('DUPLICATE_MOVEMENT_CONFLICT');
+    if (duplicateCount) return fail('DUPLICATE_MOVEMENT_ID');
+    const pending = rows.filter(row => row.pending);
+    if (pending.length) return fail('SOURCE_PENDING_RECONCILIATION', { unresolvedIds: pending.map(row => row.id) });
+    const unknown = rows.filter(row => row.unknown || !row.proof);
+    if (unknown.length) return fail('MOVEMENT_FIELDS_UNKNOWN', { unresolvedIds: unknown.map(row => row.id) });
+
+    const expected = new Map((baseline.historyProof.events || []).map(event => [String(event.id), event]));
+    const current = new Map(rows.map(row => [String(row.id), row.proof]));
+    const missing = [...expected.keys()].filter(id => !current.has(id));
+    const changed = [...expected.keys()].filter(id => current.has(id) && proofSignature(expected.get(id)) !== proofSignature(current.get(id)));
+    const additions = [...current.keys()].filter(id => !expected.has(id));
+    if (missing.length) return fail('INCORPORATED_MOVEMENT_MISSING', { unresolvedIds: missing });
+    if (changed.length) return fail('INCORPORATED_MOVEMENT_CHANGED', { unresolvedIds: changed });
+
+    const baseRows = [...expected.values()].map(proofRow).sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+    const baseRun = runAverageCost(0, 0, baseRows);
+    if (!baseRun || baseRun.qty !== roundQty(Number(baseline.quantity)) || baseRun.costCents !== toCents(baseline.totalCost)) {
+      return fail('BASELINE_DERIVED_VALUES_MISMATCH', { incorporatedIds: [...expected.keys()] });
+    }
+    const run = runAverageCost(0, 0, rows);
+    if (!run) return fail('SALE_EXCEEDS_HISTORY', { unresolvedIds: rows.filter(row => row.isSale).map(row => row.id) });
+    const proposed = toProposed(run);
+    const common = {
+      ok: true,
+      status: additions.length ? 'PENDING_RECONCILIATION' : 'CONSISTENT',
+      reason: additions.length ? 'PENDING_MOVEMENTS' : 'COMPLETE_HISTORY_MATCHES',
+      pendingIds: additions,
+      incorporatedIds: [...expected.keys()].sort(),
+      unresolvedIds: [],
+      proposed,
+      realized: fromCents(run.realizedCents),
+      additions,
+    };
+    if (additions.length) return common;
+    if (position && Number.isFinite(Number(position.qty)) && Math.abs(Number(position.qty) - proposed.qty) > EPSILON) {
+      return { ...common, status: 'DIVERGENT', reason: 'POSITION_QUANTITY_MISMATCH' };
+    }
+    if (position && proposed.qty > EPSILON) {
+      const hasExactAverage = Number.isFinite(Number(position.avg_exact));
+      const positionAverage = Number(hasExactAverage ? position.avg_exact : position.avg_price);
+      const proposedAverage = hasExactAverage ? proposed.avg_exact : proposed.avg_price;
+      if (Number.isFinite(positionAverage) && Math.abs(positionAverage - proposedAverage) > (hasExactAverage ? EPSILON : 0.005)) {
+        return { ...common, status: 'DIVERGENT', reason: 'POSITION_COST_MISMATCH' };
+      }
+    }
+    return common;
+  }
+
+  // Só permite reconstituir um histórico completo quando as diferenças coincidem exatamente
+  // com uma ação explícita de adicionar, editar ou excluir feita pelo usuário.
+  function recalculateCompleteHistory({ ticker, walletId, movements = [], baseline = null, change = null } = {}) {
+    const code = String(ticker || '').trim().toUpperCase();
+    const effectiveWalletId = walletId ?? baseline?.walletId;
+    const fail = reason => ({ ok: false, reason, baseline, proposed: null, changed: false });
+    if (!baseline?.historyProof || baseline.coverage !== 'COMPLETE') return fail('COMPLETE_HISTORY_PROOF_MISSING');
+    const normalized = normalizeRows(movements, code, effectiveWalletId);
+    if (normalized.duplicateConflictCount) return fail('DUPLICATE_MOVEMENT_CONFLICT');
+    if (normalized.duplicateCount) return fail('DUPLICATE_MOVEMENT_ID');
+    if (normalized.rows.some(row => row.pending)) return fail('SOURCE_PENDING_RECONCILIATION');
+    if (normalized.rows.some(row => row.unknown || !row.proof)) return fail('MOVEMENT_FIELDS_UNKNOWN');
+    const expected = new Map((baseline.historyProof.events || []).map(event => [String(event.id), event]));
+    const current = new Map(normalized.rows.map(row => [String(row.id), row.proof]));
+    if (expected.size !== (baseline.incorporatedMovementIds || []).length
+      || [...expected.keys()].some(id => !(baseline.incorporatedMovementIds || []).map(String).includes(id))) return fail('BASELINE_HISTORY_PROOF_INVALID');
+    const priorRows = [...expected.values()].map(proofRow).sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+    const priorRun = runAverageCost(0, 0, priorRows);
+    if (!priorRun || priorRun.qty !== roundQty(Number(baseline.quantity)) || priorRun.costCents !== toCents(baseline.totalCost)) return fail('BASELINE_DERIVED_VALUES_MISMATCH');
+    const missing = [...expected.keys()].filter(id => !current.has(id));
+    const changed = [...expected.keys()].filter(id => current.has(id) && proofSignature(expected.get(id)) !== proofSignature(current.get(id)));
+    const additions = [...current.keys()].filter(id => !expected.has(id));
+    const changeType = String(change?.type || '').toUpperCase();
+    const changeId = change?.id == null ? '' : String(change.id);
+    const allowed = new Set();
+    if (changeType === 'ADD' || changeType === 'RESOLVE_SALE') {
+      if (!changeId || missing.length || changed.length || additions.length !== 1 || additions[0] !== changeId) return fail('UNAUTHORIZED_MOVEMENT_CHANGE');
+      const added = current.get(changeId);
+      const allowedOperation = changeType === 'RESOLVE_SALE'
+        ? !!added && SELL.has(added.operation)
+        : !!added && (BUY.has(added.operation) || added.operation === 'compra');
+      if (!added || !allowedOperation || added.isRf || /renda\s*fixa|tesouro|reserva/i.test(added.type)) return fail('UNSUPPORTED_ASSET_TYPE');
+      allowed.add(changeId);
+    } else if (changeType === 'EDIT') {
+      if (!changeId || !expected.has(changeId) || missing.some(id => id !== changeId) || changed.some(id => id !== changeId)
+        || additions.some(id => id !== changeId) || missing.length + changed.length > 1) return fail('UNAUTHORIZED_MOVEMENT_CHANGE');
+      const edited = current.get(changeId);
+      const raw = (Array.isArray(movements) ? movements : []).find(item => movementId(item) === changeId);
+      if (!raw || !edited || edited.isRf || /renda\s*fixa|tesouro|reserva/i.test(edited.type)) return fail('UNSUPPORTED_ASSET_TYPE');
+      allowed.add(changeId);
+    } else if (changeType === 'DELETE') {
+      if (!changeId || !expected.has(changeId) || missing.length !== 1 || missing[0] !== changeId || changed.length || additions.length) return fail('UNAUTHORIZED_MOVEMENT_CHANGE');
+      if ((Array.isArray(movements) ? movements : []).some(item => movementId(item) === changeId)) return fail('UNAUTHORIZED_MOVEMENT_CHANGE');
+      allowed.add(changeId);
+    } else if (missing.length || changed.length || additions.length) {
+      return fail('UNAUTHORIZED_MOVEMENT_CHANGE');
+    }
+
+    // Alterações em qualquer outro evento invalidam a base, mesmo quando a ação explícita era válida.
+    if ([...missing, ...changed, ...additions].some(id => !allowed.has(id))) return fail('UNAUTHORIZED_MOVEMENT_CHANGE');
+    const rows = normalized.rows;
+    const run = runAverageCost(0, 0, rows);
+    if (!run) return fail('SALE_EXCEEDS_HISTORY');
+    const proposed = toProposed(run);
+    const events = historyProofFor(rows);
+    const latestDate = rows.reduce((latest, row) => row.date > latest ? row.date : latest, String(baseline.asOfDate || ''));
+    const nextBaseline = {
+      ...baseline,
+      asOfDate: latestDate,
+      quantity: proposed.qty,
+      totalCost: proposed.cost,
+      coverage: 'COMPLETE',
+      incorporatedMovementIds: events.events.map(event => String(event.id)).sort(),
+      historyProof: events,
+    };
+    const changedBaseline = JSON.stringify(nextBaseline) !== JSON.stringify(baseline);
+    return { ok: true, reason: null, baseline: nextBaseline, proposed, realized: fromCents(run.realizedCents), changed: changedBaseline };
+  }
+
   // Avalia uma ação com base comprovada. Nunca aplica movimentos sem prova: apenas calcula a proposta.
   function reconcileTicker({ ticker, walletId, movements = [], position = null, baseline = null, historyStart = null } = {}) {
     const code = String(ticker || '').trim().toUpperCase();
-    const { rows, duplicateCount, neutralCount } = normalizeRows(movements, code, walletId);
+    const effectiveWalletId = walletId ?? baseline?.walletId;
+    const { rows, duplicateCount, duplicateConflictCount, neutralCount } = normalizeRows(movements, code, effectiveWalletId);
     const positionQty = position && Number.isFinite(Number(position.qty)) ? roundQty(Number(position.qty)) : null;
     const base = { ticker: code, positionQty, duplicateCount, neutralCount, movementCount: rows.length };
     const out = fields => ({ ...base, incorporatedIds: [], pendingIds: [], unresolvedIds: [], proposed: null, realized: 0, ...fields });
     const idsOf = list => list.map(r => r.id);
 
-    if (rows.length === 0) return out({ status: 'UNKNOWN', reason: 'NO_MOVEMENTS' });
+    if (rows.length === 0 && !baseline?.historyProof) return out({ status: 'UNKNOWN', reason: 'NO_MOVEMENTS' });
+    if (duplicateConflictCount) return out({ status: 'INCOMPLETE_HISTORY', reason: 'DUPLICATE_MOVEMENT_CONFLICT' });
 
     const sourcePending = rows.filter(r => r.pending);
     if (sourcePending.length) {
@@ -202,6 +387,16 @@
     const unknownRows = rows.filter(r => r.unknown);
     if (unknownRows.length) {
       return out({ status: 'INCOMPLETE_HISTORY', reason: 'MOVEMENT_FIELDS_UNKNOWN', unresolvedIds: idsOf(unknownRows) });
+    }
+
+    if (baseline?.historyProof) {
+      const checked = completeHistoryCheck({ rows, baseline, position, duplicateCount, duplicateConflictCount });
+      return out({
+        ...checked,
+        incorporatedIds: checked.incorporatedIds || [],
+        pendingIds: checked.pendingIds || [],
+        unresolvedIds: checked.unresolvedIds || [],
+      });
     }
 
     if (!baseline) {
@@ -229,6 +424,10 @@
       else if (row.date <= asOf) unresolved.push(row);
       else pending.push(row);
     }
+    const missingIncorporated = [...incorporatedSet].filter(id => !rows.some(row => String(row.id) === id));
+    if (missingIncorporated.length) {
+      return out({ status: 'INCOMPLETE_HISTORY', reason: 'INCORPORATED_MOVEMENT_MISSING', unresolvedIds: missingIncorporated });
+    }
     if (unresolved.length) {
       return out({
         status: 'INCOMPLETE_HISTORY', reason: 'EARLIER_MOVEMENT_NOT_IN_BASELINE',
@@ -242,17 +441,35 @@
     const proposed = toProposed(run);
     const common = { incorporatedIds: idsOf(incorporated), pendingIds: idsOf(pending), proposed, realized: fromCents(run.realizedCents) };
     if (pending.length) return out({ ...common, status: 'PENDING_RECONCILIATION', reason: 'PENDING_MOVEMENTS' });
-    if (positionQty === null) return out({ ...common, status: 'DIVERGENT', reason: 'POSITION_MISSING' });
-    if (Math.abs(positionQty - proposed.qty) <= EPSILON) return out({ ...common, status: 'CONSISTENT', reason: 'BASELINE_MATCHES' });
-    return out({ ...common, status: 'DIVERGENT', reason: 'QUANTITY_MISMATCH' });
+    return out({ ...common, status: 'INCOMPLETE_HISTORY', reason: 'BASELINE_CONTENT_UNVERIFIED', unresolvedIds: idsOf(incorporated) });
   }
 
   // Confirmação explícita: incorpora as pendências confirmadas, somente como prefixo em ordem de data.
   // Pendências não confirmadas continuam pendentes. Repetir com as mesmas entradas não altera nada (idempotente).
   function applyConfirmedBaseline({ ticker, walletId, movements = [], baseline = null, confirmedIds = [] } = {}) {
     if (!baseline) return { baseline: null, error: 'NO_BASELINE_TO_CONFIRM', changed: false };
+    if (baseline.historyProof) {
+      const checked = reconcileTicker({ ticker, walletId, movements, position: null, baseline });
+      if (checked.status === 'INCOMPLETE_HISTORY') return { baseline, error: 'HISTORY_INCOMPLETE', result: checked, changed: false };
+      const confirmed = new Set((confirmedIds || []).map(String));
+      const selected = (checked.pendingIds || []).filter(id => confirmed.has(String(id)));
+      if (!selected.length) return { baseline, error: null, result: checked, changed: false };
+      const prefix = [];
+      for (const id of checked.pendingIds || []) { if (!confirmed.has(String(id))) break; prefix.push(String(id)); }
+      if (prefix.length !== selected.length) return { baseline, error: 'CONFIRMATION_NOT_IN_DATE_ORDER', result: checked, changed: false };
+      let next = baseline;
+      for (const id of prefix) {
+        const incorporated = new Set((next.historyProof.events || []).map(event => String(event.id)));
+        const scopedMovements = movements.filter(m => incorporated.has(String(m?.id)) || String(m?.id) === id);
+        const result = recalculateCompleteHistory({ ticker, walletId, movements: scopedMovements, baseline: next, change: { type: 'ADD', id } });
+        if (!result.ok) return { baseline, error: result.reason, result: checked, changed: false };
+        next = result.baseline;
+      }
+      const final = reconcileTicker({ ticker, walletId, movements, position: null, baseline: next });
+      return { baseline: next, error: null, result: final, proposed: final.proposed, applied: prefix, changed: true };
+    }
     const result = reconcileTicker({ ticker, walletId, movements, position: null, baseline });
-    if (result.status === 'INCOMPLETE_HISTORY') return { baseline, error: 'HISTORY_INCOMPLETE', result, changed: false };
+    if (result.status === 'INCOMPLETE_HISTORY' && result.reason !== 'BASELINE_CONTENT_UNVERIFIED') return { baseline, error: 'HISTORY_INCOMPLETE', result, changed: false };
     if (result.pendingIds.length === 0) return { baseline, error: null, result, changed: false };
     const confirmed = new Set((confirmedIds || []).map(String));
     const code = String(ticker || '').trim().toUpperCase();
@@ -284,21 +501,61 @@
   // Valores internos em centavos inteiros e quantidades com 6 casas; nada é arredondado antes da baixa.
   function resolvePendingSale({ ticker, walletId, movements = [], baseline = null, saleId } = {}) {
     const code = String(ticker || '').trim().toUpperCase();
+    const effectiveWalletId = walletId ?? baseline?.walletId;
     const id = String(saleId ?? '');
     const fail = (error, extra = {}) => ({ ok: false, error, baseline, saleId: id, ...extra });
-    const raw = (Array.isArray(movements) ? movements : []).find(m => m && String(m.id) === id && String(m.ticker || '').trim().toUpperCase() === code);
+    const raw = (Array.isArray(movements) ? movements : []).find(m => m && String(m.id) === id && String(m.ticker || '').trim().toUpperCase() === code
+      && (effectiveWalletId === undefined || effectiveWalletId === null || m.walletId === undefined || m.walletId === null || String(m.walletId) === String(effectiveWalletId)));
     if (!raw) return fail('SALE_NOT_FOUND');
     if (!baseline) return fail('NO_BASELINE');
     const incorporated = new Set((baseline.incorporatedMovementIds || []).map(String));
-    if (incorporated.has(id)) return fail('SALE_ALREADY_RESOLVED');
     const op = String(raw.operation || raw.op || 'compra').trim().toLowerCase();
     if (!SELL.has(op)) return fail('NOT_A_SALE');
     if (!isPending(raw)) return fail('SALE_NOT_PENDING');
-    const { rows } = normalizeRows(movements, code, walletId);
+    const editsIncludedMovement = incorporated.has(id)
+      && (baseline.historyProof?.events || []).some(event => String(event.id) === id);
+    if (incorporated.has(id) && !editsIncludedMovement) return fail('SALE_ALREADY_RESOLVED');
+    const { rows } = normalizeRows(movements, code, effectiveWalletId);
     const sale = rows.find(r => r.id === id);
     if (!sale || sale.unknown) return fail('MOVEMENT_FIELDS_UNKNOWN');
     const earlier = rows.filter(r => r.id !== id && !incorporated.has(r.id) && (r.date < sale.date || (r.date === sale.date && String(r.id) < id)));
     if (earlier.length) return fail('EARLIER_OPERATION_PENDING', { unresolvedIds: earlier.map(r => r.id) });
+
+    if (baseline.historyProof) {
+      const saleIndex = rows.findIndex(row => row.id === id);
+      const beforeRun = runAverageCost(0, 0, rows.slice(0, saleIndex));
+      if (!beforeRun) return fail('SALE_EXCEEDS_HISTORY');
+      if (sale.qty > beforeRun.qty + EPSILON) return fail('SALE_EXCEEDS_AVAILABLE', { available: beforeRun.qty });
+      const full = sale.qty >= beforeRun.qty - EPSILON;
+      const soldCents = full ? beforeRun.costCents : Math.round(beforeRun.costCents * sale.qty / beforeRun.qty);
+      const qtyAfter = full ? 0 : roundQty(beforeRun.qty - sale.qty);
+      const costAfterCents = full ? 0 : beforeRun.costCents - soldCents;
+      const proceedsCents = Math.round(sale.qty * sale.price * 100);
+      const feesKnown = finiteOrNull(raw.fees) !== null && Number(raw.fees) >= 0;
+      const feesCents = feesKnown ? Math.round(Number(raw.fees) * 100) : 0;
+      const realizedCents = proceedsCents - feesCents - soldCents;
+      const confirmedMovements = movements.map(m => {
+        if (String(m?.id) !== id) return m;
+        const { reconciliationStatus, ...rest } = m;
+        return rest;
+      });
+      const recalculated = recalculateCompleteHistory({
+        ticker: code,
+        walletId: effectiveWalletId,
+        movements: confirmedMovements,
+        baseline,
+        change: { type: editsIncludedMovement ? 'EDIT' : 'RESOLVE_SALE', id },
+      });
+      if (!recalculated.ok) return fail(recalculated.reason);
+      return {
+        ok: true, error: null, saleId: id, baseline: recalculated.baseline,
+        before: { qty: beforeRun.qty, cost: beforeRun.costCents / 100, avg_exact: beforeRun.qty > 0 ? beforeRun.costCents / beforeRun.qty / 100 : 0 },
+        after: { qty: qtyAfter, cost: costAfterCents / 100, avg_exact: qtyAfter > 0 ? costAfterCents / qtyAfter / 100 : 0, avg_price: qtyAfter > 0 ? fromCents(costAfterCents / qtyAfter) : 0 },
+        soldQty: sale.qty, soldCost: soldCents / 100, proceeds: proceedsCents / 100,
+        fees: feesKnown ? Number(raw.fees) : null, feesKnown,
+        realized: realizedCents / 100,
+      };
+    }
 
     const qtyBefore = roundQty(Number(baseline.quantity) || 0);
     const costBeforeCents = toCents(baseline.totalCost || 0);
@@ -319,8 +576,9 @@
       totalCost: costAfterCents / 100,
       incorporatedMovementIds: [...new Set([...incorporated, id])].sort(),
     };
+    const resolvedBaseline = next;
     return {
-      ok: true, error: null, saleId: id, baseline: next,
+      ok: true, error: null, saleId: id, baseline: resolvedBaseline,
       before: { qty: qtyBefore, cost: costBeforeCents / 100, avg_exact: qtyBefore > 0 ? costBeforeCents / qtyBefore / 100 : 0 },
       after: { qty: qtyAfter, cost: costAfterCents / 100, avg_exact: qtyAfter > 0 ? costAfterCents / qtyAfter / 100 : 0, avg_price: qtyAfter > 0 ? fromCents(costAfterCents / qtyAfter) : 0 },
       soldQty: sale.qty, soldCost: soldCents / 100, proceeds: proceedsCents / 100,
@@ -335,11 +593,21 @@
     const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
     if (!confirmedComplete) return fail('HISTORY_NOT_CONFIRMED');
     if ((existingAssets || []).some(a => String(a?.ticker || '').trim().toUpperCase() === code)) return fail('ASSET_ALREADY_EXISTS');
-    const { rows } = normalizeRows(movements, code, walletId);
+    const explicitWalletIds = new Set((Array.isArray(movements) ? movements : [])
+      .filter(m => m && String(m.ticker || '').trim().toUpperCase() === code && m.walletId !== undefined && m.walletId !== null)
+      .map(m => String(m.walletId)));
+    if (walletId === undefined || walletId === null) {
+      if (explicitWalletIds.size > 1) return fail('WALLET_SCOPE_AMBIGUOUS');
+      walletId = [...explicitWalletIds][0] ?? null;
+    }
+    const { rows, duplicateCount, duplicateConflictCount } = normalizeRows(movements, code, walletId);
     if (rows.length === 0) return fail('NO_MOVEMENTS');
+    if (duplicateConflictCount) return fail('DUPLICATE_MOVEMENT_CONFLICT');
+    if (duplicateCount) return fail('DUPLICATE_MOVEMENT_ID');
     if (rows.some(r => r.isSale)) return fail('HISTORY_HAS_SALES');
     if (rows.some(r => r.unknown)) return fail('MOVEMENT_FIELDS_UNKNOWN');
     if (rows.some(r => r.pending)) return fail('SOURCE_PENDING_RECONCILIATION');
+    if (rows.some(r => r.proof?.isRf || /renda\s*fixa|tesouro|reserva/i.test(r.proof?.type || ''))) return fail('UNSUPPORTED_ASSET_TYPE');
     const run = runAverageCost(0, 0, rows);
     if (!run || run.qty <= EPSILON) return fail('NO_POSITION_FROM_HISTORY');
     const ids = rows.map(r => r.id).sort();
@@ -355,6 +623,7 @@
           version: 1, walletId: walletId ?? null, ticker: code, origin: 'MANUAL',
           asOfDate: rows[rows.length - 1].date, quantity: run.qty, totalCost: run.costCents / 100,
           coverage: 'COMPLETE', incorporatedMovementIds: ids,
+          historyProof: historyProofFor(rows),
         },
       },
     };
@@ -396,5 +665,5 @@
     return { ...base, status: 'CONFIRMED', reason: null, sales, realizedTotal: realizedCents / 100 };
   }
 
-  return { evaluateTicker, evaluatePortfolio, reconcileTicker, applyConfirmedBaseline, resolvePendingSale, createPositionFromHistory, realizedFromHistory, EPSILON };
+  return { evaluateTicker, evaluatePortfolio, reconcileTicker, recalculateCompleteHistory, applyConfirmedBaseline, resolvePendingSale, createPositionFromHistory, realizedFromHistory, EPSILON };
 }));

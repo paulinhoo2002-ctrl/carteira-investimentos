@@ -70,6 +70,8 @@ function buildContext(initialState = {}) {
     document: { getElementById: () => null },
     toast: (message, color) => { counters.toasts.push({ message, color }); },
     save: () => { counters.save += 1; },
+    snapshotFinancialImportState: () => ({ valid: true }),
+    persistFinancialImportState: () => true,
     render: () => { counters.render += 1; },
     alert: () => { counters.alert += 1; },
     confirm: () => { counters.confirm += 1; return true; },
@@ -91,7 +93,7 @@ function buildContext(initialState = {}) {
   for (const dep of ['isReconciliationPendingMovement', 'cleanAssetCode', 'tickerValidoB3', 'financialSyncUpdatedAllTickers']) {
     vm.runInNewContext(extractNamedFunction(INDEX_HTML, dep), context, { filename: `movement-id-dep-${dep}.js` });
   }
-  const editBlock = extractFunctionBlock(INDEX_HTML, 'function clP(){', 'function toggleAportesHistory(){');
+  const editBlock = extractFunctionBlock(INDEX_HTML, 'function clP(){', 'function tgD(){');
   vm.runInNewContext(editBlock, context, { filename: 'movement-id-edit-block.js' });
 
   const historyBlock = extractFunctionBlock(INDEX_HTML, 'function deleteMovementLaunch(id,sourceType){', 'function aporteHistoryCard(row){');
@@ -261,7 +263,7 @@ test('deleteMovementLaunch exclui aporte com ID string', () => {
   context.deleteMovementLaunch('1002', 'aporte');
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, 1001);
-  assert.ok(toastMessages(counters).includes('Lançamento excluído e posição recalculada.'));
+  assert.ok(toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -271,12 +273,12 @@ test('deleteMovementLaunch com ID inexistente nao grava e nao mostra sucesso', (
   context.deleteMovementLaunch('9999', 'provento');
   assert.deepEqual(context.S.proventos, before.proventos);
   assert.equal(counters.save, 0);
-  assert.ok(!toastMessages(counters).includes('Lançamento excluído e posição recalculada.'));
+  assert.ok(!toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_PROVENTO));
   context.deleteMovementLaunch('9999', 'aporte');
   assert.deepEqual(context.S.aportes, before.aportes);
   assert.equal(counters.syncAssets, 0);
-  assert.ok(!toastMessages(counters).includes('Lançamento excluído e posição recalculada.'));
+  assert.ok(!toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_APORTE));
 });
 

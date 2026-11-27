@@ -96,6 +96,7 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
       assert.equal(await confirm.isDisabled(), true, 'confirmação começa desabilitada');
       await page.locator('[data-recon-inc="7000"]').check();
       await page.locator('[data-recon-app="7001"]').check();
+      await page.locator('#recon-complete-history').check();
       assert.equal(await confirm.isDisabled(), true, 'sem o reconhecimento explícito continua desabilitada');
       await page.locator('#recon-ack').check();
       assert.equal(await confirm.isDisabled(), false, 'habilita após seleção válida e reconhecimento');
@@ -122,6 +123,7 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
       await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
       await page.locator('[data-recon-inc="7000"]').check();
       await page.locator('[data-recon-app="7001"]').check();
+      await page.locator('#recon-complete-history').check();
       await page.locator('#recon-ack').check();
       await page.locator('#recon-confirm').click();
       await page.evaluate(() => { syncAssetsFromAportes(false, true); syncAssetsFromAportes(false, true); render(); });
@@ -143,6 +145,7 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
       await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
       await page.locator('[data-recon-inc="7000"]').check();
       await page.locator('[data-recon-app="7001"]').check();
+      await page.locator('#recon-complete-history').check();
       await page.locator('#recon-ack').check();
       await page.locator('#recon-confirm').click();
       // O modo de teste local não grava em armazenamento do navegador (save retorna antes do localStorage).
@@ -169,7 +172,7 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
     }
   });
 
-  test('cenário E: nova compra posterior à base fica pendente e só a nova entra após confirmação', async () => {
+  test('cenário E: nova compra posterior a uma base completa atualiza Ativos no mesmo salvamento, sem duplicar', async () => {
     const { ctx, page, errors } = await openApp();
     try {
       await page.evaluate(SETUP);
@@ -177,26 +180,25 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
       await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
       await page.locator('[data-recon-inc="7000"]').check();
       await page.locator('[data-recon-app="7001"]').check();
+      await page.locator('#recon-complete-history').check();
       await page.locator('#recon-ack').check();
       await page.locator('#recon-confirm').click();
       await page.evaluate(() => {
-        S.aportes.unshift({ id: '7002', ticker: 'SUZB3', type: 'Ação', sector: 'Papel e celulose', date: '2026-08-25', qty: 5, price: 40, totalValue: 200, operation: 'compra', source: 'manual' });
-        save(); render();
+        const movement={ id: '7002', ticker: 'SUZB3', type: 'Ação', sector: 'Papel e celulose', date: '2026-08-25', qty: 5, price: 40, totalValue: 200, operation: 'compra', source: 'manual' };
+        S.aportes.unshift(movement);
+        syncAssetsFromAportes(false,true,{}, {type:'ADD',id:'7002',previous:null,next:movement});
       });
       await page.evaluate(() => document.querySelectorAll('details[data-asset-group]').forEach(d => { d.open = true; }));
-      const before = await snapshot(page);
-      assert.equal(before.qty, 36, 'nova compra ainda não altera a posição');
-      assert.equal(before.status, 'PENDING_RECONCILIATION');
-      assert.deepEqual(before.pending, ['7002'], 'só a nova operação está pendente');
-      await page.evaluate(() => document.querySelectorAll('details[data-asset-group]').forEach(d => { d.open = true; }));
-      await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
-      await page.locator('[data-recon-app="7002"]').check();
-      await page.locator('#recon-ack').check();
-      await page.locator('#recon-confirm').click();
       const after = await snapshot(page);
       assert.equal(after.qty, 41);
       assert.equal(Math.round(after.invested * 100) / 100, 1734.80, 'custo acumulado com a nova compra');
       assert.equal(after.status, 'CONSISTENT');
+      assert.deepEqual(after.pending, []);
+      assert.deepEqual(after.baseline.incorporatedMovementIds, ['7000','7001','7002']);
+      await page.evaluate(() => { syncAssetsFromAportes(false,true); syncAssetsFromAportes(false,true); });
+      const repeated = await snapshot(page);
+      assert.equal(repeated.qty, 41, 'repetir sincronização não duplica');
+      assert.equal(repeated.baseline.totalCost, 1734.80);
       assert.deepEqual(errors, []);
     } finally {
       await ctx.close();
@@ -229,6 +231,7 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
       await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
       await page.locator('[data-recon-inc="7000"]').check();
       await page.locator('[data-recon-app="7001"]').check();
+      await page.locator('#recon-complete-history').check();
       await page.locator('#recon-ack').check();
       await page.locator('#recon-confirm').click();
       const cross = await page.evaluate(() => {
@@ -257,6 +260,7 @@ test.describe('SM189.74B — conciliação SUZB3 (aceitação local)', () => {
       await page.locator('.recon-chip[data-ticker="SUZB3"]:visible').click();
       await page.locator('[data-recon-inc="7000"]').check();
       await page.locator('[data-recon-app="7001"]').check();
+      await page.locator('#recon-complete-history').check();
       await page.locator('#recon-ack').check();
       await page.locator('#recon-confirm').click();
       await page.evaluate(() => { go('aportes'); }); await page.locator('button', { hasText: 'Extrato' }).first().click(); await page.evaluate(() => document.querySelectorAll('details.ag').forEach(d => { d.open = true; }));

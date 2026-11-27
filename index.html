@@ -26087,12 +26087,18 @@ function financialSyncUpdatedAllTickers(syncResult,tickers){
   const expected=[...new Set((tickers||[]).map(cleanAssetCode).filter(Boolean))];
   return expected.length>0 && expected.every(ticker=>updated.has(ticker));
 }
-function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker={}){
+function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker={},movementChange=null){
   if(typeof isLocalTestReadOnlyMode==='function' && isLocalTestReadOnlyMode()) return;
   if(isProtectedReadOnlyQaBoot()) return;
   const incompleteCoverage=new Map();
   const blockedTickers=new Set();
   const hasCompleteCoverage=ticker=>{
+    const asset=(S.assets||[]).find(item=>cleanAssetCode(item?.ticker||'')===cleanAssetCode(ticker));
+    const parsed=asset&&window.PositionBaseline?.parseBaseline(asset.reconciliationBaseline);
+    if(parsed?.ok&&parsed.baseline?.historyProof?.complete===true){
+      const result=window.PositionReconciliation?.reconcileTicker?.({ticker, movements:movementsByTicker.get(ticker)||[], position:{qty:Number(asset.qty),avg_price:Number(asset.avg_price)}, baseline:parsed.baseline});
+      if(result?.status==='CONSISTENT') return true;
+    }
     const coverage=coverageByTicker?.[ticker];
     const history=coverage?.history;
     const rows=movementsByTicker.get(ticker)||[];
@@ -26129,6 +26135,27 @@ function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker=
     if(!movementsByTicker.has(ticker)) movementsByTicker.set(ticker,[]);
     movementsByTicker.get(ticker).push(movement);
   });
+  let mutationResult=null;
+  if(movementChange&&window.PositionReconciliation?.recalculateCompleteHistory){
+    const id=String(movementChange.id??'');
+    const beforeTicker=cleanAssetCode(movementChange.previous?.ticker||movementChange.next?.ticker||'');
+    const afterTicker=cleanAssetCode(movementChange.next?.ticker||movementChange.previous?.ticker||'');
+    if(id&&beforeTicker&&beforeTicker===afterTicker){
+      const index=(S.assets||[]).findIndex(asset=>cleanAssetCode(asset?.ticker||'')===beforeTicker);
+      const asset=index>=0?S.assets[index]:null;
+      const parsed=asset&&window.PositionBaseline?.parseBaseline(asset.reconciliationBaseline);
+      if(parsed?.ok&&parsed.baseline?.historyProof?.complete===true){
+        const result=window.PositionReconciliation.recalculateCompleteHistory({
+          ticker:beforeTicker,walletId:parsed.baseline.walletId,movements:movementsByTicker.get(beforeTicker)||[],baseline:parsed.baseline,
+          change:{type:movementChange.type,id},
+        });
+        mutationResult={ok:result.ok,reason:result.reason||null,ticker:beforeTicker,id};
+        if(result.ok){
+          S.assets=S.assets.map((item,i)=>i===index?{...item,qty:result.proposed.qty,avg_price:result.proposed.avg_exact,reconciliationBaseline:result.baseline}:item);
+        }
+      }
+    }
+  }
   const existingAssetsByTicker=new Map();
   const keep={};
   (S.assets||[]).forEach(asset=>{
@@ -26307,7 +26334,8 @@ function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker=
       quoteSource:isRF?(old.quoteSource||g.quoteSource||'manual'):old.quoteSource,
       quoteUpdatedAt:old.quoteUpdatedAt||g.quoteUpdatedAt||'',
       source:isRF?(g.source||old.source||'manual-rf'):old.source,
-      decision:isRF?(g.decision||old.decision||old.note||old.observation||''):old.decision
+      decision:isRF?(g.decision||old.decision||old.note||old.observation||''):old.decision,
+      reconciliationBaseline:old.reconciliationBaseline
     };
   }).sort((a,b)=>a.ticker.localeCompare(b.ticker));
   if(window.ProtectedRfReconstruction?.reconstructRfPosition){
@@ -26349,10 +26377,13 @@ function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker=
     ? `Posições preservadas em ${incompleteCoverage.size} ativo(s): histórico ou dados da movimentação sem cobertura suficiente.`
     : '✅ Carteira recalculada pelos aportes!');
   render();
+  const updatedTickers=new Set(recalculatedTickers);
+  if(mutationResult?.ok&&mutationResult.ticker) updatedTickers.add(mutationResult.ticker);
   return Object.freeze({
     status:blockedTickers.size?'PARTIAL':'RECALCULATED',
     coverage:Object.freeze(Object.fromEntries([...incompleteCoverage].map(([ticker,coverage])=>[ticker,Object.freeze({status:coverage.status,blockers:Object.freeze([...coverage.blockers])})]))),
-    recalculatedTickers:Object.freeze(recalculatedTickers),
+    recalculatedTickers:Object.freeze([...updatedTickers]),
+    mutation:mutationResult?Object.freeze(mutationResult):null,
   });
 }
 function qtyAtDate(ticker,refDate){
@@ -33688,6 +33719,12 @@ const RECON_REASON_TEXT = {
   PENDING_MOVEMENTS: 'Há lançamentos posteriores à base que ainda não foram aplicados.',
   EARLIER_MOVEMENT_NOT_IN_BASELINE: 'Há lançamentos anteriores à data-base que não foram marcados como incluídos.',
   MOVEMENT_FIELDS_UNKNOWN: 'Algum lançamento tem quantidade, preço ou data desconhecidos.',
+  INCORPORATED_MOVEMENT_MISSING: 'Um lançamento marcado como incorporado não está mais no histórico. A posição foi preservada para revisão.',
+  INCORPORATED_MOVEMENT_CHANGED: 'O conteúdo de um lançamento incorporado mudou. A posição foi preservada para revisão.',
+  DUPLICATE_MOVEMENT_CONFLICT: 'Há lançamentos com o mesmo identificador e conteúdos diferentes. A posição foi preservada.',
+  DUPLICATE_MOVEMENT_ID: 'Há lançamentos repetidos com o mesmo identificador. A posição foi preservada para revisão.',
+  BASELINE_CONTENT_UNVERIFIED: 'Os identificadores existem, mas o conteúdo histórico completo não foi comprovado. A posição foi preservada.',
+  BASELINE_DERIVED_VALUES_MISMATCH: 'A prova histórica não corresponde à quantidade e ao custo da base. A posição foi preservada.',
   SALE_EXCEEDS_HISTORY: 'Uma venda supera a quantidade conhecida. Nenhuma posição negativa foi criada.',
   SOURCE_PENDING_RECONCILIATION: 'Há lançamento marcado como pendente de reconciliação.',
   HISTORY_START_UNKNOWN: 'Início do histórico não comprovado. A posição não pode ser declarada completa.',
@@ -33711,7 +33748,7 @@ function reconEvaluateAsset(asset, aportes){
   const qty = Number(asset.qty);
   const movements = (aportes || []).filter(m => cleanAssetCode(m?.ticker || '') === ticker);
   return {
-    ...eng.reconcileTicker({ ticker, movements, position: Number.isFinite(qty) ? { qty } : null, baseline: parsed.ok ? parsed.baseline : null }),
+    ...eng.reconcileTicker({ ticker, movements, position: Number.isFinite(qty) ? { qty, avg_price: Number(asset.avg_price) } : null, baseline: parsed.ok ? parsed.baseline : null }),
     baselineError: parsed.ok ? null : parsed.reason,
   };
 }
@@ -33831,14 +33868,29 @@ function reconSelectionBaseline(asset, movements, incorporatedIds){
 function reconPreviewModel(asset, movements, draft){
   const eng = reconEngine();
   if (!eng) return { error: 'ENGINE_UNAVAILABLE' };
-  const sel = reconSelectionBaseline(asset, movements, draft.incorporated);
+  const parsedBaseline=window.PositionBaseline.parseBaseline(asset.reconciliationBaseline);
+  const previous=parsedBaseline.ok?parsedBaseline.baseline:null;
+  const selectedIds=[...draft.incorporated].map(String).sort();
+  const previousIds=(previous?.incorporatedMovementIds||[]).map(String).sort();
+  const sel = previous?.historyProof&&JSON.stringify(selectedIds)===JSON.stringify(previousIds)
+    ? {baseline:previous}
+    : reconSelectionBaseline(asset, movements, draft.incorporated);
   if (sel.error) return { error: sel.error, detail: sel };
   const applied = eng.applyConfirmedBaseline({ ticker: asset.ticker, movements, baseline: sel.baseline, confirmedIds: [...draft.applied] });
   if (applied.error && !(applied.error === 'NOTHING_CONFIRMED' && draft.applied.size === 0)) return { error: applied.error };
   const finalBaseline = applied.changed ? applied.baseline : sel.baseline;
   const proposed = applied.changed ? applied.proposed : { qty: sel.baseline.quantity, cost: sel.baseline.totalCost, avg_price: sel.baseline.quantity > 0 ? Math.round((reconCents(sel.baseline.totalCost) / sel.baseline.quantity)) / 100 : 0, avg_exact: sel.baseline.quantity > 0 ? sel.baseline.totalCost / sel.baseline.quantity : 0 };
   const pendingIds = movements.map(m => String(m.id)).filter(id => !finalBaseline.incorporatedMovementIds.includes(id));
-  return { baseline: finalBaseline, proposed, pendingIds, applied: applied.changed ? applied.applied : [] };
+  let confirmedBaseline=finalBaseline;
+  if(draft.confirmCompleteHistory){
+    const allIds=movements.filter(m=>!isNeutralMovement(m)).map(m=>String(m.id)).sort();
+    const incorporated=[...finalBaseline.incorporatedMovementIds].map(String).sort();
+    if(JSON.stringify(allIds)!==JSON.stringify(incorporated)) return {error:'COMPLETE_HISTORY_NOT_INCLUDED'};
+    const complete=eng.createPositionFromHistory({ticker:asset.ticker, movements, walletId:finalBaseline.walletId, existingAssets:[], confirmedComplete:true});
+    if(!complete.ok||complete.asset.qty!==proposed.qty||complete.asset.reconciliationBaseline.totalCost!==proposed.cost) return {error:'COMPLETE_HISTORY_CANNOT_BE_PROVED'};
+    confirmedBaseline={...finalBaseline,coverage:'COMPLETE',historyProof:complete.asset.reconciliationBaseline.historyProof};
+  }
+  return { baseline: confirmedBaseline, proposed, pendingIds, applied: applied.changed ? applied.applied : [] };
 }
 function reconPendingSalesHtml(asset){
   const code = cleanAssetCode(asset.ticker || '');
@@ -33872,6 +33924,7 @@ function reconDialogHtml(asset, movements, draft){
     ${reconPendingSalesHtml(asset)}
     <section aria-labelledby="recon-preview-title"><h3 id="recon-preview-title">Revisão</h3><div id="recon-preview" aria-live="polite">${reconPreviewHtml(asset, movements, draft)}</div></section>
     <label class="recon-ack"><input type="checkbox" id="recon-ack" ${draft.confirmAck ? 'checked' : ''} onchange="reconToggle('ack','',this.checked)"> Confirmo que a posição atual corresponde às movimentações marcadas como incluídas.</label>
+    <label class="recon-ack"><input type="checkbox" id="recon-complete-history" ${draft.confirmCompleteHistory ? 'checked' : ''} onchange="reconToggle('complete','',this.checked)"> Confirmo que todos os lançamentos deste ativo nesta carteira estão listados e representam o histórico completo.</label>
     <p class="recon-note">${isLocalTestMode() ? 'Ambiente de teste local: a confirmação grava somente aqui.' : 'Confirmação de conciliação indisponível neste ambiente nesta etapa.'}</p>
     <div class="recon-actions"><button type="button" class="btn bgh" onclick="closeReconciliationDialog()">Cancelar</button>
       <button type="button" class="btn bp" id="recon-confirm" onclick="reconConfirm()" disabled>Confirmar base</button></div>
@@ -33899,6 +33952,7 @@ function reconRefresh(){
 function reconToggle(kind, id, checked){
   const d = window.__reconDraft; if (!d) return;
   if (kind === 'ack') { d.confirmAck = !!checked; return reconRefresh(); }
+  if (kind === 'complete') { d.confirmCompleteHistory = !!checked; return reconRefresh(); }
   const set = kind === 'inc' ? d.incorporated : d.applied;
   if (checked) set.add(String(id)); else set.delete(String(id));
   reconRefresh();
@@ -33908,7 +33962,7 @@ function openReconciliationDialog(ticker){
   const asset = (S.assets || []).find(a => cleanAssetCode(a.ticker || '') === code);
   if (!asset) { toast('Posição não encontrada.'); return; }
   const state = reconAssetState(asset);
-  window.__reconDraft = { ticker: code, assetId: asset.id, expected: { qty: Number(asset.qty), avg: Number(asset.avg_price) }, incorporated: new Set(state.incorporatedIds || []), applied: new Set(), confirmAck: false };
+  window.__reconDraft = { ticker: code, assetId: asset.id, expected: { qty: Number(asset.qty), avg: Number(asset.avg_price) }, incorporated: new Set(state.incorporatedIds || []), applied: new Set(), confirmAck: false, confirmCompleteHistory: false };
   let dlg = document.getElementById('recon-dialog');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recon-dialog'; dlg.className = 'recon-dialog'; document.body.appendChild(dlg); }
   dlg.innerHTML = reconDialogHtml(asset, reconMovementsOf(code), window.__reconDraft);
@@ -35673,13 +35727,12 @@ function sortedAporteRows(rows=filteredAporteRows()){
   });
 }
 function deleteMovementLaunch(id,sourceType){
-  if(!canEditFromThisTab('excluir lançamento')) return;
   const type=String(sourceType||'aporte').toLowerCase();
-  if(type!=='provento'&&isReconciliationPendingMovement((S.aportes||[]).find(a=>String(a.id)===String(id)))){
-    toast('Movimentação PENDENTE DE RECONCILIAÇÃO preservada no ledger até revisão.','#fbbf24');
+  if(type!=='provento'){
+    rmP(id,'Deseja excluir este lançamento? Esta ação não pode ser desfeita.');
     return;
   }
-  const removedTicker=cleanAssetCode((S.aportes||[]).find(a=>String(a.id)===String(id))?.ticker||'');
+  if(!canEditFromThisTab('excluir lançamento')) return;
   if(!confirm('Deseja excluir este lançamento? Esta ação não pode ser desfeita.')) return;
   if(type==='provento'){
     const before=(S.proventos||[]).length;
@@ -40917,6 +40970,7 @@ function svP(){
   }
   if(!ti||qt<=0||pr<=0){ alert('Preencha Ativo/Ticker, Quantidade e Preço.'); return; }
   const reg={id:S.editPId||Date.now(), operation:isReserve?(reserveMode==='saida'?'reserva-saida':'reserva-entrada'):op, ticker:ti, qty:isReserve?1:qt, price:pr, date:dt, decision:dc, type:ty, sector:se};
+  const previousMovement=S.editPId?(S.aportes||[]).find(a=>String(a.id)===String(S.editPId))||null:null;
   if(isReserve){
     reg.reserveTarget=reserveTarget;
     reg.reserveMode=reserveMode;
@@ -40924,40 +40978,44 @@ function svP(){
     reg.sector=reserveTarget==='pessoal'?'Pessoal':'Bolsa';
   }
   const pendingSale=!isReserve&&op==='venda';
-  const ledgerSnapshot=pendingSale?snapshotFinancialImportState(['aportes','assets','wallets','activeWalletId','learnMeta']):null;
   if(pendingSale){
     const blocker=pendingSaleIdentityBlocker(ti,S.editPId||'');
     if(blocker){ toast(blocker,'#f87171'); return; }
     reg.reconciliationStatus='PENDING_RECONCILIATION';
-    if(!ledgerSnapshot){ toast('Não foi possível preparar a gravação segura. Nenhuma venda foi aplicada.','#f87171'); return; }
   }
+  const ledgerSnapshot=snapshotFinancialImportState(['aportes','assets','wallets','activeWalletId','learnMeta']);
+  if(!ledgerSnapshot){ toast('Não foi possível preparar a gravação segura. Nenhuma operação foi aplicada.','#f87171'); return; }
   if(S.editPId){ S.aportes=S.aportes.map(a=>String(a.id)===String(S.editPId)?reg:a); }
   else { S.aportes.unshift(reg); }
   rememberScroll();
   S.showP=false; S.editPId=null; S._fp=null;
   if(!isReserve) learnTickerMeta(ti, ty, se, true);
-  const syncResult=syncAssetsFromAportes(false,!pendingSale);
-  if(pendingSale&&!persistFinancialImportState(ledgerSnapshot)){ render(); toast('A gravação da venda não foi confirmada; estado anterior restaurado e novas gravações bloqueadas.','#f87171'); return; }
+  const syncResult=syncAssetsFromAportes(false,false,{}, {type:wasEdit?'EDIT':'ADD',id:String(reg.id),previous:previousMovement,next:reg});
+  if(!persistFinancialImportState(ledgerSnapshot)){ render(); toast('A gravação não foi confirmada; operação e posição foram restauradas.','#f87171'); return; }
   if(pendingSale) toast('Venda registrada como PENDENTE DE RECONCILIAÇÃO. Quantidade, custo médio e patrimônio foram preservados.','#fbbf24');
   else if(!financialSyncUpdatedAllTickers(syncResult,[ti])&&!isReserve) toast('Lançamento salvo no histórico; posição e custo médio preservados porque a cobertura não foi comprovada.','#fbbf24');
   else toast(`✅ ${isReserve? (reserveMode==='saida'?'Saída':'Reserva') : (op==='venda'?'Venda':'Compra')} de ${ti} registrada!`);
   fetchQuotes(false);
   scheduleAutoProventosGratis('aporte');
 }
-function rmP(id){
+function rmP(id,confirmationMessage='Remover esta operação? A posição só será recalculada se a cobertura histórica estiver comprovada.'){
   if(!canEditFromThisTab('excluir operação')) return;
   const idStr=String(id);
   if(isReconciliationPendingMovement((S.aportes||[]).find(a=>String(a.id)===idStr))){
     toast('Movimentação PENDENTE DE RECONCILIAÇÃO preservada no ledger até revisão.','#fbbf24');
     return;
   }
-  if(!confirm('Remover esta operação? A posição só será recalculada se a cobertura histórica estiver comprovada.')) return;
-  const removedTicker=cleanAssetCode((S.aportes||[]).find(a=>String(a.id)===String(idStr))?.ticker||'');
+  if(!confirm(confirmationMessage)) return;
+  const removedMovement=(S.aportes||[]).find(a=>String(a.id)===String(idStr))||null;
+  const removedTicker=cleanAssetCode(removedMovement?.ticker||'');
+  const deleteSnapshot=snapshotFinancialImportState(['aportes','assets','wallets','activeWalletId','learnMeta']);
+  if(!deleteSnapshot){ toast('Não foi possível preparar a exclusão segura. Nenhuma operação foi removida.','#f87171'); return; }
   const before=(S.aportes||[]).length;
   S.aportes=(S.aportes||[]).filter(a=>String(a.id)!==idStr);
   if(before===S.aportes.length){ toast('⚠️ Nenhuma operação encontrada com esse identificador.','#f87171'); return; }
   if(String(S.editPId||'')===idStr){ S.editPId=null; S.showP=false; S._fp=null; }
-  const syncResult=syncAssetsFromAportes(false);
+  const syncResult=syncAssetsFromAportes(false,false,{}, {type:'DELETE',id:idStr,previous:removedMovement,next:null});
+  if(!persistFinancialImportState(deleteSnapshot)){ render(); toast('A exclusão não foi confirmada; operação e posição foram restauradas.','#f87171'); return; }
   toast(financialSyncUpdatedAllTickers(syncResult,[removedTicker]) ? 'Operação removida e posição recalculada.' : 'Operação removida; posição preservada por falta de cobertura completa.');
   scheduleAutoProventosGratis('remove-aporte');
 }

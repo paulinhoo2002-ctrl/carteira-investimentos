@@ -3,7 +3,8 @@
 // Regras em docs/ai/SM189-74-RECONCILIATION-DESIGN.md.
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { reconcileTicker, applyConfirmedBaseline } = require('../position-reconciliation.js');
+const { reconcileTicker, applyConfirmedBaseline, createPositionFromHistory, recalculateCompleteHistory, resolvePendingSale } = require('../position-reconciliation.js');
+const { parseBaseline } = require('../position-baseline.js');
 
 const T = 'SUZB3';
 const buy = (id, date, qty, price, extra = {}) => ({ id, ticker: T, operation: 'compra', date, qty, price, ...extra });
@@ -35,12 +36,13 @@ test('segunda compra sem base comprovada fica PENDING e não altera a posição 
   assert.equal(r.positionQty, 21, 'posição preservada');
 });
 
-test('compra já incorporada à base não é aplicada de novo', () => {
+test('ids incorporados sem prova do conteúdo não declaram a posição CONSISTENT', () => {
   const r = reconcileTicker({ ticker: T, movements: [B1], position: { qty: 21 }, baseline: BASE_05 });
   assert.deepEqual(r.incorporatedIds, ['7000']);
   assert.deepEqual(r.pendingIds, []);
   assert.equal(r.proposed.qty, 21, 'quantidade da base sem somar a compra de novo');
-  assert.equal(r.status, 'CONSISTENT');
+  assert.equal(r.status, 'INCOMPLETE_HISTORY');
+  assert.equal(r.reason, 'BASELINE_CONTENT_UNVERIFIED');
 });
 
 test('compra posterior à base e ainda não incorporada fica pendente e é calculada, não aplicada', () => {
@@ -120,7 +122,8 @@ test('sincronização repetida não duplica: aplicar a confirmação duas vezes 
   assert.equal(first.baseline.quantity, 36);
   assert.equal(first.baseline.totalCost, 1534.80);
   const check = reconcileTicker({ ticker: T, movements: movs, position: { qty: 36 }, baseline: second.baseline });
-  assert.equal(check.status, 'CONSISTENT');
+  assert.equal(check.status, 'INCOMPLETE_HISTORY');
+  assert.equal(check.reason, 'BASELINE_CONTENT_UNVERIFIED');
   assert.equal(check.proposed.qty, 36);
   void confirmed;
 });
@@ -198,4 +201,194 @@ test('datas de venda em dd/mm/aaaa são ordenadas como aaaa-mm-dd (confirmação
   const compra = buy('7002', '2026-08-14', 15, 42.33);
   const r = reconcileTicker({ ticker: T, movements: [venda, compra], position: { qty: 21 }, baseline: base });
   assert.deepEqual(r.pendingIds, ['7002', '7009'], 'compra de 14/08 vem antes da venda de 20/08');
+});
+
+function completePosition(movements = [B1, B2]) {
+  return createPositionFromHistory({ ticker: T, movements, confirmedComplete: true }).asset;
+}
+
+test('posição criada com confirmação completa guarda prova de conteúdo e arredondamento financeiro', () => {
+  const asset = completePosition();
+  assert.equal(asset.qty, 36);
+  assert.equal(asset.reconciliationBaseline.totalCost, 1534.80);
+  assert.equal(asset.avg_exact, 42.63333333333333);
+  assert.equal(asset.reconciliationBaseline.historyProof.complete, true);
+  assert.equal(parseBaseline(asset.reconciliationBaseline).ok, true);
+  const check = reconcileTicker({ ticker: T, movements: [B1, B2], position: asset, baseline: asset.reconciliationBaseline });
+  assert.equal(check.status, 'CONSISTENT');
+  const marketValue = asset.qty * 53.44;
+  assert.equal(marketValue, 1923.84);
+  assert.equal(Math.round((marketValue - asset.reconciliationBaseline.totalCost) * 100) / 100, 389.04);
+  assert.equal(Math.round((marketValue / asset.reconciliationBaseline.totalCost - 1) * 10000) / 100, 25.35);
+});
+
+test('histórico completo detecta mudança de conteúdo e exclusão de lançamento já incorporado', () => {
+  const asset = completePosition();
+  const edited = reconcileTicker({ ticker: T, movements: [B1, buy('7001', '2026-08-14', 10, 42.33)], position: asset, baseline: asset.reconciliationBaseline });
+  assert.equal(edited.status, 'INCOMPLETE_HISTORY');
+  assert.equal(edited.reason, 'INCORPORATED_MOVEMENT_CHANGED');
+  const deleted = reconcileTicker({ ticker: T, movements: [B1], position: asset, baseline: asset.reconciliationBaseline });
+  assert.equal(deleted.status, 'INCOMPLETE_HISTORY');
+  assert.equal(deleted.reason, 'INCORPORATED_MOVEMENT_MISSING');
+});
+
+test('histórico completo recusa ID repetido, mesmo com payload idêntico, e status conflitante', () => {
+  const asset = completePosition();
+  const repeated = reconcileTicker({ ticker: T, movements: [B1, B2, { ...B2 }], position: asset, baseline: asset.reconciliationBaseline });
+  assert.equal(repeated.status, 'INCOMPLETE_HISTORY');
+  assert.equal(repeated.reason, 'DUPLICATE_MOVEMENT_ID');
+  const statusConflict = reconcileTicker({
+    ticker: T,
+    movements: [B1, B2, { ...B2, reconciliationStatus: 'PENDING_RECONCILIATION' }],
+    position: asset,
+    baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(statusConflict.status, 'INCOMPLETE_HISTORY');
+  assert.equal(statusConflict.reason, 'DUPLICATE_MOVEMENT_CONFLICT');
+  const creation = createPositionFromHistory({ ticker: T, movements: [B1, { ...B1 }], confirmedComplete: true });
+  assert.equal(creation.ok, false);
+  assert.equal(creation.error, 'DUPLICATE_MOVEMENT_ID');
+});
+
+test('prova detecta mudanças financeiras, data, ticker, operação, taxas e tipo', () => {
+  const asset = completePosition();
+  const variants = [
+    buy('7001', '2026-08-14', 15, 42.34),
+    buy('7001', '2026-08-15', 15, 42.33),
+    { ...B2, operation: 'venda' },
+    { ...B2, fees: 1 },
+    { ...B2, type: 'FII' },
+    { ...B2, ticker: 'ABEV3' },
+  ];
+  for (const changed of variants) {
+    const movements = changed.ticker === 'ABEV3' ? [B1, changed] : [B1, changed];
+    const result = reconcileTicker({ ticker: T, movements, position: asset, baseline: asset.reconciliationBaseline });
+    assert.equal(result.status, 'INCOMPLETE_HISTORY');
+    assert.equal(result.reason, changed.ticker === 'ABEV3' ? 'INCORPORATED_MOVEMENT_MISSING' : 'INCORPORATED_MOVEMENT_CHANGED');
+  }
+});
+
+test('compra nova com histórico completo é reaplicada uma vez, inclusive quando retroativa', () => {
+  const asset = completePosition([B1]);
+  const retroactive = buy('7001', '2026-08-01', 15, 42.33);
+  const first = recalculateCompleteHistory({ ticker: T, movements: [B1, retroactive], baseline: asset.reconciliationBaseline, change: { type: 'ADD', id: '7001' } });
+  assert.equal(first.ok, true, first.reason);
+  assert.equal(first.proposed.qty, 36);
+  assert.equal(first.proposed.cost, 1534.80);
+  const second = recalculateCompleteHistory({ ticker: T, movements: [B1, retroactive], baseline: first.baseline });
+  assert.equal(second.ok, true, second.reason);
+  assert.equal(second.changed, false);
+  assert.equal(second.proposed.qty, 36);
+});
+
+test('metadado de preço-teto não altera prova nem posição financeira', () => {
+  const asset = completePosition();
+  const metadataOnly = { ...B2, price_target: 55 };
+  const result = recalculateCompleteHistory({ ticker: T, movements: [B1, metadataOnly], baseline: asset.reconciliationBaseline, change: { type: 'EDIT', id: '7001' } });
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.changed, false);
+  assert.equal(result.proposed.qty, 36);
+  assert.equal(result.proposed.cost, 1534.80);
+});
+
+test('prova e recálculo permanecem limitados à carteira identificada', () => {
+  const scopedB1 = { ...B1, walletId: 'principal' };
+  const scopedB2 = { ...B2, walletId: 'principal' };
+  const asset = createPositionFromHistory({ ticker: T, movements: [scopedB1], confirmedComplete: true }).asset;
+  assert.equal(asset.reconciliationBaseline.walletId, 'principal');
+  const added = { ...B2, id: '7001' };
+  const otherWallet = { ...B2, id: '8999', walletId: 'outra' };
+  const result = recalculateCompleteHistory({ ticker: T, movements: [scopedB1, added, otherWallet], baseline: asset.reconciliationBaseline, change: { type: 'ADD', id: '7001' } });
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.proposed.qty, 36);
+  assert.deepEqual(result.baseline.historyProof.events.map(event => event.walletId), ['principal', 'principal']);
+  const invalid = parseBaseline({ ...result.baseline, historyProof: { ...result.baseline.historyProof, events: result.baseline.historyProof.events.map((event, index) => index ? { ...event, walletId: 'outra' } : event) } });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.reason, 'BASELINE_HISTORY_EVENT_INVALID');
+});
+
+test('edição explícita e exclusão explícita reconstroem a posição completa', () => {
+  const asset = completePosition();
+  const edited = buy('7001', '2026-08-14', 10, 42.33);
+  const editResult = recalculateCompleteHistory({ ticker: T, movements: [B1, edited], baseline: asset.reconciliationBaseline, change: { type: 'EDIT', id: '7001' } });
+  assert.equal(editResult.ok, true, editResult.reason);
+  assert.equal(editResult.proposed.qty, 31);
+  assert.equal(editResult.proposed.cost, 1323.15);
+  const deleteResult = recalculateCompleteHistory({ ticker: T, movements: [B1], baseline: asset.reconciliationBaseline, change: { type: 'DELETE', id: '7001' } });
+  assert.equal(deleteResult.ok, true, deleteResult.reason);
+  assert.equal(deleteResult.proposed.qty, 21);
+  assert.equal(deleteResult.proposed.cost, 899.85);
+});
+
+test('rebase recusa corrupção não autorizada, tipo incompatível e duplicata conflitante', () => {
+  const asset = completePosition();
+  const changed = buy('7001', '2026-08-14', 10, 42.33);
+  const noAuthorization = recalculateCompleteHistory({ ticker: T, movements: [B1, changed], baseline: asset.reconciliationBaseline });
+  assert.equal(noAuthorization.ok, false);
+  assert.equal(noAuthorization.reason, 'UNAUTHORIZED_MOVEMENT_CHANGE');
+  const rf = buy('7001', '2026-08-14', 15, 42.33, { type: 'Renda Fixa' });
+  const wrongType = recalculateCompleteHistory({ ticker: T, movements: [B1, rf], baseline: asset.reconciliationBaseline, change: { type: 'EDIT', id: '7001' } });
+  assert.equal(wrongType.ok, false);
+  assert.equal(wrongType.reason, 'UNSUPPORTED_ASSET_TYPE');
+  const conflictingDuplicate = reconcileTicker({ ticker: T, movements: [B1, B2, buy('7001', '2026-08-14', 14, 42.33)], position: asset, baseline: asset.reconciliationBaseline });
+  assert.equal(conflictingDuplicate.status, 'INCOMPLETE_HISTORY');
+  assert.equal(conflictingDuplicate.reason, 'DUPLICATE_MOVEMENT_CONFLICT');
+});
+
+test('venda confirmada entra na prova e remoção explícita restaura quantidade e custo anteriores', () => {
+  const asset = completePosition();
+  const sale = sell('7010', '2026-08-20', 10, 45, { reconciliationStatus: 'PENDING_RECONCILIATION', fees: 0.25 });
+  const resolved = resolvePendingSale({ ticker: T, movements: [B1, B2, sale], baseline: asset.reconciliationBaseline, saleId: '7010' });
+  assert.equal(resolved.ok, true, resolved.error);
+  assert.equal(resolved.baseline.quantity, 26);
+  assert.equal(resolved.baseline.totalCost, 1108.47);
+  assert.equal(resolved.realized, 23.42, 'resultado líquido das taxas conhecidas; R$ 23,67 antes de R$ 0,25 em taxas');
+  const withoutSale = recalculateCompleteHistory({ ticker: T, movements: [B1, B2], baseline: resolved.baseline, change: { type: 'DELETE', id: '7010' } });
+  assert.equal(withoutSale.ok, true, withoutSale.reason);
+  assert.equal(withoutSale.proposed.qty, 36);
+  assert.equal(withoutSale.proposed.cost, 1534.80);
+});
+
+test('venda total confirmada encerra posição e preserva resultado antes das taxas', () => {
+  const asset = completePosition();
+  const sale = sell('7011', '2026-08-21', 36, 44, { reconciliationStatus: 'PENDING_RECONCILIATION' });
+  const resolved = resolvePendingSale({ ticker: T, movements: [B1, B2, sale], baseline: asset.reconciliationBaseline, saleId: '7011' });
+  assert.equal(resolved.ok, true, resolved.error);
+  assert.equal(resolved.baseline.quantity, 0);
+  assert.equal(resolved.baseline.totalCost, 0);
+  assert.equal(resolved.realized, 49.20);
+  const closed = reconcileTicker({ ticker: T, movements: [B1, B2, { ...sale, reconciliationStatus: undefined }], position: { qty: 0 }, baseline: resolved.baseline });
+  assert.equal(closed.status, 'CONSISTENT');
+});
+
+test('venda com ID fora da ordem cronológica continua sendo reproduzida pela data', () => {
+  const asset = completePosition();
+  const sale = sell('1000', '2026-08-20', 10, 45, { reconciliationStatus: 'PENDING_RECONCILIATION' });
+  const resolved = resolvePendingSale({ ticker: T, movements: [B1, B2, sale], baseline: asset.reconciliationBaseline, saleId: '1000' });
+  assert.equal(resolved.ok, true, resolved.error);
+  assert.equal(resolved.baseline.quantity, 26);
+  assert.equal(reconcileTicker({ ticker: T, movements: [B1, B2, { ...sale, reconciliationStatus: undefined }], position: resolved.after, baseline: resolved.baseline }).status, 'CONSISTENT');
+});
+
+test('edição de venda já incorporada exige nova confirmação e recalcula histórico completo', () => {
+  const asset = completePosition();
+  const originalSale = sell('7012', '2026-08-20', 10, 45, { reconciliationStatus: 'PENDING_RECONCILIATION', fees: 0.25 });
+  const firstResolution = resolvePendingSale({ ticker: T, movements: [B1, B2, originalSale], baseline: asset.reconciliationBaseline, saleId: '7012' });
+  assert.equal(firstResolution.ok, true, firstResolution.error);
+
+  const editedSale = { ...originalSale, qty: 5, price: 46, fees: 0.10 };
+  const editPending = { ...editedSale, reconciliationStatus: 'PENDING_RECONCILIATION' };
+  const edited = resolvePendingSale({ ticker: T, movements: [B1, B2, editPending], baseline: firstResolution.baseline, saleId: '7012' });
+  assert.equal(edited.ok, true, edited.error);
+  assert.equal(edited.before.qty, 36);
+  assert.equal(edited.after.qty, 31);
+  assert.equal(edited.after.cost, 1321.63);
+  assert.equal(edited.realized, 16.73);
+  const confirmed = { ...editedSale, reconciliationStatus: undefined };
+  assert.equal(reconcileTicker({ ticker: T, movements: [B1, B2, confirmed], position: edited.after, baseline: edited.baseline }).status, 'CONSISTENT');
+
+  const overSale = { ...editPending, qty: 40 };
+  const rejected = resolvePendingSale({ ticker: T, movements: [B1, B2, overSale], baseline: firstResolution.baseline, saleId: '7012' });
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.error, 'SALE_EXCEEDS_AVAILABLE');
 });
