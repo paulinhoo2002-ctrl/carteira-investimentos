@@ -474,7 +474,7 @@ function buildSnapshot(manifest, options = {}) {
       continue;
     }
     if (entry.readonly !== true) errors.push({ path: entry.path, reason: 'ARQUIVO_DEVE_SER_SOMENTE_LEITURA' });
-    if (entry.kind !== undefined && entry.kind !== 'browser-asset') errors.push({ path: entry.path, reason: 'KIND_DESCONHECIDO' });
+    if (entry.kind !== undefined && entry.kind !== 'browser-asset' && entry.kind !== 'derived-artifact') errors.push({ path: entry.path, reason: 'KIND_DESCONHECIDO' });
     if (entry.kind === 'browser-asset' && /^(tests|scripts)\//.test(entry.path)) errors.push({ path: entry.path, reason: 'BROWSER_ASSET_EM_CAMINHO_NODE' });
     if (entry.kind === 'derived-artifact') {
       const derivedOutputs = options.derived && options.derived.outputs;
