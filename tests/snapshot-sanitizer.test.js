@@ -326,6 +326,25 @@ test('snapshot-sanitizer: imports em comentarios e strings de fixture nao viram 
   cleanup();
 });
 
+test('snapshot-sanitizer: divisao numerica nao mascara dependencia estatica seguinte', () => {
+  cleanup();
+  const source = [
+    'const unitPrice = 634.95 / 15;',
+    'const normalized = .75 / 3;',
+    "require('./visible.js');",
+    '',
+  ].join('\n');
+  const abs = writeFileRel('numeric-division/a.js', source);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.executavel, false);
+  assert.ok(snapshot.erros.some(error => error.reason === 'NAO_ENCONTRADO' && error.path === 'numeric-division/visible.js'));
+  assert.equal(snapshot.erros.some(error => error.reason === 'ANALISE_DE_FONTE_FALHOU' && error.path === rel), false);
+  cleanup();
+});
+
 test('snapshot-sanitizer: alias de require sem alvo rastreavel falha fechado', () => {
   cleanup();
   const abs = writeFileRel('dynamic-loader/a.js', 'const load = require;\nload("./runtime-path.js");\n');

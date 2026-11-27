@@ -102,6 +102,7 @@ function tokenizeModuleSource(source) {
   let index = 0;
   const isIdentifierStart = char => /[A-Za-z_$\u0080-\uFFFF]/.test(char || '');
   const isIdentifierPart = char => /[A-Za-z0-9_$\u0080-\uFFFF]/.test(char || '');
+  const isDecimalDigit = char => char >= '0' && char <= '9';
   const controlConditions = new Set(['if', 'while', 'for', 'with', 'switch', 'catch']);
   const closesControlCondition = list => {
     if (list[list.length - 1]?.value !== ')') return false;
@@ -246,6 +247,14 @@ function tokenizeModuleSource(source) {
         continue;
       }
       if (char === '`') { skipTemplate(); continue; }
+      if (isDecimalDigit(char) || (char === '.' && isDecimalDigit(source[index + 1]))) {
+        const start = index;
+        const numberLiteral = /^(?:0[xX][\da-fA-F](?:_?[\da-fA-F])*n?|0[bB][01](?:_?[01])*n?|0[oO][0-7](?:_?[0-7])*n?|\d(?:_?\d)*n|(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*)?)?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?)/.exec(source.slice(index));
+        if (!numberLiteral) throw new Error('NUMERO_JS_INVALIDO');
+        index += numberLiteral[0].length;
+        tokens.push({ type: 'number', value: source.slice(start, index) });
+        continue;
+      }
       if (char === '/' && tokens[tokens.length - 1]?.value === '}' && tokens[tokens.length - 1]?.blockClose !== true) {
         throw new Error('BARRA_AMBIGUA_APOS_CHAVE_JS');
       }
