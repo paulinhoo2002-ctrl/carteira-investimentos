@@ -890,11 +890,17 @@
     },
     {
       "file": "scripts/qa/test-inventory-decisions.json",
-      "text": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira."
+      "text": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira.",
+      "commit": "08ae127",
+      "justification": "Decisao de inventario da regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23). Linha de documentacao, nao formula nem persistencia: o guard a sinaliza por palavras do texto.",
+      "authorized_contract": "Supermissao 23 autorizou criacao de teste de regressao e decisao de inventario para a correcao de Dividendos (Matriz permanece aberta; estado de UI nao persistido)."
     },
     {
       "file": "scripts/qa/test-inventory-decisions.json",
-      "text": "\"JUSTIFICATION\": \"Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira.\""
+      "text": "\"JUSTIFICATION\": \"Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira.\"",
+      "commit": "08ae127",
+      "justification": "Decisao de inventario da regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23). Linha de documentacao, nao formula nem persistencia: o guard a sinaliza por palavras do texto.",
+      "authorized_contract": "Supermissao 23 autorizou criacao de teste de regressao e decisao de inventario para a correcao de Dividendos (Matriz permanece aberta; estado de UI nao persistido)."
     }
   ],
   "approvedFinancialRemovals": [
