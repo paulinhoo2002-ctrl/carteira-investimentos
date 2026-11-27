@@ -362,5 +362,9 @@
         "origem": "runtime-19 verificado (runtime-manifest)"
       }
     }
+  },
+  "tests/v250-offline-banner-clickable.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao do aviso offline (SM189.79A.3, Supermissao 34): o aviso nao intercepta o botao de navegacao complementar em 390 px. Navegador local, dados sinteticos, sem rede externa, sem Firebase."
   }
 }

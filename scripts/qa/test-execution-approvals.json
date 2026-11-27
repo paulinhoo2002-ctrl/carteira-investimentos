@@ -1969,6 +1969,12 @@
           "origem": "runtime-19 verificado (runtime-manifest)"
         }
       }
+    },
+    "tests/v250-offline-banner-clickable.browser.test.js": {
+      "SHA256": "ba426be18b27cfa01ee01930baeffd234d676560ad5ef8e3d539556e3321b960",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }
