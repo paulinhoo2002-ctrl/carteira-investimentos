@@ -172,6 +172,12 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     assert.equal(recovered.buys, 2, 'reload não duplica lançamentos');
 
     await page.getByRole('button', { name: 'Lançamentos', exact: true }).first().click();
+    await page.evaluate(() => {
+      const imported = S.aportes.find(item => item.ticker === 'SUZB3' && Number(item.qty) === 15 && Number(item.price) === 42.33);
+      imported.totalValue = 634.95;
+      imported.value = 634.95;
+      save();
+    });
     const secondPurchase = page.locator('.aporte-history-card').filter({ hasText: '14/08/2026' });
     await secondPurchase.getByRole('button', { name: 'Editar movimentação' }).click();
     await page.locator('#p-qt').waitFor({ state: 'visible' });
@@ -181,12 +187,18 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 37);
     const edited = await page.evaluate(() => {
       const asset = S.assets.find(item => item.ticker === 'SUZB3');
-      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, movements: S.aportes.filter(item => item.ticker === 'SUZB3').length };
+      const movement = S.aportes.find(item => item.ticker === 'SUZB3' && Number(item.qty) === 16 && Number(item.price) === 42.33);
+      const reportRow = aporteExtractRows().find(row => String(row.id) === String(movement?.id));
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, movements: S.aportes.filter(item => item.ticker === 'SUZB3').length, totalValue: movement?.totalValue, value: movement?.value, rowTotal: reportRow?.total, contributionTotal: aporteInvestmentStats(S.aportes).total };
     });
     assert.equal(edited.qty, 37, 'edição da compra incorporada recalcula a posição');
     assert.equal(Math.round(edited.cost * 100), 157713, 'custo é recalculado a partir das compras editadas');
     assert.equal(edited.status, 'CONSISTENT');
     assert.equal(edited.movements, 2);
+    assert.equal(edited.totalValue, undefined, 'total importado obsoleto é descartado após edição');
+    assert.equal(edited.value, undefined, 'valor agregado importado obsoleto é descartado após edição');
+    assert.equal(Math.round(edited.rowTotal * 100), 67728, 'linha de lançamentos usa quantidade × preço editados');
+    assert.equal(Math.round(edited.contributionTotal * 100), 157713, 'resumo de aportes usa o total recalculado');
     await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
     if (evidenceDir) await page.screenshot({ path: path.join(evidenceDir, 'p0-suzb3-after-edit.png'), fullPage: true });
@@ -211,7 +223,9 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.reload({ waitUntil: 'networkidle' });
     const afterDeleteReload = await page.evaluate(() => {
       const asset = S.assets.find(item => item.ticker === 'SUZB3');
-      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, movements: S.aportes.filter(item => item.ticker === 'SUZB3').length };
+      const movement = S.aportes.find(item => item.ticker === 'SUZB3' && Number(item.qty) === 16 && Number(item.price) === 42.33);
+      const reportRow = aporteExtractRows().find(row => String(row.id) === String(movement?.id));
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, movements: S.aportes.filter(item => item.ticker === 'SUZB3').length, totalValue: movement?.totalValue, value: movement?.value, rowTotal: reportRow?.total, contributionTotal: aporteInvestmentStats(S.aportes).total };
     });
     assert.equal(afterDeleteReload.qty, 21, 'exclusão persiste após reload');
     assert.equal(Math.round(afterDeleteReload.cost * 100), 89985);
@@ -243,15 +257,21 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
 
     await sell({ date: '2026-08-20', qty: 10, price: '45,00' });
     await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36 && S.aportes.some(item => item.ticker === 'SUZB3' && item.reconciliationStatus === 'PENDING_RECONCILIATION'));
+    await page.evaluate(() => {
+      const sale = S.aportes.find(item => item.ticker === 'SUZB3' && item.operation === 'venda' && item.reconciliationStatus === 'PENDING_RECONCILIATION');
+      sale.fees = 0.25;
+      save();
+    });
     await resolveSale('20/08/2026');
     await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 26);
     const partialSale = await page.evaluate(() => {
       const asset = S.assets.find(item => item.ticker === 'SUZB3');
-      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, realized: reconAssetState(asset).realized };
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, realized: reconAssetState(asset).realized, fee: S.aportes.find(item => item.ticker === 'SUZB3' && item.operation === 'venda')?.fees };
     });
     assert.equal(partialSale.qty, 26);
     assert.equal(Math.round(partialSale.cost * 100), 110847);
-    assert.equal(Math.round(partialSale.realized * 100), 2367);
+    assert.equal(Math.round(partialSale.realized * 100), 2342);
+    assert.equal(partialSale.fee, 0.25, 'taxa conhecida da venda importada permanece registrada');
     assert.equal(partialSale.status, 'CONSISTENT');
     await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
@@ -267,11 +287,12 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 28);
     const editedSale = await page.evaluate(() => {
       const asset = S.assets.find(item => item.ticker === 'SUZB3');
-      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, realized: asset && reconAssetState(asset).realized };
+      return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, realized: asset && reconAssetState(asset).realized, fee: S.aportes.find(item => item.ticker === 'SUZB3' && item.operation === 'venda')?.fees };
     });
     assert.equal(editedSale.qty, 28);
     assert.equal(Math.round(editedSale.cost * 100), 119373);
-    assert.equal(Math.round(editedSale.realized * 100), 1893);
+    assert.equal(Math.round(editedSale.realized * 100), 1868);
+    assert.equal(editedSale.fee, 0.25, 'edição da venda pela interface preserva a taxa conhecida');
     assert.equal(editedSale.status, 'CONSISTENT');
 
     const editedSaleCard = page.locator('.aporte-history-card').filter({ hasText: '20/08/2026' });

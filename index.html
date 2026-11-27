@@ -40974,8 +40974,14 @@ function svP(){
     se=m.sector||ty;
   }
   if(!ti||qt<=0||pr<=0){ alert('Preencha Ativo/Ticker, Quantidade e Preço.'); return; }
-  const reg={id:S.editPId||Date.now(), operation:isReserve?(reserveMode==='saida'?'reserva-saida':'reserva-entrada'):op, ticker:ti, qty:isReserve?1:qt, price:pr, date:dt, decision:dc, type:ty, sector:se};
   const previousMovement=S.editPId?(S.aportes||[]).find(a=>String(a.id)===String(S.editPId))||null:null;
+  const reg={...(previousMovement||{}), id:S.editPId||Date.now(), operation:isReserve?(reserveMode==='saida'?'reserva-saida':'reserva-entrada'):op, ticker:ti, qty:isReserve?1:qt, price:pr, date:dt, decision:dc, type:ty, sector:se};
+  const movementValueChanged=wasEdit&&previousMovement
+    && (Number(previousMovement.qty)!==Number(reg.qty)||Number(previousMovement.price)!==Number(reg.price));
+  if(!isReserve&&movementValueChanged){
+    delete reg.totalValue;
+    delete reg.value;
+  }
   if(wasEdit&&previousMovement&&cleanAssetCode(previousMovement.ticker||'')!==ti){
     const sourceAsset=(S.assets||[]).find(asset=>cleanAssetCode(asset?.ticker||'')===cleanAssetCode(previousMovement.ticker||''));
     const rawBaseline=sourceAsset?.reconciliationBaseline;
@@ -40999,6 +41005,8 @@ function svP(){
     const blocker=pendingSaleIdentityBlocker(ti,S.editPId||'');
     if(blocker){ toast(blocker,'#f87171'); return; }
     reg.reconciliationStatus='PENDING_RECONCILIATION';
+  }else{
+    delete reg.reconciliationStatus;
   }
   const ledgerSnapshot=snapshotFinancialImportState(['aportes','assets','wallets','activeWalletId','learnMeta']);
   if(!ledgerSnapshot){ toast('Não foi possível preparar a gravação segura. Nenhuma operação foi aplicada.','#f87171'); return; }

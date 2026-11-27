@@ -2008,7 +2008,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/sm189-79a-p0-suzb3.browser.test.js": {
-      "SHA256": "bfa61bb194514ce81de65fa95e4e03948fa7c6d5df185e0a00f12aee6e036d39",
+      "SHA256": "9acbb52af339b8c8745547b2dcbebfef1c112233c3d47981878d6ab2b5b3aa29",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
