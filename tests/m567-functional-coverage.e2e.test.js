@@ -353,9 +353,18 @@ it('M567 exportação de relatórios abre painel e dispara export sintético sem
     const before = await storageSnapshot(app.page);
     await app.page.evaluate(() => { go('relatorios'); });
     await app.page.waitForFunction(() => S.tab === 'relatorios');
-    await app.page.locator('.reports-export-cta').click();
+    // O botão "Exportar" duplicado no topo foi intencionalmente removido (f13d481).
+    // A funcionalidade de exportação está dentro do <details id="reports-export-details">,
+    // acessível pelo summary "Exportar relatórios" (desktop e mobile, com navegação por teclado).
+    const exportDetails = app.page.locator('#reports-export-details summary:has-text("Exportar relatórios")');
+    await exportDetails.click();
     await app.page.locator('#reports-export-details').waitFor({ state: 'visible', timeout: 5000 });
-    assert.equal(await app.page.evaluate(() => document.getElementById('reports-export-details').open), true, 'CTA Exportar deve abrir o painel');
+    assert.equal(await app.page.evaluate(() => document.getElementById('reports-export-details').open), true, 'summary Exportar relatórios deve abrir o painel');
+    // Navegação por teclado: Enter fecha (toggle) e reabre o painel
+    await exportDetails.press('Enter');
+    assert.equal(await app.page.evaluate(() => document.getElementById('reports-export-details').open), false, 'Enter deve fechar o painel (toggle)');
+    await exportDetails.press('Enter');
+    assert.equal(await app.page.evaluate(() => document.getElementById('reports-export-details').open), true, 'Enter deve reabrir o painel');
     const captured = await app.page.evaluate(() => {
       window.__m567Exports = [];
       const wrap = name => (...args) => { window.__m567Exports.push({ name, args: args.map(String) }); };
