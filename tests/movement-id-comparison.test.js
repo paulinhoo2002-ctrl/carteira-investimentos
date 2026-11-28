@@ -99,6 +99,7 @@ function buildContext(initialState = {}) {
   const historyBlock = extractFunctionBlock(INDEX_HTML, 'function deleteMovementLaunch(id,sourceType){', 'function aporteHistoryCard(row){');
   vm.runInNewContext(historyBlock, context, { filename: 'movement-id-history-block.js' });
   vm.runInNewContext(extractNamedFunction(INDEX_HTML, 'rmD'), context, { filename: 'movement-id-rmD.js' });
+  vm.runInNewContext(extractNamedFunction(INDEX_HTML, 'editDividendReceipt'), context, { filename: 'movement-id-editDividendReceipt.js' });
 
   return { context, counters };
 }

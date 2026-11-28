@@ -800,7 +800,7 @@
       "METHOD": "scan-comportamental"
     },
     "tests/movement-id-comparison.test.js": {
-      "SHA256": "6bdb94c9949c93182df012e7208b1a95fdd481599df4b07d3fdcfb50bd066810",
+      "SHA256": "17df9bc0dfdcd257c293dde315f4961e2d1d86eaebe596e6e31e03589773c6ad",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
