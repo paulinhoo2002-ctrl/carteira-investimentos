@@ -19452,7 +19452,6 @@ function quickMovementModal(){
     <div class="cl" style="margin-bottom:8px">Ativo</div>
     <datalist id="qm-asset-options">${quickMovementAssetPickerOptionsHtml()}</datalist>
     <div class="fg">
-      <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
       <div><div class="fl">Ticker</div><input id="qm-ti" list="qm-asset-options" placeholder="ex: BBAS3" value="${esc(draft.ticker||'')}" aria-label="Ticker"${qmErrOn('qm-ti')} oninput="this.value=this.value.toUpperCase();setQuickMovementField('ticker', this.value)"></div>
       <div><div class="fl">Tipo de ativo</div><select id="qm-type" aria-label="Tipo de ativo" onchange="setQuickMovementField('type', this.value)">${assetTypes}</select></div>
       <div><div class="fl">Setor</div><input id="qm-sector" placeholder="ex: Bancos" value="${esc(draft.sector||'')}" aria-label="Setor" oninput="setQuickMovementField('sector', this.value)"></div>
@@ -19460,6 +19459,7 @@ function quickMovementModal(){
     <div id="quick-movement-asset-summary">${kind==='compra'?quickMovementAssetSummaryHtml():''}</div>
     <div class="cl" style="margin:12px 0 8px">Dados da operação</div>
     <div class="fg">
+      <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
       <div><div class="fl">Quantidade</div><input id="qm-qty" type="text" inputmode="decimal" placeholder="ex: 10" value="${esc(draft.qty||'')}" aria-label="Quantidade"${qmErrOn('qm-qty')} oninput="setQuickMovementField('qty', this.value)"></div>
       <div><div class="fl">Preço unitário</div><input id="qm-price" type="text" inputmode="decimal" placeholder="ex: 10,00" value="${esc(draft.price||'')}" aria-label="Preço unitário"${qmErrOn('qm-price')} oninput="setQuickMovementField('price', this.value)"></div>
       <div><div class="fl">Taxas e emolumentos (R$)</div><input id="qm-buy-fees" type="text" inputmode="decimal" placeholder="ex: 5,00 (opcional)" value="${esc(draft.fees||'')}" aria-label="Taxas e emolumentos"${qmErrOn('qm-buy-fees')} oninput="setQuickMovementField('fees', this.value)"></div>
@@ -32809,7 +32809,7 @@ function rfEventHistoryCards(rows){
     const seed=rfEventSeedSummaryForTicker(row.ticker);
     const expectedNote=seed.count>0
       ? `Esperado para conferência: bruto ${fmt(seed.grossValue)} · IR ${fmt(seed.ir)} · líquido ${fmt(seed.netValue)}.`
-      : 'Sem seed pré-cadastrado para este título.';
+      : 'Sem valores de referência cadastrados para este título.';
     const eventRows=events.length ? events.map(event=>`
       <tr>
         <td>${esc(reportDateText(event.date)||'—')}</td>
@@ -42987,6 +42987,8 @@ html body .side-utility{color:var(--fp-text-2)}
 .fp-dividends .div-premium-tab.on{background:var(--fp-surface);color:var(--fp-text);font-weight:600;outline:1px solid var(--fp-border-strong)}
 .fp-dividends .div-dividend-moreviews{margin:0;padding:0;background:transparent;border:0}
 .fp-dividends .div-dividend-moreviews-meta{font-size:var(--fp-fs-ui);font-weight:500;color:inherit}
+/* Mais modos: os dois trechos do botao usam o mesmo tamanho de interface (antes: 11px e 13px no celular). */
+.fp-dividends .div-dividend-moreviews-summary>span{font-size:var(--fp-fs-ui);font-weight:500}
 .fp-dividends .canon-dividends{display:flex;flex-direction:column;gap:var(--fp-gap);max-width:none;width:100%;margin:0;padding:0}
 .fp-dividends .dividend-history-block{margin:0;padding:0;background:transparent;border:0}
 .fp-dividends .div-monthly-table-block{margin:0;background:var(--fp-surface);background-image:none;border:1px solid var(--fp-border);border-radius:var(--fp-r-lg);box-shadow:var(--fp-shadow);overflow:hidden}
