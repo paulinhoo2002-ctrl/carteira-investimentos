@@ -2079,7 +2079,7 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "scripts/qa/sandbox-guest-bootstrap.js": {
-      "SHA256": "a150868e3b8faf21aa47e387097c035211eb6ce75e8a5dc5b363374afb473806",
+      "SHA256": "9f23070f88b5c0249e00867025eac09e378b880e276d7567915f9845ba61c1d1",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS",
         "FS_WRITE",
