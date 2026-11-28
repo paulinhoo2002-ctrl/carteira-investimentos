@@ -19110,7 +19110,7 @@ function quickMovementPreviewHtml(){
   const total=kind==='provento'
     ? value
     : kind==='renda-fixa'
-      ? Math.max(parseNum(draft.rfApplied), parseNum(draft.rfGross), parseNum(draft.rfLiquid))
+      ? (S.quickMovementRfTab!=='novo' && rfEditorPrincipalTotal() !== null ? rfEditorPrincipalTotal() : Math.max(parseNum(draft.rfApplied), parseNum(draft.rfGross), parseNum(draft.rfLiquid)))
       : kind==='outro'
         ? Math.max(0, value || parseNum(draft.price) || parseNum(draft.qty))
         : qty*price;
@@ -20848,7 +20848,7 @@ function saveRfMovimentacao(){
   const result=rfMovementValidation(asset, editor.draft);
   if(!result.ok){ alert(result.error); return; }
   if(result.event.type==='resgate_total'){
-    if(!confirm(`Confirmar resgate total de ${fmt(result.saldo)} em ${brDate(result.event.date)}?\n\nO saldo do título passará a zero e a movimentação será registrada no histórico.`)) return;
+    if(!confirm(`Confirmar resgate total de ${fmt(result.saldo)} em ${brDate(result.event.date)}?\n\nO saldo do título passará a zero e a movimentação será registrada no histórico.`)){ toast('Resgate total cancelado. Nenhum registro foi gravado.','#fbbf24'); return; }
   }
   const next=normalizeRfEventEntry(result.event);
   const duplicate=(S.rfEvents||[]).map(normalizeRfEventEntry).find(event=>
@@ -32694,6 +32694,15 @@ function setRfMovementEditorField(field, value){
   S.rfMovementEditor={...S.rfMovementEditor, draft:nextDraft};
   render();
 }
+// Principal do editor de movimentacao aberto (aporte/resgate). null quando nao ha editor ativo.
+function rfEditorPrincipalTotal(){
+  const ed=S.rfMovementEditor;
+  if(!ed?.draft) return null;
+  const asset=getRfAssetByEventId(ed.assetId);
+  if(!asset) return null;
+  if(ed.draft.mode==='resgate_total') return rfPrincipalBalance(asset).value;
+  return parseNum(ed.draft.principalDelta||'0');
+}
 function rfMovementEditorHtml(asset){
   if(!S.rfMovementEditor || S.rfMovementEditor.assetId!==rfAssetEventId(asset)) return '';
   const draft=S.rfMovementEditor.draft||rfMovementDraftForAsset(asset,'aporte');
@@ -32839,7 +32848,7 @@ function rfEventHistoryCards(rows){
       </div>
       <div class="rf-event-sub">${esc(expectedNote)}</div>
       ${rfEventEditorHtml(asset)}
-      ${rfMovementEditorHtml(asset)}
+      ${S.quickMovementOpen ? '' : rfMovementEditorHtml(asset)}
       <div class="rf-event-table-wrap">
         <table class="rf-event-table">
           <thead>

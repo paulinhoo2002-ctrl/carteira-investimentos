@@ -169,6 +169,10 @@
     ],
     "ALLOW_JUSTIFICATION": "Compara strings de configuração do projeto QA; net=0, nenhuma requisição ao host."
   },
+  "tests/sm189-rf-total-redemption.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Regressao permanente F-RF-03 (resgate total de renda fixa): confirm nativo tratado, revisao com principal, editor sem IDs duplicados. Falha comprovada antes da correcao (db4cd07). BLOQUEADO para execucao no runner ate revisao individual e aprovacao explicita; NAO conta como aprovado nem como PASS de certificacao."
+  },
   "tests/sm189-37-qa-preview-auth.test.js": {
     "RUN_POLICY": "blocked",
     "JUSTIFICATION": "Bloqueado até revisão: contém firebase.initializeApp dentro de string de boot e referências ao projeto QA hospedado. A leitura anterior (net=0) não cobre a string de boot; execução depende de revisão manual."
