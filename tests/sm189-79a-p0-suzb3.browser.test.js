@@ -91,14 +91,26 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
           banner: document.querySelector('.quick-movement-error')?.textContent?.trim() || null,
           suzb3Movements: (S.aportes || []).filter(item => item.ticker === 'SUZB3').length,
         }));
-        const diag = await page.evaluate(() => window.__QA_DIAG__ || null).catch(() => null);
+        const diag = await page.evaluate(() => {
+          const d = window.__QA_DIAG__ || null;
+          if (!d) return null;
+          const last = d.clickTargets[d.clickTargets.length - 1];
+          const btns = [...document.querySelectorAll('.quick-movement-modal button.btn.bsv')].map(b => ({ onclick: b.getAttribute('onclick'), text: b.textContent.trim().slice(0, 40) }));
+          return { toasts: d.toasts, saveCalls: d.saveCalls, snapshotOk: d.snapshotOk, events: d.events.slice(-12), lastClickTargetConnected: last ? last.isConnected : null, lastClickTargetOnclick: last && last.getAttribute ? last.getAttribute('onclick') : null, saveButtonsNow: btns };
+        }).catch(() => null);
         throw new Error(`Quick movement submission did not close: ${JSON.stringify({ state, pageErrors, consoleErrors, diag })}; ${error.message}`);
       }
     };
 
     // SM189.79A.3 P0 (diagnostico, sem alterar comportamento): observa toasts e chamadas de saveQuickMovement por encaminhamento transparente.
     await page.evaluate(() => {
-      window.__QA_DIAG__ = { toasts: [], saveCalls: [], snapshotOk: null };
+      window.__QA_DIAG__ = { toasts: [], saveCalls: [], snapshotOk: null, events: [], clickTargets: [] };
+      // Diagnostico: registra alvo de pointerdown/click em fase de captura (sem preventDefault nem stopPropagation).
+      document.addEventListener('pointerdown', e => { window.__QA_DIAG__.events.push('pointerdown:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60)); }, true);
+      document.addEventListener('click', e => {
+        window.__QA_DIAG__.events.push('click:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60) + ' onclick=' + String(e.target?.getAttribute?.('onclick') || '').slice(0, 60));
+        window.__QA_DIAG__.clickTargets.push(e.target);
+      }, true);
       const origToast = window.toast;
       window.toast = function (...args) { window.__QA_DIAG__.toasts.push(String(args[0]).slice(0, 160)); return origToast.apply(this, args); };
       const origSave = window.saveQuickMovement;
