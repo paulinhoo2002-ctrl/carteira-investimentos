@@ -90,3 +90,16 @@ Distinga sempre quatro coisas nos registros de evidência:
 - **Teste físico:** execução no equipamento real, com registro do modelo, do sistema operacional e do navegador.
 
 Toda evidência deve informar HEAD, viewport, DPR, tema, zoom e navegador.
+
+## Matriz oficial de homologação responsiva (autorizada pelo proprietário, SM189.79A.3 — Supermissão 36)
+
+Definição permanente. Não repetir a pergunta de eixos: ela está formalizada aqui.
+
+- **Matriz 432 (completa):** 18 rotas canônicas × 12 viewports × 2 temas (claro e escuro) = **432 cenários únicos**.
+- **Matriz 72 (visual):** 18 rotas × 2 viewports (390×844 e 1366×768) × 2 temas = **72 cenários**, comparados às referências aprovadas.
+- **Viewports oficiais (CSS px):** 320×640, 360×800, 390×844, 412×915, 430×932, 768×1024, 1024×768, 1280×720, 1366×768, 1440×900, 1920×1080, 2560×1440.
+- **Rotas canônicas (18):** dashboard, ativos, aportes, dividendos, relatorios, patrimonio, rentabilidade, ajudar, renda-fixa, metas, analise, ia, irpf, settings, confiabilidade, corporate-eventos, auditoria, importacao. Fonte: lista de homologação `tests/sm189-79a-homologacao.browser.test.js`. Aliases não contam como rotas distintas.
+
+Cada cenário valida: renderização, navegação, título semântico, ausência de overflow horizontal indevido, ausência de sobreposição impeditiva, legibilidade, controles acessíveis, visibilidade de ações essenciais, modais aplicáveis, integridade das informações, tema efetivamente aplicado e ausência de erros inesperados de JavaScript. Evidências em JSON estruturado.
+
+Os perfis Galaxy S25 e Dell Latitude 5450 da tabela acima continuam como casos específicos, além da matriz.
