@@ -19490,7 +19490,7 @@ function quickMovementModal(){
             <div><div class="fl">IR/IOF</div><input id="qm-rf-iriof" type="text" inputmode="decimal" placeholder="ex: 5,00" value="${esc(draft.rfIrIof||'')}"${qmErrOn('qm-rf-iriof')} oninput="setQuickMovementField('rfIrIof', this.value)" aria-label="IR/IOF"></div>
             <div><div class="fl">Indisponível</div><input id="qm-rf-unavailable" type="text" inputmode="decimal" placeholder="ex: 0,00" value="${esc(draft.rfUnavailable||'')}"${qmErrOn('qm-rf-unavailable')} oninput="setQuickMovementField('rfUnavailable', this.value)" aria-label="Valor indisponível"></div>
           </div>
-          <label class="qm-rf-history-only" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:12px;line-height:1.4"><input type="checkbox" id="qm-rf-history-only"${draft.rfHistoryOnly?' checked':''}${qmErrOn('qm-rf-history-only')} onchange="setQuickMovementField('rfHistoryOnly', this.checked)"><span>Sem valor bruto: registrar somente no histórico. A posição de renda fixa não será criada nem atualizada.</span></label>
+          <label class="qm-rf-history-only" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:12px;line-height:1.4"><input type="checkbox" id="qm-rf-history-only"${draft.rfHistoryOnly?' checked':''}${qmErrOn('qm-rf-history-only')} onchange="setQuickMovementField('rfHistoryOnly', this.checked)"><span>Sem valor bruto nem líquido: registrar somente no histórico. A posição de renda fixa não será criada nem atualizada.</span></label>
           <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-rf-note" placeholder="opcional: banco, indexador, razão do lançamento..." value="${esc(draft.rfNote||draft.note||'')}" oninput="setQuickMovementField('rfNote', this.value)" aria-label="Observação"></div>`;
   const outroFields = `
       <div class="fg">
@@ -19740,9 +19740,11 @@ function quickMovementBuildAporteFromFields(kind){
     const rfLiquid=rfLiquidState.value;
     const rfIrIof=rfIrIofState.value;
     const rfUnavailable=rfUnavailableState.value;
+    if(!rfApplied && String(document.getElementById('qm-rf-applied')?.value||'').trim()!=='') return {error:'O valor aplicado deve ser maior que zero.', field:'qm-rf-applied'};
     if(!rfApplied) return {error:'Preencha ao menos um valor: aplicado, bruto ou líquido.', field:'qm-rf-applied'};
     // F-RF-01 (decisao do proprietario): a posicao so e criada com valor bruto informado. Sem ele, exige confirmacao consciente de registro somente no historico.
-    if(!(rfGross>0) && document.getElementById('qm-rf-history-only')?.checked!==true) return {error:'Sem valor bruto a posição de renda fixa não será criada. Informe o valor bruto ou confirme o registro somente no histórico.', field:'qm-rf-history-only'};
+    // Mesmo criterio do motor (createManualRfOpeningPosition): valor atual = bruto ou liquido. Sem nenhum, a posicao nao e criada.
+    if(!(rfGross>0) && !(rfLiquid>0) && document.getElementById('qm-rf-history-only')?.checked!==true) return {error:'Sem valor bruto ou líquido, a posição de renda fixa não será criada. Informe um deles ou confirme o registro somente no histórico.', field:'qm-rf-history-only'};
     const ticker=cleanAssetCode(String(document.getElementById('qm-rf-name')?.value||rfName||`${rfSubtype} ${rfAppDate}`));
     const value=Math.max(rfApplied, rfGross, rfLiquid);
     const currentValue=rfLiquid>0 ? rfLiquid : (rfGross>0 ? rfGross : 0);
@@ -20006,7 +20008,7 @@ function saveQuickMovement(){
       const syncResult=syncAssetsFromAportes(false,false);
       if(!persistFinancialImportState(financialSnapshot)) throw new Error('QUICK_MOVEMENT_PERSIST_FAILED');
       toast(createdManualRfPosition ? quickMovementSuccessText(reg,kind)
-        : !financialSyncUpdatedAllTickers(syncResult,[reg.ticker]) ? 'Registrado somente no histórico. A posição não foi criada nem atualizada porque o valor bruto não foi informado.' : quickMovementSuccessText(reg,kind));
+        : !financialSyncUpdatedAllTickers(syncResult,[reg.ticker]) ? 'Registrado somente no histórico. A posição não foi criada nem atualizada porque não há valor bruto nem líquido informado.' : quickMovementSuccessText(reg,kind));
       fetchQuotes(false);
       scheduleAutoProventosGratis('aporte-rf');
       persisted=true;
