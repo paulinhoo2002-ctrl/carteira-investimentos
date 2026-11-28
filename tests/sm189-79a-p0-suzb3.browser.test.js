@@ -278,6 +278,7 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.locator('#recon-confirm').click();
     await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36);
     const sell = async ({ date, qty, price }) => {
+      await openAssetGroup(page);
       await page.locator('.asset-quick-sell:visible').first().click();
       await page.locator('.quick-movement-modal').waitFor({ state: 'visible' });
       await page.locator('#qm-dt').fill(date);
