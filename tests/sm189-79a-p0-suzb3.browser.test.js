@@ -265,7 +265,23 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
     await buy({ date: '2026-08-14', qty: 15, price: '42,33' });
-    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36);
+    // Diagnostico (somente leitura, na falha): estado da posicao apos a recompra.
+    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36).catch(async error => {
+      const state = await page.evaluate(() => {
+        const asset = S.assets.find(item => item.ticker === 'SUZB3');
+        return {
+          assetQty: asset?.qty,
+          assetCost: asset?.reconciliationBaseline?.totalCost,
+          status: asset && reconAssetState(asset).status,
+          aportes: S.aportes.filter(item => item.ticker === 'SUZB3').map(item => ({ id: String(item.id), qty: Number(item.qty), price: Number(item.price), date: String(item.date || ''), reconciliation: item.reconciliationStatus || null })),
+          incorporated: asset?.reconciliationBaseline?.incorporatedMovementIds || null,
+          quickError: S.quickMovementError || null,
+          quickOpen: !!S.quickMovementOpen,
+          quarantined: S._financialWriteQuarantined === true,
+        };
+      }).catch(() => null);
+      throw new Error('SUZB3 pos-recompra: ' + JSON.stringify(state) + '; ' + error.message);
+    });
     const sell = async ({ date, qty, price }) => {
       await page.locator('.asset-quick-sell:visible').first().click();
       await page.locator('.quick-movement-modal').waitFor({ state: 'visible' });

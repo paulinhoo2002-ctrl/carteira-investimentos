@@ -2014,7 +2014,7 @@
       }
     },
     "tests/sm189-79a-p0-suzb3.browser.test.js": {
-      "SHA256": "9862b0189213ef42135a4582abbd4fcb0cd8b4cfa1aac2be38144a63a8d97beb",
+      "SHA256": "dafdc26285ca4b82ded11695ef51ece513963aae53fd922b3182eb626940fb0c",
       "REVIEW_SIGNALS": [
         "CHILD_PROCESS"
       ],
