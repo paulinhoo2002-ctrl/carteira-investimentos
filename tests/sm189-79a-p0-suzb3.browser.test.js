@@ -281,7 +281,10 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
       await page.locator('.asset-quick-sell:visible').first().click();
       await page.locator('.quick-movement-modal').waitFor({ state: 'visible' });
       await page.locator('#qm-dt').fill(date);
-      await page.locator('#qm-ti').fill('SUZB3');
+      // Venda usa seletor de ativo com saldo (#qm-sale-asset), não o campo de ticker da compra.
+      const saleOption = await page.locator('#qm-sale-asset option').filter({ hasText: 'SUZB3' }).first().getAttribute('value');
+      assert.ok(saleOption, 'SUZB3 disponível como ativo vendável');
+      await page.locator('#qm-sale-asset').selectOption(saleOption);
       await page.locator('#qm-qty').fill(String(qty));
       await page.locator('#qm-price').fill(price);
       await page.locator('.quick-movement-modal button.btn.bsv').click();
