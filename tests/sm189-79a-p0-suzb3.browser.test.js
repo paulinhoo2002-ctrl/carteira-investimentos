@@ -182,6 +182,7 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     }));
     assert.ok(storage.isolated && storage.isolated.includes('SUZB3'), 'posição e movimentos persistiram na chave QA isolada');
     assert.equal(storage.production, null, 'a chave financeira padrão não foi tocada');
+    const movementIdsBeforeReload = await page.evaluate(() => S.aportes.filter(item => item.ticker === 'SUZB3').map(item => String(item.id)).sort());
     await page.reload({ waitUntil: 'networkidle' });
     const recovered = await page.evaluate(() => {
       const asset = S.assets.find(item => item.ticker === 'SUZB3');
@@ -196,7 +197,7 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     assert.equal(recovered.qty, 36, 'boot restaura 36 ações após reload');
     assert.equal(Math.round(recovered.cost * 100), 153480, 'boot restaura custo R$ 1.534,80');
     assert.equal(recovered.status, 'CONSISTENT');
-    assert.deepEqual(recovered.ids, ['7000', '7001']);
+    assert.deepEqual([...(recovered.ids || [])].map(String).sort(), movementIdsBeforeReload, 'IDs incorporados correspondem aos lançamentos gravados antes do reload');
     assert.equal(recovered.buys, 2, 'reload não duplica lançamentos');
 
     await page.getByRole('button', { name: 'Lançamentos', exact: true }).first().click();
@@ -243,7 +244,8 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     assert.equal(deleted.qty, 21, 'exclusão pela tela Lançamentos recalcula a posição');
     assert.equal(Math.round(deleted.cost * 100), 89985);
     assert.equal(deleted.status, 'CONSISTENT');
-    assert.deepEqual(deleted.ids, ['7000']);
+    const remainingMovementIds = await page.evaluate(() => S.aportes.filter(item => item.ticker === 'SUZB3').map(item => String(item.id)).sort());
+    assert.deepEqual([...(deleted.ids || [])].map(String).sort(), remainingMovementIds, 'IDs incorporados seguem o único lançamento restante');
     assert.equal(deleted.movements, 1);
     await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
