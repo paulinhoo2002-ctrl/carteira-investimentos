@@ -173,6 +173,30 @@
     "RUN_POLICY": "blocked",
     "JUSTIFICATION": "Regressao permanente F-RF-03 (resgate total de renda fixa): confirm nativo tratado, revisao com principal, editor sem IDs duplicados. Falha comprovada antes da correcao (db4cd07). BLOQUEADO para execucao no runner ate revisao individual e aprovacao explicita; NAO conta como aprovado nem como PASS de certificacao."
   },
+  "tests/sm189-rf-provento.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Fluxo E (provento): cadastro pela interface, reflexo em Dividendos, persistencia isolada. Promovido da sonda fluxo-E-provento. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-patrimonio.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Fluxo I (patrimonio): consistencia Resumo/Ativos/Relatorios contra calculo independente. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-rentabilidade-export.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Fluxos H (rentabilidade: nao realizado independente; realizado Indisponivel) e J (CSV de Ativos conferido linha a linha). BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-idempotencia.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Fluxo L (idempotencia por navegacao e recarregamento). Confirmacao repetida de conciliacao e coberta pelo SUZB3, nao por este teste. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-fluxos.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Renda Fixa G04-G08. G05 apenas invariantes (magnitude NOT_PROVEN). G08 apenas dados do titulo (edicao de lancamento individual nao existe na UI). BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-f01-matriz.browser.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "F-RF-01 matriz C1-C8: criacao de posicao conforme motor e mensagens conforme efetivo. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
   "tests/sm189-37-qa-preview-auth.test.js": {
     "RUN_POLICY": "blocked",
     "JUSTIFICATION": "Bloqueado até revisão: contém firebase.initializeApp dentro de string de boot e referências ao projeto QA hospedado. A leitura anterior (net=0) não cobre a string de boot; execução depende de revisão manual."
