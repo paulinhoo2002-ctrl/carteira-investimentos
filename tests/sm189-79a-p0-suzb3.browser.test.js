@@ -91,10 +91,26 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
           banner: document.querySelector('.quick-movement-error')?.textContent?.trim() || null,
           suzb3Movements: (S.aportes || []).filter(item => item.ticker === 'SUZB3').length,
         }));
-        throw new Error(`Quick movement submission did not close: ${JSON.stringify({ state, pageErrors, consoleErrors })}; ${error.message}`);
+        const diag = await page.evaluate(() => window.__QA_DIAG__ || null).catch(() => null);
+        throw new Error(`Quick movement submission did not close: ${JSON.stringify({ state, pageErrors, consoleErrors, diag })}; ${error.message}`);
       }
     };
 
+    // SM189.79A.3 P0 (diagnostico, sem alterar comportamento): observa toasts e chamadas de saveQuickMovement por encaminhamento transparente.
+    await page.evaluate(() => {
+      window.__QA_DIAG__ = { toasts: [], saveCalls: [], snapshotOk: null };
+      const origToast = window.toast;
+      window.toast = function (...args) { window.__QA_DIAG__.toasts.push(String(args[0]).slice(0, 160)); return origToast.apply(this, args); };
+      const origSave = window.saveQuickMovement;
+      window.saveQuickMovement = function (...args) {
+        const entry = { before: { saving: !!S.quickMovementSaving, open: !!S.quickMovementOpen, error: S.quickMovementError || null, quarantined: S._financialWriteQuarantined === true, persistenceFailure: (typeof persistenceFailure !== 'undefined' && persistenceFailure) ? String(persistenceFailure.kind || '') : null } };
+        window.__QA_DIAG__.snapshotOk = !!snapshotFinancialImportState(['aportes', 'proventos', 'assets', 'wallets', 'activeWalletId', 'learnMeta']);
+        const result = origSave.apply(this, args);
+        entry.after = { saving: !!S.quickMovementSaving, open: !!S.quickMovementOpen, error: S.quickMovementError || null, errorField: S.quickMovementErrorField || null, aportes: (S.aportes || []).filter(item => item.ticker === 'SUZB3').length };
+        window.__QA_DIAG__.saveCalls.push(entry);
+        return result;
+      };
+    });
     await buy({ date: '2026-08-05', qty: 21, price: '42,85' });
     await buy({ date: '2026-08-14', qty: 15, price: '42,33' });
     const before = await page.evaluate(() => ({
