@@ -68,7 +68,7 @@ Itens de acabamento registrados em SM189.79A.3 S36 (origem: revisão do propriet
 - **P7-METAS-B5** — Metas: simplificar explicações técnicas repetidas (ex.: "Cobertura confirmada: 0/12 meses · média indisponível"). P3.
 - **P7-COPY-SEED** [CONCLUIDO: texto de usuario, ver commit de acabamentos P7] — Substituir o texto "Sem seed pré-cadastrado para este título." por linguagem de usuário. Localizar o texto exato no código antes de alterar. P3.
 - **P7-TIPO-MAIS-MODOS** [CONCLUIDO: tamanho uniforme, medido 390 e 1366] — Padronizar a tipografia do botão "Mais modos" em Dividendos mobile ("Mais" e "modos" em tamanhos diferentes; regras `.div-dividend-moreviews-summary` e `.div-dividend-moreviews-meta`). P3.
-- **P7-RENT-MOBILE-VAZIO** — Rentabilidade mobile: coluna "Resultado não realizado" com espaço vazio grande no layout de duas colunas. P3.
+- **P7-RENT-MOBILE-VAZIO** [CONCLUIDO a1016da: grade de Resultado por venda sem coluna vazia; cartao 437->344 px em 390, 1366 inalterado] — Rentabilidade mobile: coluna "Resultado não realizado" com espaço vazio grande no layout de duas colunas. P3.
 - **P7-QM-TIPO-DUPLICADO** — Formulário rápido de novo lançamento (mobile): o tipo "Compra" aparece no cabeçalho e de novo no seletor de tipos. Avaliar uma única fonte de tipo. P3. Observado em captura 05 (sm36-a5e800f).
 - **P7-QM-DATA-SOB-ATIVO** [CONCLUIDO: data movida para Dados da operacao; gravacao verificada] — Formulário rápido: o campo Data fica sob o rótulo de seção "ATIVO", embora seja campo da operação. Reagrupar rótulos de seção. P3.
 - **P7-QM-RODAPE-FIXO** — Formulário rápido (mobile, posição inicial): a barra de ações fixa cobre a parte inferior do campo Quantidade; o campo segue acessível por rolagem. Verificar alcance por rolagem antes de alterar. P3.
