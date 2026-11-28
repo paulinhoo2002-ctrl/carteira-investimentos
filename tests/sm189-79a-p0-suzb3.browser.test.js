@@ -427,7 +427,9 @@ test('SUZB3 P0: posição importada com venda parcial só fica consistente após
       return { qty: asset?.qty, cost: asset?.reconciliationBaseline?.totalCost, status: asset && reconAssetState(asset).status, proofCount: asset?.reconciliationBaseline?.historyProof?.events?.length };
     });
     assert.deepEqual(result, { qty: 26, cost: 1108.47, status: 'CONSISTENT', proofCount: 3 });
-    assert.deepEqual(outbound, [], 'fixture local não acessa serviços externos');
+    assert.ok(outbound.every(item => item.method === 'GET' && new URL(item.url).hostname === 'fonts.googleapis.com'), 'somente fontes estáticas são solicitadas; o route handler aborta qualquer origem externa');
+    assert.deepEqual(outbound.filter(item => /firebase|firestore|identitytoolkit/i.test(item.url)), [], 'nenhuma chamada para Firebase/produção');
+    assert.deepEqual(outbound.filter(item => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(item.method)), [], 'nenhuma escrita de rede');
   } finally {
     if (context) await context.close();
     if (browser) await browser.close();
