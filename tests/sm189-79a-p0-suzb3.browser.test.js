@@ -265,23 +265,18 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     await page.getByRole('button', { name: 'Ativos', exact: true }).first().click();
     await page.locator('.assets-premium-shell').waitFor({ state: 'visible' });
     await buy({ date: '2026-08-14', qty: 15, price: '42,33' });
-    // Diagnostico (somente leitura, na falha): estado da posicao apos a recompra.
-    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36).catch(async error => {
-      const state = await page.evaluate(() => {
-        const asset = S.assets.find(item => item.ticker === 'SUZB3');
-        return {
-          assetQty: asset?.qty,
-          assetCost: asset?.reconciliationBaseline?.totalCost,
-          status: asset && reconAssetState(asset).status,
-          aportes: S.aportes.filter(item => item.ticker === 'SUZB3').map(item => ({ id: String(item.id), qty: Number(item.qty), price: Number(item.price), date: String(item.date || ''), reconciliation: item.reconciliationStatus || null })),
-          incorporated: asset?.reconciliationBaseline?.incorporatedMovementIds || null,
-          quickError: S.quickMovementError || null,
-          quickOpen: !!S.quickMovementOpen,
-          quarantined: S._financialWriteQuarantined === true,
-        };
-      }).catch(() => null);
-      throw new Error('SUZB3 pos-recompra: ' + JSON.stringify(state) + '; ' + error.message);
-    });
+    // Contrato: lançamento novo após posição já conciliada fica PENDENTE e só entra na posição após nova conciliação confirmada.
+    const rebuyId = await page.evaluate(() => String(S.aportes.find(item => item.ticker === 'SUZB3' && Number(item.qty) === 15 && Number(item.price) === 42.33)?.id || ''));
+    assert.ok(rebuyId, 'lançamento da recompra gravado');
+    await openAssetGroup(page);
+    const rebuyReconciliation = page.locator('.recon-chip[data-ticker="SUZB3"]');
+    await rebuyReconciliation.waitFor({ state: 'visible' });
+    await rebuyReconciliation.click();
+    await page.locator(`[data-recon-app="${rebuyId}"]`).check();
+    await page.locator('#recon-complete-history').check();
+    await page.locator('#recon-ack').check();
+    await page.locator('#recon-confirm').click();
+    await page.waitForFunction(() => S.assets.find(item => item.ticker === 'SUZB3')?.qty === 36);
     const sell = async ({ date, qty, price }) => {
       await page.locator('.asset-quick-sell:visible').first().click();
       await page.locator('.quick-movement-modal').waitFor({ state: 'visible' });
