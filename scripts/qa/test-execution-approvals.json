@@ -2183,6 +2183,15 @@
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/v262-protected-offline-cache.test.js": {
+      "SHA256": "545455b8ae8c6dfea06e069a0c6dbe2ac66e568d5312a15699e453da3b2946fb",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual",
+      "DYNAMIC_REASONS_APPROVED": [
+        "CODIGO_DINAMICO_NAO_RESOLVIDO"
+      ]
     }
   }
 }
