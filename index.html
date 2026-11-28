@@ -43863,7 +43863,8 @@ html body .quick-movement-modal .quick-movement-preview-label{font-size:11px;let
 /* SM189.77B: resultado por venda na Rentabilidade (compacto). */
 .rent-realized{border:1px solid var(--border,#2a3b56);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel,#0b111d)}
 .rent-realized h2{font-size:13px;margin:0 0 6px}
-.rent-realized-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}
+.rent-realized-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0;align-items:start}
+@media (max-width:520px){.rent-realized-grid{grid-template-columns:1fr}}
 .rent-realized-grid dt{font-size:11px;color:var(--muted,#8192aa)}
 .rent-realized-grid dd{margin:2px 0 0;font-size:15px;font-weight:800}
 .rent-note{display:block;font-size:11px;color:var(--muted,#8192aa);margin:2px 0 0}
