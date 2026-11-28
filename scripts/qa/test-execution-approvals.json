@@ -1661,10 +1661,10 @@
       "METHOD": "scan-comportamental"
     },
     "tests/v262-legacy-fixed-income-diagnostics.test.js": {
-      "SHA256": "9f044a88e9776fcc40721f5a4dd7c4bc8223b5a8c89fba249cd8799f9ef11d19",
+      "SHA256": "0e43c01a9bfa4dfbe68e28df0c9cac27de6e0e0d6a94316f77b80b40e26d2f99",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
-      "METHOD": "scan-comportamental"
+      "METHOD": "revisao-com-aprovacao-individual"
     },
     "tests/v271-history-auto-capture-sufficiency.test.js": {
       "SHA256": "b25a483c4564429c56b1e24d6788fa2161cfe0d74d7498952e0925e299b02d1b",
@@ -2126,13 +2126,13 @@
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "scripts/qa/test-execution-approval-core.js": {
-      "SHA256": "fd8d96a4d585b98b9d43decf01a925e6ad0fb31e1e3b0cc8f2f9a5a6cd838dfe",
+      "SHA256": "16e3fc30d91eb0e5d7b0c2e53dbfdc66a240566d2cfca1377fd1315f5349e1ab",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual"
     },
     "scripts/qa/test-execution-approve.js": {
-      "SHA256": "755341cb59d730c73500be9dfe7fe01c25df7ca691ca9f72055f3386767e1c72",
+      "SHA256": "a6690d56a3bf161c14373855f83748bb510654c54349c77f1726733ce63b18a7",
       "REVIEW_SIGNALS": [
         "FS_WRITE"
       ],
@@ -2192,6 +2192,74 @@
       "DYNAMIC_REASONS_APPROVED": [
         "CODIGO_DINAMICO_NAO_RESOLVIDO"
       ]
+    },
+    "tests/approval-closure-controls.test.js": {
+      "SHA256": "9ca09121c11417d2156bc96206baa427a3b87b5ed86387d69819cc01518e305f",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "modern/src/features/fixed-income/v262LegacyDiagnostics.ts": {
+      "SHA256": "99eaabbf1a4185d7db4971c1d90be0f5d9486eebcef84506772f3196b9e55436",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/domain/fixedIncome/valuationState.ts": {
+      "SHA256": "d8b97590da2aa6531ee50fb003957f1e4956e50efe3a25d3b0460650eef1abec",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/bootstrap/hostFixedIncomeReadonlySource.ts": {
+      "SHA256": "1e0aae6d1bc4ff9adcd7083de30f09ccf36040f8766e205ff60fa429201bf9f4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/domain/fixedIncome/ipcaContractParser.ts": {
+      "SHA256": "e5f0d2eb2e0a0cac0a9740cf7a68851f24fa15cdaea008b5a3d4749b700e3459",
+      "REVIEW_SIGNALS": [
+        "CHILD_PROCESS"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/domain/fixedIncome/ipcaIndexDiagnostics.ts": {
+      "SHA256": "dd631c9e36fa0ea450ac83b0529f3100f7d5304ef93d47d42072d7c06e86ec93",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/domain/fixedIncome/financialAsOf.ts": {
+      "SHA256": "dedda0b1d926e16590587ed03f40a94fcd48f577fafc9fbff7052019dadfeac4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/features/fixed-income/fixedIncomeReadonlyContract.mjs": {
+      "SHA256": "54bb2d0c12fdb63705354594f8d2ace8bfc3f8c6f7b0142512c03d8944ed4a93",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "modern/src/features/fixed-income/fixedIncomeAssetIdentity.ts": {
+      "SHA256": "67622c66a7e4f47c072129a49fa77cdf077143cdd20a79b1a26be2de3b18a5c0",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "dependencia-fechamento-transitivo",
+      "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
     }
   }
 }

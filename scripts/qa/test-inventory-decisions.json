@@ -499,5 +499,23 @@
   "tests/test-runner-guest-mode.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Regressoes positivas e negativas do runner guest: valida integridade e vinculo da prova, identidade real do Sandbox, isolamento de workdir e rejeicao de execucao no host. Fixtures temporarias; sem Firebase ou dados reais."
+  },
+  "tests/v262-legacy-fixed-income-diagnostics.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Legado V262 (diagnosticos IPCA somente leitura). Fecho transitivo declarado de modern/src (DEPENDENCY_CLOSURE); importacao dinamica substituida por especificador literal (SM189.79A.3 S36, autorizacao do proprietario). Sem rede, sem Firebase, sem escrita.",
+    "DEPENDENCY_CLOSURE": [
+      "modern/src/features/fixed-income/v262LegacyDiagnostics.ts",
+      "modern/src/domain/fixedIncome/valuationState.ts",
+      "modern/src/bootstrap/hostFixedIncomeReadonlySource.ts",
+      "modern/src/domain/fixedIncome/ipcaContractParser.ts",
+      "modern/src/domain/fixedIncome/ipcaIndexDiagnostics.ts",
+      "modern/src/domain/fixedIncome/financialAsOf.ts",
+      "modern/src/features/fixed-income/fixedIncomeReadonlyContract.mjs",
+      "modern/src/features/fixed-income/fixedIncomeAssetIdentity.ts"
+    ]
+  },
+  "tests/approval-closure-controls.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Controles positivos e negativos do fechamento transitivo de modern/src (SM189.79A.3 S36): parser, plano de aprovacao, junction, variacao de caixa, dono fora de tests/. Funcoes puras e leitura em diretorio temporario; sem rede, sem Firebase, sem escrita fora de tmp."
   }
 }

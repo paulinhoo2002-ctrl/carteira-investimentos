@@ -28,8 +28,10 @@ function parseExisting(bytes = readApprovalBytes()) {
   }
   for (const [file, approval] of Object.entries(parsed.approvals)) {
     const segments = file.split('/');
-    const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/');
-    if (!allowedRoot || !file.endsWith('.js') || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':')) || !approval || typeof approval !== 'object' || Array.isArray(approval) || !/^[a-f0-9]{64}$/i.test(approval.SHA256 || '')) {
+    const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/') || file.startsWith('modern/src/');
+    if (file.startsWith('modern/src/') && (approval?.METHOD !== 'dependencia-fechamento-transitivo' || typeof approval?.DEPENDS_ON_TEST !== 'string')) throw new Error('APPROVAL_ENTRY_INVALID: modern/src sem fechamento declarado; preserved without changes.');
+    const allowedExt = file.startsWith('modern/src/') ? /\.(ts|mjs|js)$/.test(file) : file.endsWith('.js');
+    if (!allowedRoot || !allowedExt || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':')) || !approval || typeof approval !== 'object' || Array.isArray(approval) || !/^[a-f0-9]{64}$/i.test(approval.SHA256 || '')) {
       throw new Error('APPROVAL_ENTRY_INVALID; preserved without changes.');
     }
   }
@@ -37,7 +39,7 @@ function parseExisting(bytes = readApprovalBytes()) {
 }
 
 function readSource(item) {
-  if (typeof item?.PATH !== 'string' || !(item.PATH.startsWith('tests/') || item.PATH.startsWith('scripts/qa/'))) throw new Error('APPROVAL_PATH_OUTSIDE_ROOT');
+  if (typeof item?.PATH !== 'string' || !(item.PATH.startsWith('tests/') || item.PATH.startsWith('scripts/qa/') || item.PATH.startsWith('modern/src/'))) throw new Error('APPROVAL_PATH_OUTSIDE_ROOT');
   return readRegularFile(ROOT, item.PATH).toString('utf8');
 }
 
@@ -76,9 +78,15 @@ function main() {
   const existingBytes = readApprovalBytes();
   const existing = parseExisting(existingBytes);
   const inv = build();
+  // Fechamento transitivo declarado (DEPENDENCY_CLOSURE) de cada teste: arquivo de modern/src -> teste dono.
+  const dependencyClosures = {};
+  for (const [testPath, decision] of Object.entries(DECISIONS)) {
+    if (Array.isArray(decision?.DEPENDENCY_CLOSURE)) for (const dep of decision.DEPENDENCY_CLOSURE) dependencyClosures[dep] = testPath;
+  }
   const plan = createApprovalPlan({
     items: inv.items,
     decisions: DECISIONS,
+    dependencyClosures,
     existing: existing.approvals,
     readSource,
     requestedPaths: args.approvePaths,

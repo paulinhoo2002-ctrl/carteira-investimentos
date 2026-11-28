@@ -23,8 +23,9 @@ function parseArgs(args) {
       const file = args[++i];
       if (!file) throw new Error('APPROVE_PATH_REQUIRED');
       const segments = file.split('/');
-      const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/');
-      if (!allowedRoot || !file.endsWith('.js') || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':'))) {
+      const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/') || file.startsWith('modern/src/');
+      const allowedExt = file.startsWith('modern/src/') ? /\.(ts|mjs|js)$/.test(file) : file.endsWith('.js');
+      if (!allowedRoot || !allowedExt || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':'))) {
         throw new Error('APPROVE_PATH_INVALID');
       }
       approvePaths.push(file);
@@ -41,7 +42,7 @@ function parseArgs(args) {
   return { mode, forceRenew, includeTestChain, approvePaths };
 }
 
-function createApprovalPlan({ items, decisions, existing, readSource, requestedPaths, forceRenew = false, includeTestChain = false }) {
+function createApprovalPlan({ items, decisions, existing, readSource, requestedPaths, forceRenew = false, includeTestChain = false, dependencyClosures = {} }) {
   const approvals = { ...existing };
   const updated = [];
   const preserved = [];
@@ -58,6 +59,30 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
   }
 
   for (const file of requestedPaths) {
+    // Fechamento transitivo de modern/src: somente arquivo declarado em DEPENDENCY_CLOSURE de um teste dono.
+    // O dono precisa estar aprovado ANTES desta execução (sem autoaprovação) e com o hash vigente.
+    if (file.startsWith('modern/src/')) {
+      const owner = dependencyClosures[file];
+      const declared = owner && owner.startsWith('tests/') && Array.isArray(decisions[owner]?.DEPENDENCY_CLOSURE) && decisions[owner].DEPENDENCY_CLOSURE.includes(file);
+      if (!declared) { denied.push({ path: file, reason: 'DEPENDENCIA_NAO_DECLARADA_NO_FECHAMENTO' }); continue; }
+      const ownerApproval = existing[owner];
+      if (!ownerApproval || typeof ownerApproval.SHA256 !== 'string') { denied.push({ path: file, reason: 'TESTE_DONO_SEM_APROVACAO_PREVIA' }); continue; }
+      let ownerSource;
+      try { ownerSource = readSource({ PATH: owner }); } catch { ownerSource = null; }
+      if (typeof ownerSource !== 'string' || sha256(ownerSource) !== ownerApproval.SHA256) { denied.push({ path: file, reason: 'TESTE_DONO_HASH_DIVERGENTE' }); continue; }
+      let depSource;
+      try { depSource = readSource({ PATH: file }); } catch { depSource = null; }
+      if (typeof depSource !== 'string') { denied.push({ path: file, reason: 'FONTE_NAO_LEGIVEL' }); continue; }
+      const depScan = scanSource(depSource);
+      if (depScan.blocking.length) { denied.push({ path: file, reason: 'SINAL_BLOQUEANTE_' + depScan.blocking.join(',') }); continue; }
+      const depHash = sha256(depSource);
+      const depOld = existing[file];
+      if (depOld?.SHA256 === depHash) { preserved.push(file); continue; }
+      if (depOld && depOld.SHA256 !== depHash && !forceRenew) { denied.push({ path: file, reason: 'HASH_DIVERGENTE_REQUER_REVISAO_EXPLICITA' }); continue; }
+      approvals[file] = { SHA256: depHash, REVIEW_SIGNALS: depScan.review, EXTERNAL_HOSTS: depScan.externalHosts, METHOD: 'dependencia-fechamento-transitivo', DEPENDS_ON_TEST: owner };
+      updated.push(file);
+      continue;
+    }
     const item = eligible.get(file);
     if (!item) {
       denied.push({ path: file, reason: 'TESTE_NAO_ELEGIVEL' });
