@@ -108,6 +108,9 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
       // Diagnostico: registra alvo de pointerdown/click em fase de captura (sem preventDefault nem stopPropagation).
       document.addEventListener('pointerdown', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' pointerdown:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60)); }, true);
       document.addEventListener('pointerup', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' pointerup:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60) + ' connected=' + !!e.target?.isConnected); }, true);
+      // Diagnostico: mousedown/click em fase de captura de window (antes do document) e estado do alvo.
+      window.addEventListener('mousedown', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' W-mousedown:' + (e.target?.tagName || '') + ' prevented=' + e.defaultPrevented + ' disabled=' + !!e.target?.disabled); }, true);
+      window.addEventListener('click', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' W-click:' + (e.target?.tagName || '') + ' prevented=' + e.defaultPrevented + ' trusted=' + e.isTrusted); }, true);
       document.addEventListener('mouseup', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' mouseup:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60)); }, true);
       // Diagnostico: registra chamadas de render (somente contagem e instante; repassa a chamada original).
       const origRender = window.render;
