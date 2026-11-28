@@ -2260,6 +2260,50 @@
       "EXTERNAL_HOSTS": [],
       "METHOD": "dependencia-fechamento-transitivo",
       "DEPENDS_ON_TEST": "tests/v262-legacy-fixed-income-diagnostics.test.js"
+    },
+    "tests/sm189-rf-provento.browser.test.js": {
+      "SHA256": "e274de748a8db64463e1fd1972bcca1d73d492f5842696a90d5382ec61902332",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-rf-patrimonio.browser.test.js": {
+      "SHA256": "850bc86e0391bacf04cec093a42efa61f40a520107abe76657aaed930cc07b54",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-rf-rentabilidade-export.browser.test.js": {
+      "SHA256": "b36e137c48f944ca30e2600538853997bab8f1c6efbe25485039e84f70a69597",
+      "REVIEW_SIGNALS": [
+        "FS_WRITE"
+      ],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-rf-idempotencia.browser.test.js": {
+      "SHA256": "661ff1b76744a0354b384ad828f5a3a2793fbefbb39b9fe43456ca54533efe57",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-rf-fluxos.browser.test.js": {
+      "SHA256": "2a823d92c829a70ddf12ffb90227d866866b613c532263f38bedddc849a41453",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-rf-f01-matriz.browser.test.js": {
+      "SHA256": "024c0dbc7ef015ec403995ddcc71595f9ba40c794d53d33490f412f0e93233a4",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/sm189-rf-total-redemption.browser.test.js": {
+      "SHA256": "00d8d5a3b8c960cfc7d4639a50b291bb2003a50d47e226fd4c5c85d13995da95",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }
