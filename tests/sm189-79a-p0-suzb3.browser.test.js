@@ -29,6 +29,8 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
     context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
     await context.addInitScript(() => {
       Object.defineProperty(window, '__LOCAL_TEST_STORAGE_HARNESS__', { value: true, writable: false, configurable: false });
+      // Harness: o Sandbox desativa a rede e navigator.onLine fica false, o que faz a barreira de escrita offline de v250-runtime.js cancelar cliques de gravacao. Este teste nao valida comportamento offline; a rede externa continua abortada. Mesmo padrao de tests/pwa-update-ux.smoke.test.js.
+      Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => true });
     });
     const page = await context.newPage();
     const outbound = [];
@@ -91,51 +93,10 @@ test('SUZB3 P0: duas compras pela interface reconciliam 21 para 36 sem acesso ex
           banner: document.querySelector('.quick-movement-error')?.textContent?.trim() || null,
           suzb3Movements: (S.aportes || []).filter(item => item.ticker === 'SUZB3').length,
         }));
-        const diag = await page.evaluate(() => {
-          const d = window.__QA_DIAG__ || null;
-          if (!d) return null;
-          const last = d.clickTargets[d.clickTargets.length - 1];
-          const btns = [...document.querySelectorAll('.quick-movement-modal button.btn.bsv')].map(b => ({ onclick: b.getAttribute('onclick'), text: b.textContent.trim().slice(0, 40) }));
-          return { toasts: d.toasts, saveCalls: d.saveCalls, snapshotOk: d.snapshotOk, renders: d.renders || 0, renderLog: (d.renderLog || []).slice(-15), events: d.events.slice(-30), lastClickTargetConnected: last ? last.isConnected : null, lastClickTargetOnclick: last && last.getAttribute ? last.getAttribute('onclick') : null, saveButtonsNow: btns };
-        }).catch(() => null);
-        throw new Error(`Quick movement submission did not close: ${JSON.stringify({ state, pageErrors, consoleErrors, diag })}; ${error.message}`);
+        throw new Error(`Quick movement submission did not close: ${JSON.stringify({ state, pageErrors, consoleErrors })}; ${error.message}`);
       }
     };
 
-    // SM189.79A.3 P0 (diagnostico, sem alterar comportamento): observa toasts e chamadas de saveQuickMovement por encaminhamento transparente.
-    await page.evaluate(() => {
-      window.__QA_DIAG__ = { toasts: [], saveCalls: [], snapshotOk: null, events: [], clickTargets: [] };
-      // Diagnostico: registra alvo de pointerdown/click em fase de captura (sem preventDefault nem stopPropagation).
-      document.addEventListener('pointerdown', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' pointerdown:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60)); }, true);
-      document.addEventListener('pointerup', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' pointerup:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60) + ' connected=' + !!e.target?.isConnected); }, true);
-      // Diagnostico: mousedown/click em fase de captura de window (antes do document) e estado do alvo.
-      window.addEventListener('mousedown', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' W-mousedown:' + (e.target?.tagName || '') + ' prevented=' + e.defaultPrevented + ' disabled=' + !!e.target?.disabled); }, true);
-      window.addEventListener('click', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' W-click:' + (e.target?.tagName || '') + ' prevented=' + e.defaultPrevented + ' trusted=' + e.isTrusted); }, true);
-      document.addEventListener('mouseup', e => { window.__QA_DIAG__.events.push(Math.round(performance.now()) + ' mouseup:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60)); }, true);
-      // Diagnostico: registra chamadas de render (somente contagem e instante; repassa a chamada original).
-      const origRender = window.render;
-      window.render = function (...args) {
-        const d = window.__QA_DIAG__;
-        d.renders = (d.renders || 0) + 1;
-        d.renderLog = (d.renderLog || []).slice(-15).concat([Math.round(performance.now()) + ' render#' + d.renders]);
-        return origRender.apply(this, args);
-      };
-      document.addEventListener('click', e => {
-        window.__QA_DIAG__.events.push('click:' + (e.target?.tagName || '') + '.' + String(e.target?.className || '').slice(0, 60) + ' onclick=' + String(e.target?.getAttribute?.('onclick') || '').slice(0, 60));
-        window.__QA_DIAG__.clickTargets.push(e.target);
-      }, true);
-      const origToast = window.toast;
-      window.toast = function (...args) { window.__QA_DIAG__.toasts.push(String(args[0]).slice(0, 160)); return origToast.apply(this, args); };
-      const origSave = window.saveQuickMovement;
-      window.saveQuickMovement = function (...args) {
-        const entry = { before: { saving: !!S.quickMovementSaving, open: !!S.quickMovementOpen, error: S.quickMovementError || null, quarantined: S._financialWriteQuarantined === true, persistenceFailure: (typeof persistenceFailure !== 'undefined' && persistenceFailure) ? String(persistenceFailure.kind || '') : null } };
-        window.__QA_DIAG__.snapshotOk = !!snapshotFinancialImportState(['aportes', 'proventos', 'assets', 'wallets', 'activeWalletId', 'learnMeta']);
-        const result = origSave.apply(this, args);
-        entry.after = { saving: !!S.quickMovementSaving, open: !!S.quickMovementOpen, error: S.quickMovementError || null, errorField: S.quickMovementErrorField || null, aportes: (S.aportes || []).filter(item => item.ticker === 'SUZB3').length };
-        window.__QA_DIAG__.saveCalls.push(entry);
-        return result;
-      };
-    });
     await buy({ date: '2026-08-05', qty: 21, price: '42,85' });
     await buy({ date: '2026-08-14', qty: 15, price: '42,33' });
     const before = await page.evaluate(() => ({
@@ -414,6 +375,8 @@ test('SUZB3 P0: posição importada com venda parcial só fica consistente após
     context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
     await context.addInitScript(() => {
       Object.defineProperty(window, '__LOCAL_TEST_STORAGE_HARNESS__', { value: true, writable: false, configurable: false });
+      // Harness: o Sandbox desativa a rede e navigator.onLine fica false, o que faz a barreira de escrita offline de v250-runtime.js cancelar cliques de gravacao. Este teste nao valida comportamento offline; a rede externa continua abortada. Mesmo padrao de tests/pwa-update-ux.smoke.test.js.
+      Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => true });
     });
     const page = await context.newPage();
     const origin = new URL(server.url).origin;
