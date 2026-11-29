@@ -85,13 +85,13 @@ test('buildReportAssetRow usa fallbacks de metadata e placeholders quando o ativ
     applied: 0,
     current: 0,
     result: 0,
-    resultPct: 0,
+    resultPct: null,
     source: '—',
     updatedAt: '—'
   });
 });
 
-test('buildReportAssetRow preserva zeros e retorno minimo sem NaN quando aplicado e zero', () => {
+test('buildReportAssetRow mantém custo desconhecido quando só há valor atual', () => {
   const asset = {
     ticker: '',
     name: '',
@@ -99,21 +99,20 @@ test('buildReportAssetRow preserva zeros e retorno minimo sem NaN quando aplicad
     qty: '',
     avg_price: '',
     current_price: '',
-    __applied: 0,
     __current: 15
   };
 
-  const row = buildReportAssetRow(asset, makeDeps());
+  const row = buildReportAssetRow(asset, makeDeps({ assetAppliedValue: () => null }));
 
   assert.equal(row.ticker, '—');
   assert.equal(row.name, '—');
   assert.equal(row.qty, 0);
-  assert.equal(row.avgPrice, 0);
+  assert.equal(row.avgPrice, null);
   assert.equal(row.currentPrice, 0);
-  assert.equal(row.applied, 0);
+  assert.equal(row.applied, null);
   assert.equal(row.current, 15);
-  assert.equal(row.result, 15);
-  assert.equal(row.resultPct, 0);
+  assert.equal(row.result, null);
+  assert.equal(row.resultPct, null);
 });
 
 test('buildReportAssetRow mantem caracteres especiais e calcula resultado negativo corretamente', () => {
@@ -142,4 +141,25 @@ test('buildReportAssetRow mantem caracteres especiais e calcula resultado negati
   assert.equal(row.updatedAt, '13/07/2026 11:30');
   assert.equal(row.result, -60);
   assert.equal(row.resultPct, -6);
+});
+
+test('buildReportAssetRow preserves missing cost as unknown', () => {
+  const row = buildReportAssetRow({ ticker: 'ABCD3', qty: 5 }, makeDeps({
+    assetAppliedValue: () => null,
+    assetCurrentValue: () => 60
+  }));
+  assert.equal(row.avgPrice, null);
+  assert.equal(row.applied, null);
+  assert.equal(row.result, null);
+  assert.equal(row.resultPct, null);
+});
+
+test('buildReportAssetRow hides a stale average while manual replay is pending', () => {
+  const row = buildReportAssetRow({
+    ticker: 'ABCD3', qty: 5, avg_price: 10, avg_manual: true,
+    manualCostBasis: { mode: 'MANUAL', current: { status: 'PENDING' } }
+  }, makeDeps({ assetAppliedValue: () => null, assetCurrentValue: () => 60 }));
+  assert.equal(row.avgPrice, null);
+  assert.equal(row.applied, null);
+  assert.equal(row.result, null);
 });

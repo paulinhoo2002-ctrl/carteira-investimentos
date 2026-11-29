@@ -35,6 +35,25 @@ test('taxas conhecidas reduzem o resultado realizado', () => {
   assert.equal(r.sales[0].realized, 21.17);
 });
 
+test('taxa de compra integra custo vendido e resultado permanece antes de taxas quando custo de aquisição incompleto', () => {
+  const known = realizedFromHistory({
+    ticker: T,
+    movements: [buy('7100', '2026-08-05', 10, 10, { fees: 5 }), sale('7101', '2026-08-20', 4, 12, { fees: 2 })],
+    coverage: 'COMPLETE',
+  });
+  assert.equal(known.sales[0].soldCost, 42);
+  assert.equal(known.sales[0].realized, 4);
+  assert.equal(known.sales[0].feesKnown, true);
+
+  const unknown = realizedFromHistory({
+    ticker: T,
+    movements: [buy('7102', '2026-08-05', 10, 10), sale('7103', '2026-08-20', 4, 12, { fees: 0 })],
+    coverage: 'COMPLETE',
+  });
+  assert.equal(unknown.sales[0].realized, 8);
+  assert.equal(unknown.sales[0].feesKnown, false);
+});
+
 test('mesmo resultado não é contado duas vezes (venda repetida pelo mesmo id)', () => {
   const v = sale('7002', '2026-08-20', 10, 45);
   const r = realizedFromHistory({ ticker: T, movements: [B1, B2, v, { ...v }], coverage: 'COMPLETE' });

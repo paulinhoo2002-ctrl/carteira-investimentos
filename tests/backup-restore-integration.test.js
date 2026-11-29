@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const PersistenceCore = require('../persistence-core.js');
+const BackupPortability = require('../backup-portability.js');
 
 const stateKey = 'civ5';
 const configKey = 'civ5_cfg';
@@ -15,6 +16,27 @@ function extractApplyBackupData() {
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   return html.slice(start, end);
+}
+
+function extractBetween(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.notEqual(start, -1, `Missing source marker: ${startMarker}`);
+  assert.notEqual(end, -1, `Missing source marker: ${endMarker}`);
+  return source.slice(start, end);
+}
+
+function extractBackupPayloadFunctions() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  return [
+    extractBetween(html, 'function normTypeKey(v){', 'function typeAccentColor(type){'),
+    extractBetween(html, 'function normalizeGoals(goals){', 'function typeSelectOptions(selected, types=TYPE_FORM_CHOICES){'),
+    extractBetween(html, 'function backupCurrentState(){', 'function backupCurrentConfig(){'),
+    extractBetween(html, 'function backupCurrentConfig(){', 'const V76_SNAPSHOT_STORAGE_KEY='),
+    extractBetween(html, 'function v76RuntimeAvailable(){', 'function loadV76RuntimeStores(){'),
+    extractBetween(html, 'function backupPayload(){', 'async function backupPortabilityPayload(){'),
+    '({ backupCurrentState, backupCurrentConfig, backupPayload })'
+  ].join('\n');
 }
 
 function makeStorage(initial = {}, failures = []) {
@@ -81,11 +103,97 @@ function makePayload() {
   };
 }
 
-function makeCurrentStorage(failures = []) {
+function makeCurrentStorage(failures = [], { state, config } = {}) {
   return makeStorage({
-    [stateKey]: JSON.stringify({ wallets: [], activeWalletId: '', assets: [], aportes: [], proventos: [], rfEvents: [], goals: {} }),
-    [configKey]: JSON.stringify({ divGoal: 0 })
+    [stateKey]: JSON.stringify(state || { wallets: [], activeWalletId: '', assets: [], aportes: [], proventos: [], rfEvents: [], goals: {} }),
+    [configKey]: JSON.stringify(config || { divGoal: 0 })
   }, failures);
+}
+
+function populatedState(marker) {
+  return {
+    wallets: [{ id: `wallet-${marker}`, name: `Carteira ${marker}` }],
+    activeWalletId: `wallet-${marker}`,
+    assets: [{
+      id: `asset-${marker}`,
+      ticker: 'SYN3',
+      type: 'Ação',
+      qty: 5,
+      target_price: 18.75,
+      priceCeiling: 17.5,
+    }],
+    aportes: [{ id: `movement-${marker}`, ticker: 'SYN3', qty: 5, value: 50 }],
+    proventos: [{ id: `income-${marker}`, ticker: 'SYN3', value: 2 }],
+    rfEvents: [{ id: `rf-${marker}`, value: 100, manual: true }],
+    goals: { patrimonio: { target: 25000, aporte: 500, annualVar: 4 } },
+    tab: 'metas',
+    divGoal: 125,
+    hideValues: true,
+    apHistoryOpen: true,
+    apSearch: 'SYN3',
+    dashPeriod: 6,
+    dashType: 'all',
+    rentPeriod: '2026',
+    rentType: 'Ação',
+    rentBench: 'CDI',
+    irpfYear: 2026,
+    irpfStep: 2,
+    learnMeta: { dismissed: [`hint-${marker}`] },
+    performance: {
+      schemaVersion: 1,
+      valuationSnapshots: { snapshots: [] },
+      externalCashFlows: { flows: [] },
+    },
+  };
+}
+
+function makeBackupSourceHarness({ state = populatedState('exported'), diagnostics = ['LOADED', 'EMPTY_DEFAULT'] } = {}) {
+  const storage = makeStorage();
+  const snapshots = { snapshots: [{ localDate: '2026-11-28', totalPortfolioValue: 50250 }] };
+  const flows = { flows: [{ date: '2026-11-28', type: 'CONTRIBUTION', amountCents: 50000, source: 'MANUAL' }] };
+  const backupSupplement = ({ snapshots: snapshotStore, flows: flowStore } = {}) => ({
+    schemaVersion: 1,
+    valuationSnapshots: { snapshots: JSON.parse(JSON.stringify(snapshotStore?.snapshots || [])) },
+    externalCashFlows: { flows: JSON.parse(JSON.stringify(flowStore?.flows || [])) },
+  });
+  const context = {
+    PersistenceCore,
+    S: JSON.parse(JSON.stringify(state)),
+    STOR: stateKey,
+    APP_NAME: 'Carteira de Investimentos',
+    BACKUP_VER: 1,
+    TYPE_CHOICES: ['Ação', 'FII', 'ETF', 'BDR', 'Stock', 'Renda Fixa'],
+    TYPE_ALIAS_LOOKUP: {},
+    localStorage: storage,
+    syncWalletFromState() {},
+    window: {
+      __V76_RUNTIME__: { snapshots, flows, diagnostics },
+      PortfolioRuntimeStores: { backupSupplement },
+    },
+  };
+  const functions = vm.runInNewContext(`${extractBackupPayloadFunctions()}\n`, context);
+  return { ...functions, context, storage };
+}
+
+function makeInMemoryBackupPortabilityOverrides(calls = []) {
+  return {
+    async createBackup(options) {
+      calls.push('createBackup');
+      return BackupPortability.createBackup({
+        ...options,
+        createdAt: '2026-11-28T12:00:00.000Z',
+        operationId: 'synthetic-restore-safety-backup',
+      });
+    },
+    async verifyBackup(backup, options) {
+      calls.push('verifyBackup');
+      return BackupPortability.verifyBackup(backup, options);
+    },
+    async saveLocalBackup(backup) {
+      calls.push('saveLocalBackup');
+      return { ok: true, status: 'SYNTHETIC_MEMORY_ONLY', operationId: backup.manifest.operationId };
+    },
+  };
 }
 
 function makeHarness({ storage, backupOverrides = {}, runtimeDiagnostics = ['EMPTY_DEFAULT', 'EMPTY_DEFAULT'] }) {
@@ -249,6 +357,143 @@ test('applyBackupData restores previous values and avoids partial restore when w
   assert.equal(storage.calls.filter(c => c.op === 'setItem' && c.key === configKey).length, 2);
   assert.equal(harness.debugErrors[0][1], writeError);
   assert.equal(harness.toasts.at(-1).message.includes('Seus dados anteriores foram restaurados'), true);
+});
+
+test('applyBackupData rolls back populated state and config after a config write failure', async () => {
+  const source = makeBackupSourceHarness({ state: populatedState('incoming') });
+  const importedPayload = source.backupPayload();
+  const previousState = populatedState('before');
+  const previousConfig = { divGoal: 210 };
+  const writeError = new Error('config write failed for populated fixture');
+  const storage = makeCurrentStorage(
+    [{ op: 'setItem', key: configKey, error: writeError, call: 1 }],
+    { state: previousState, config: previousConfig }
+  );
+  const before = storage.snapshot();
+  const portabilityCalls = [];
+  const harness = makeHarness({ storage, backupOverrides: makeInMemoryBackupPortabilityOverrides(portabilityCalls) });
+
+  const result = await harness.applyBackupData(importedPayload);
+
+  assert.equal(result, false);
+  assert.deepEqual(storage.snapshot(), before);
+  const restoredState = JSON.parse(storage.snapshot()[stateKey]);
+  assert.deepEqual(restoredState.goals, previousState.goals);
+  assert.equal(restoredState.assets[0].target_price, 18.75);
+  assert.equal(restoredState.assets[0].priceCeiling, 17.5);
+  assert.deepEqual(JSON.parse(storage.snapshot()[configKey]), previousConfig);
+  assertNoSuccessEffects(harness);
+  assert.equal(harness.transactionCalls.length, 1);
+  assert.deepEqual(portabilityCalls, ['createBackup', 'verifyBackup', 'saveLocalBackup']);
+  assert.deepEqual(source.storage.snapshot(), {});
+  assert.equal(harness.debugErrors[0][1], writeError);
+  assert.equal(harness.toasts.at(-1).message.includes('Seus dados anteriores foram restaurados'), true);
+});
+
+test('real backup payload roundtrip preserves populated state through BackupPortability and applyBackupData', async () => {
+  const source = makeBackupSourceHarness({ diagnostics: ['LOADED', 'EMPTY_DEFAULT'] });
+  const payload = source.backupPayload();
+  const expectedState = JSON.parse(JSON.stringify(source.backupCurrentState()));
+  const expectedConfig = JSON.parse(JSON.stringify(source.backupCurrentConfig()));
+  assert.deepEqual(JSON.parse(JSON.stringify(payload.storage[stateKey])), expectedState);
+  assert.deepEqual(JSON.parse(JSON.stringify(payload.storage[configKey])), expectedConfig);
+  assert.equal(expectedState.goals.patrimonio.target, source.context.S.goals.patrimonio.target);
+  assert.equal(expectedState.tab, source.context.S.tab);
+  assert.equal(expectedState.hideValues, source.context.S.hideValues);
+  assert.equal(expectedState.dashPeriod, source.context.S.dashPeriod);
+  assert.equal(expectedState.rentType, source.context.S.rentType);
+  assert.equal(expectedState.irpfYear, source.context.S.irpfYear);
+  assert.equal(expectedState.assets[0].target_price, source.context.S.assets[0].target_price);
+  assert.equal(expectedState.assets[0].priceCeiling, source.context.S.assets[0].priceCeiling);
+  assert.equal(expectedConfig.divGoal, source.context.S.divGoal);
+  assert.ok(payload.data.v76Runtime, 'backupPayload should include the in-memory performance supplement');
+
+  const portable = await BackupPortability.createBackup({
+    state: expectedState,
+    config: expectedConfig,
+    supportedAssetTypes: ['Ação'],
+    ownerId: 'synthetic-export-owner',
+    createdAt: '2026-11-28T12:00:00.000Z',
+    operationId: 'synthetic-source-payload-roundtrip',
+  });
+  const verified = await BackupPortability.verifyBackup(portable, {
+    supportedAssetTypes: ['Ação'],
+    ownerId: 'synthetic-export-owner',
+  });
+  assert.equal(verified.status, 'SUPPORTED');
+  assert.deepEqual(verified.backup.payload.state, expectedState);
+  assert.deepEqual(verified.backup.payload.config, expectedConfig);
+
+  const storage = makeCurrentStorage();
+  const portabilityCalls = [];
+  const harness = makeHarness({ storage, backupOverrides: makeInMemoryBackupPortabilityOverrides(portabilityCalls) });
+
+  const result = await harness.applyBackupData(payload);
+
+  assert.equal(result, true);
+  const restoredState = JSON.parse(storage.snapshot()[stateKey]);
+  assert.deepEqual(restoredState, expectedState);
+  assert.deepEqual(restoredState.goals, expectedState.goals);
+  assert.equal(restoredState.assets[0].target_price, 18.75);
+  assert.equal(restoredState.assets[0].priceCeiling, 17.5);
+  assert.deepEqual(restoredState.learnMeta, expectedState.learnMeta);
+  assert.deepEqual(JSON.parse(storage.snapshot()[configKey]), expectedConfig);
+  assert.deepEqual(portabilityCalls, ['createBackup', 'verifyBackup', 'saveLocalBackup']);
+  assert.deepEqual(source.storage.snapshot(), {});
+});
+
+test('reimporting the same validated backup into populated storage is idempotent', async () => {
+  const source = makeBackupSourceHarness({ diagnostics: ['LOADED', 'EMPTY_DEFAULT'] });
+  const payload = source.backupPayload();
+  const previousState = populatedState('existing');
+  const previousConfig = { divGoal: 210 };
+  const storage = makeCurrentStorage([], { state: previousState, config: previousConfig });
+  const portabilityCalls = [];
+  const harness = makeHarness({ storage, backupOverrides: makeInMemoryBackupPortabilityOverrides(portabilityCalls) });
+
+  assert.ok(PersistenceCore.parseBackupRaw(payload), 'the same legacy payload must pass the real import parser on each attempt');
+  assert.equal(await harness.applyBackupData(payload), true);
+  const afterFirstImport = storage.snapshot();
+  const firstState = JSON.parse(afterFirstImport[stateKey]);
+  const firstCounts = {
+    wallets: firstState.wallets.length,
+    assets: firstState.assets.length,
+    aportes: firstState.aportes.length,
+    proventos: firstState.proventos.length,
+    rfEvents: firstState.rfEvents.length,
+  };
+
+  assert.ok(PersistenceCore.parseBackupRaw(payload), 'the identical backup remains structurally valid before reimport');
+  assert.equal(await harness.applyBackupData(payload), true);
+  const afterSecondImport = storage.snapshot();
+  const secondState = JSON.parse(afterSecondImport[stateKey]);
+
+  assert.deepEqual(afterSecondImport, afterFirstImport);
+  assert.deepEqual(secondState, firstState);
+  assert.deepEqual({
+    wallets: secondState.wallets.length,
+    assets: secondState.assets.length,
+    aportes: secondState.aportes.length,
+    proventos: secondState.proventos.length,
+    rfEvents: secondState.rfEvents.length,
+  }, firstCounts);
+  assert.deepEqual(secondState.goals, firstState.goals);
+  assert.equal(secondState.assets[0].target_price, firstState.assets[0].target_price);
+  assert.equal(secondState.assets[0].priceCeiling, firstState.assets[0].priceCeiling);
+  assert.deepEqual(JSON.parse(afterSecondImport[configKey]), JSON.parse(afterFirstImport[configKey]));
+  assert.deepEqual(portabilityCalls, [
+    'createBackup', 'verifyBackup', 'saveLocalBackup',
+    'createBackup', 'verifyBackup', 'saveLocalBackup',
+  ]);
+  assert.deepEqual(source.storage.snapshot(), {});
+});
+
+test('real backup payload path rejects LOCAL_SYNTHETIC_QA performance diagnostic', () => {
+  const source = makeBackupSourceHarness({ diagnostics: ['LOCAL_SYNTHETIC_QA'] });
+
+  assert.throws(() => source.backupCurrentState(), /BACKUP_PERFORMANCE_DOMAIN_UNAVAILABLE/);
+  assert.throws(() => source.backupPayload(), /BACKUP_PERFORMANCE_DOMAIN_UNAVAILABLE/);
+  assert.deepEqual(source.storage.snapshot(), {});
 });
 
 test('applyBackupData blocks before mutation when pre-restore state cannot be read', async () => {

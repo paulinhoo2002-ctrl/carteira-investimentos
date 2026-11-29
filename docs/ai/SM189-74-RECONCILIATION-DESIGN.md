@@ -30,8 +30,8 @@ Cada posição passa a ter uma **base de conciliação** (`baseline`), que é a 
 
 ```
 baseline = {
-  asOfDate,                       // data-base: a posição representa a carteira até essa data
-  quantity, totalCost,            // quantidade e custo na data-base (valores informados e comprovados)
+  asOfDate,                       // limite da referência; eventos sem ID antes/na data exigem conciliação
+  quantity, totalCost,            // saldo atual após os IDs incorporados, sem declarar histórico completo
   incorporatedMovementIds: [...], // ids dos lançamentos já contidos na base
   provenance: 'USER_CONFIRMED' | 'IMPORT_SNAPSHOT' | 'OPENING_POSITION_DOCUMENT',
   confirmedAt
@@ -40,11 +40,15 @@ baseline = {
 
 Regras:
 1. Lançamento com `id` em `incorporatedMovementIds` é **CONCILIADO**. Não é aplicado de novo. Garante idempotência.
-2. Lançamento com data posterior a `asOfDate` e fora da lista é **PENDENTE**. Só entra na posição se houver base comprovada.
+2. Lançamento com data posterior a `asOfDate` e fora da lista é **PENDENTE**. Só entra na posição se houver base comprovada. Em base `PARTIAL`, `asOfDate` permanece o limite original; `incorporatedMovementIds` também identifica movimentos aceitos no mesmo dia e impede replay duplicado.
 3. Sem `baseline`, nenhum lançamento é aplicado sobre posição existente. A posição é preservada e o estado é `PENDING_RECONCILIATION`.
 4. Ativo novo (sem posição anterior) pode nascer dos lançamentos confirmados apenas se `historyStart` for comprovado (ex.: primeira operação do ativo na carteira). Caso contrário, `INCOMPLETE_HISTORY`.
 5. Venda que excede a quantidade conhecida gera `INCOMPLETE_HISTORY`. Não gera posição negativa.
 6. Custo e quantidade calculados com decimal: quantidade com 6 casas, valores monetários em centavos inteiros.
+
+Uma base parcial derivada de abertura no aplicativo não é um snapshot de fim do dia. A quantidade e o custo podem refletir movimentos posteriores à data-limite desde que seus IDs estejam incorporados. Não avançar `asOfDate` ao confirmar movimentos parciais: isso classificaria outro evento do mesmo dia como anterior à base. Cobertura permanece `PARTIAL`; somente prova integral revisada pode torná-la `COMPLETE`.
+
+Uma referência manual válida permite calcular o resultado de vendas posteriores à referência, desde que todos os movimentos posteriores estejam revisados e reproduzíveis. Esse valor deve ser apresentado como subtotal pós-referência; o resultado anterior e o histórico total permanecem desconhecidos até certificação independente.
 
 Estados visíveis: `CONSISTENT`, `PENDING_RECONCILIATION`, `INCOMPLETE_HISTORY`, `DIVERGENT`, `UNKNOWN`.
 
@@ -168,3 +172,33 @@ Certificação deve ser registrada com SHA do HEAD testado; build estático e
 checagens de sintaxe podem passar sem certificar comportamento. Homologação
 financeira, E2E, isolamento e gates integrados só contam após evidência do Sandbox
 vinculada ao mesmo HEAD.
+
+## 11. P0 SUZB3 — presença numérica e status da posição
+
+Campos financeiros numéricos aceitam `number` finito e string numérica não vazia
+por compatibilidade com dados legados/importados. `null`, `undefined`, `NaN`,
+infinito, string vazia e espaços são desconhecidos; nunca são convertidos em
+zero. Zero informado continua explícito e pode divergir de um histórico positivo.
+Quantidade ausente em um objeto de posição não prova quantidade zero: a avaliação
+retorna incompleta. Quantidade numérica em string permanece aceita.
+
+Para custo de uma posição com histórico completo, o motor usa `avg_exact` válido
+e positivo; se estiver ausente ou inválido, usa `avg_price` válido e positivo.
+Se nenhum preço médio puder ser comprovado, o resultado é incompleto. Zero
+explícito não é ausência: `avg_exact=0` pode usar `avg_price` positivo disponível;
+sem fallback positivo, custo zero em posição positiva é divergente. As fórmulas e
+o arredondamento financeiro existentes não mudam.
+
+`reconcileTicker` verifica se o histórico comprovado reproduz sua própria base.
+`evaluateTicker` compara o histórico com a posição que a interface efetivamente
+tem disponível. Com histórico completo e ativo ausente, uma posição positiva não
+é apresentada como presente ou consistente; um objeto de ativo carregado sem
+quantidade também não é tratado como zero. Esses estados distintos devem ser
+preservados pelos consumidores e testes.
+
+A correção local foi aplicada após aprovação independente do artefato SUZB3
+`eecdeae7e7b83032ed0634aadb9bca21237fb7b67e3a7b2096b5822c6ae0df84` e do patch
+de projeção de status `b48206e7d973f77a7792b12716ea8078a5f59df417df16b39b228ba4ce805d91`.
+Isso aprova os artefatos específicos, mas não certifica as novas regressões
+permanentes, a interface, persistência, reload ou Sandbox; esses gates continuam
+pendentes até execução isolada no mesmo HEAD.

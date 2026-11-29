@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const { decide, sha256, scanSource } = require('../scripts/qa/test-execution-policy.js');
+const { decide, sha256: exactSha256, approvalSha256: sha256, scanSource } = require('../scripts/qa/test-execution-policy.js');
+const { createApprovalPlan } = require('../scripts/qa/test-execution-approval-core.js');
 const { build } = require('../scripts/qa/test-inventory.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -22,6 +23,64 @@ test('arquivo aprovado com o mesmo SHA-256 é executado', () => {
   assert.equal(decide('tests/a.test.js', CLEAN, { approvals, decisions: {} }).action, 'RUN');
 });
 
+test('hash de aprovação é estável entre LF e CRLF, enquanto hashes exatos permanecem distintos', () => {
+  const crlf = CLEAN.replace(/\n/g, '\r\n');
+  assert.equal(sha256(CLEAN), sha256(crlf));
+  assert.notEqual(exactSha256(CLEAN), exactSha256(crlf));
+  assert.notEqual(exactSha256(Buffer.from(CLEAN, 'utf8')), exactSha256(Buffer.from(crlf, 'utf8')));
+  assert.equal(exactSha256(Buffer.from(CLEAN, 'utf8')), exactSha256(CLEAN), 'string UTF-8 e bytes iguais mantêm o mesmo hash bruto');
+  const approvals = { 'tests/a.test.js': { SHA256: sha256(CLEAN) } };
+  assert.equal(decide('tests/a.test.js', crlf, { approvals, decisions: {} }).action, 'RUN');
+});
+
+test('hash canônico preserva BOM e CR isolado; alteração semântica continua negada', () => {
+  const approvals = { 'tests/a.test.js': { SHA256: sha256(CLEAN) } };
+  assert.notEqual(sha256('\uFEFF' + CLEAN), sha256(CLEAN), 'BOM não é removido');
+  assert.notEqual(sha256(CLEAN.replace(/\n/g, '\r')), sha256(CLEAN), 'CR isolado não é normalizado');
+  const changed = CLEAN.replace("test('x'", "test('y'");
+  const d = decide('tests/a.test.js', changed, { approvals, decisions: {} });
+  assert.equal(d.action, 'DENY');
+  assert.match(d.reason, /UNREVIEWED_FILE_EXECUTION=DENIED/);
+});
+
+test('approval com SHA-256 malformado é negada explicitamente', () => {
+  const approvals = { 'tests/a.test.js': { SHA256: 'not-a-sha256' } };
+  const d = decide('tests/a.test.js', CLEAN, { approvals, decisions: {} });
+  assert.equal(d.action, 'DENY');
+  assert.match(d.reason, /INVALID_APPROVAL_HASH=DENIED/);
+});
+
+test('plano de aprovação preserva aprovação equivalente em CRLF sem renovar hash', () => {
+  const file = 'tests/a.test.js';
+  const crlf = CLEAN.replace(/\n/g, '\r\n');
+  const plan = createApprovalPlan({
+    items: [{ PATH: file, KIND: 'test', EXECUTED_BY_TEST_CHAIN: false }],
+    decisions: { [file]: { RUN_POLICY: 'run', JUSTIFICATION: 'fixture de teste' } },
+    existing: { [file]: { SHA256: sha256(CLEAN) } },
+    readSource: () => crlf,
+    requestedPaths: [file],
+  });
+  assert.deepEqual(plan.preserved, [file]);
+  assert.deepEqual(plan.updated, []);
+  assert.deepEqual(plan.denied, []);
+  assert.equal(plan.canWrite, false);
+});
+
+test('plano de aprovação não renova automaticamente mudança semântica', () => {
+  const file = 'tests/a.test.js';
+  const changed = CLEAN.replace("test('x'", "test('y'");
+  const plan = createApprovalPlan({
+    items: [{ PATH: file, KIND: 'test', EXECUTED_BY_TEST_CHAIN: false }],
+    decisions: { [file]: { RUN_POLICY: 'run', JUSTIFICATION: 'fixture de teste' } },
+    existing: { [file]: { SHA256: sha256(CLEAN) } },
+    readSource: () => changed,
+    requestedPaths: [file],
+  });
+  assert.deepEqual(plan.updated, []);
+  assert.equal(plan.denied[0]?.reason, 'HASH_DIVERGENTE_REQUER_REVISAO_EXPLICITA');
+  assert.equal(plan.canWrite, false);
+});
+
 test('conteúdo alterado após a aprovação é negado (UNREVIEWED_FILE_EXECUTION=DENIED)', () => {
   const approvals = { 'tests/a.test.js': { SHA256: sha256(CLEAN) } };
   const d = decide('tests/a.test.js', CLEAN + '// alterado\n', { approvals, decisions: {} });
@@ -29,12 +88,14 @@ test('conteúdo alterado após a aprovação é negado (UNREVIEWED_FILE_EXECUTIO
   assert.match(d.reason, /UNREVIEWED_FILE_EXECUTION=DENIED/);
 });
 
-// Padrões sensíveis são montados em tempo de execução para que este arquivo não seja ele mesmo negado pelo scan.
-const FB_ADMIN = ['firebase', 'admin'].join('-');
-const KILL = ['ki', 'll'].join('');
+// Amostras de dado (fixtures .txt em tests/fixtures/sm189-d1, nunca executadas) para os sinais bloqueantes.
+const readFixture = name => fs.readFileSync(path.join(__dirname, 'fixtures', 'sm189-d1', name), 'utf8');
+const FB_REQUIRE_SRC = readFixture('firebase-sdk-require.txt');
+const KILL_SRC = readFixture('process-kill.txt');
+const FB_KILL_SRC = readFixture('process-kill-firebase-sdk.txt');
 
 test('sinal bloqueante (SDK Firebase) nega mesmo com aprovação', () => {
-  const src = "const admin = require('" + FB_ADMIN + "');\n";
+  const src = FB_REQUIRE_SRC;
   const approvals = { 'tests/f.test.js': { SHA256: sha256(src) } };
   const d = decide('tests/f.test.js', src, { approvals, decisions: {} });
   assert.equal(d.action, 'DENY');
@@ -55,11 +116,11 @@ test('sonda manual nunca é executada pelo runner', () => {
 
 test('exceção por sinal só vale quando registrada em ALLOW_SIGNALS', () => {
   // Encerrar processo é bloqueante por padrão (fail-closed): só passa com exceção revisada e registrada.
-  const src = "server." + KILL + "();\n";
+  const src = KILL_SRC;
   const approvals = { 'tests/k.test.js': { SHA256: sha256(src) } };
   assert.equal(decide('tests/k.test.js', src, { approvals, decisions: {} }).action, 'DENY');
   assert.equal(decide('tests/k.test.js', src, { approvals, decisions: { 'tests/k.test.js': { ALLOW_SIGNALS: ['PROCESS_KILL'] } } }).action, 'RUN');
-  const fbSrc = "const admin = require('" + FB_ADMIN + "');\n" + "server." + KILL + "();\n";
+  const fbSrc = FB_KILL_SRC;
   const approvals2 = { 'tests/k2.test.js': { SHA256: sha256(fbSrc) } };
   assert.equal(decide('tests/k2.test.js', fbSrc, { approvals: approvals2, decisions: {} }).action, 'DENY');
   const decisions = { 'tests/k2.test.js': { ALLOW_SIGNALS: ['PROCESS_KILL'] } };

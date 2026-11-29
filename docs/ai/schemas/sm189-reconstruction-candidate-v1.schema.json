@@ -1,0 +1,509 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://carteira-investimentos.local/schemas/sm189-reconstruction-candidate-v1.schema.json",
+  "title": "SM189 Reconstruction Candidate v1",
+  "description": "Proposed, non-runtime envelope for isolated reconstruction. Candidate 1.1.0 requires typed institution identity on every transaction; 1.0.0 remains readable. Distinct from V249 and does not authorize production import or replacement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidateFormat",
+    "candidateVersion",
+    "datasetStatus",
+    "source",
+    "integrity",
+    "content"
+  ],
+  "properties": {
+    "candidateFormat": {
+      "const": "carteira-investimentos-reconstruction-candidate"
+    },
+    "candidateVersion": {
+      "enum": ["1.0.0", "1.1.0"]
+    },
+    "datasetStatus": {
+      "enum": ["CANDIDATE", "SYNTHETIC_FIXTURE"]
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "integrity": {
+      "$ref": "#/$defs/integrity"
+    },
+    "content": {
+      "$ref": "#/$defs/content"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "candidateVersion": { "const": "1.1.0" } },
+        "required": ["candidateVersion"]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "properties": {
+              "transactionHistory": {
+                "properties": {
+                  "records": {
+                    "items": {
+                      "required": ["institutionContext"],
+                      "properties": {
+                        "institutionContext": {
+                          "required": ["stableInstitutionIdentity"]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "backupVersion",
+        "stateSchema",
+        "configSchema",
+        "operationId",
+        "createdAt",
+        "exportMode"
+      ],
+      "properties": {
+        "format": {
+          "const": "carteira-investimentos-backup"
+        },
+        "backupVersion": {
+          "const": "1.2"
+        },
+        "stateSchema": {
+          "enum": ["backup-portability-v1.2", "legacy-civ5-compatible"]
+        },
+        "configSchema": {
+          "enum": ["backup-portability-v1.2", "legacy-civ5-cfg-compatible"]
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "exportMode": {
+          "const": "LOCAL_ONLY"
+        },
+        "sourceArtifactSha256": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "scope", "canonicalization", "digest"],
+      "properties": {
+        "algorithm": {
+          "const": "SHA-256"
+        },
+        "scope": {
+          "const": "source+content"
+        },
+        "canonicalization": {
+          "const": "SM189-CANONICAL-JSON-V1"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "completeness": {
+      "enum": ["COMPLETE", "PARTIAL", "UNKNOWN", "NOT_APPLICABLE"]
+    },
+    "domainHeader": {
+      "type": "object",
+      "required": ["domainVersion", "completeness"],
+      "properties": {
+        "domainVersion": { "const": 1 },
+        "completeness": { "$ref": "#/$defs/completeness" }
+      }
+    },
+    "objectDomain": {
+      "allOf": [
+        { "$ref": "#/$defs/domainHeader" },
+        {
+          "type": "object",
+          "required": ["value"],
+          "properties": {
+            "value": { "type": "object" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "recordDomain": {
+      "allOf": [
+        { "$ref": "#/$defs/domainHeader" },
+        {
+          "type": "object",
+          "required": ["recordCount", "records"],
+          "properties": {
+            "recordCount": { "type": "integer", "minimum": 0 },
+            "records": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/record" }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "provenance", "data"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/identity" },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "institutionContext": { "$ref": "#/$defs/institutionContext" },
+        "reconciliationState": { "$ref": "#/$defs/reconciliationState" },
+        "transferLink": { "$ref": "#/$defs/transferLink" },
+        "fieldSemantics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fieldSemantics" }
+        },
+        "data": { "type": "object" }
+      }
+    },
+    "reconciliationState": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "reason"],
+          "properties": {
+            "status": { "const": "PENDING" },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": { "status": { "const": "RESOLVED" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "reason"],
+          "properties": {
+            "status": { "const": "UNKNOWN" },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "scheme", "value"],
+          "properties": {
+            "status": { "const": "KNOWN" },
+            "scheme": { "type": "string", "minLength": 1 },
+            "value": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "scheme", "value", "reason"],
+          "properties": {
+            "status": { "const": "UNKNOWN" },
+            "scheme": { "type": "null" },
+            "value": { "type": "null" },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "institutionReference": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "$ref": "#/$defs/identity" }
+      ]
+    },
+    "labelState": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "value"],
+          "properties": {
+            "status": { "const": "KNOWN" },
+            "value": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "value", "reason"],
+          "properties": {
+            "status": { "const": "UNKNOWN" },
+            "value": { "type": "null" },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "institutionContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceLabels": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "institution": { "type": ["string", "null"] },
+            "broker": { "type": ["string", "null"] },
+            "brokerage": { "type": ["string", "null"] },
+            "custodian": { "type": ["string", "null"] }
+          }
+        },
+        "stableInstitutionIdentity": {
+          "$ref": "#/$defs/identity",
+          "description": "Evidence-backed institution identity for this record; UNKNOWN must remain explicit and must not be inferred from labels."
+        },
+        "normalizedInstitutionKey": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Approved grouping key only. It is not an institution ID and must not be generated from an unverified label."
+        },
+        "accountIdentity": {
+          "$ref": "#/$defs/identity",
+          "description": "Separately evidenced account identity; do not infer from institution label."
+        },
+        "custodyIdentity": {
+          "$ref": "#/$defs/identity",
+          "description": "Separately evidenced custody identity."
+        },
+        "displayGroup": {
+          "$ref": "#/$defs/labelState",
+          "description": "Presentation grouping only; never identity, account scope, deduplication, or financial grouping."
+        }
+      }
+    },
+    "transferLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transferId",
+        "pairRecordId",
+        "role",
+        "sourceInstitutionId",
+        "destinationInstitutionId",
+        "assetIdentity",
+        "quantity"
+      ],
+      "properties": {
+        "transferId": { "type": "string", "minLength": 1 },
+        "pairRecordId": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["SOURCE_OUT", "DESTINATION_IN"] },
+        "sourceInstitutionId": { "$ref": "#/$defs/institutionReference" },
+        "destinationInstitutionId": { "$ref": "#/$defs/institutionReference" },
+        "assetIdentity": { "$ref": "#/$defs/identity" },
+        "quantity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "value", "unit"],
+          "properties": {
+            "status": { "enum": ["KNOWN", "UNKNOWN", "MISSING"] },
+            "value": { "type": ["number", "string", "null"] },
+            "unit": { "enum": ["SHARE", "UNIT", "UNKNOWN"] }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceDomain", "sourceRecordId", "sourceArtifactSha256"],
+      "properties": {
+        "sourceDomain": { "type": "string", "minLength": 1 },
+        "sourceRecordId": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "sourceArtifactSha256": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "fieldSemantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "status", "observedType", "unit"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^/" },
+        "status": { "enum": ["KNOWN", "UNKNOWN", "MISSING"] },
+        "observedType": {
+          "enum": ["string", "number", "boolean", "object", "array", "null", "ABSENT"]
+        },
+        "unit": {
+          "enum": [
+            "BRL",
+            "BRL_PER_UNIT",
+            "UNIT",
+            "SHARE",
+            "PERCENT",
+            "DATE_ONLY",
+            "TIMESTAMP",
+            "INDEX_POINTS",
+            "CURRENCY_CODE",
+            "UNKNOWN",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "evidence": { "type": "string", "minLength": 1 }
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "portfolio",
+        "currentPositions",
+        "transactionHistory",
+        "incomeHistory",
+        "fixedIncomeEvents",
+        "goals",
+        "settings",
+        "performance",
+        "historicalArchive",
+        "custodyHistory",
+        "corporateEvents",
+        "importAudit",
+        "manualFixedIncomeArchive",
+        "manualOverrides",
+        "assetLineage",
+        "extensions"
+      ],
+      "properties": {
+        "portfolio": {
+          "allOf": [
+            { "$ref": "#/$defs/domainHeader" },
+            {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["wallets", "activeWalletId"],
+                  "properties": {
+                    "wallets": { "type": "array", "items": { "type": "object" } },
+                    "activeWalletId": { "type": "string" }
+                  }
+                }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        "currentPositions": { "$ref": "#/$defs/recordDomain" },
+        "transactionHistory": { "$ref": "#/$defs/recordDomain" },
+        "incomeHistory": { "$ref": "#/$defs/recordDomain" },
+        "fixedIncomeEvents": { "$ref": "#/$defs/recordDomain" },
+        "goals": { "$ref": "#/$defs/objectDomain" },
+        "settings": {
+          "allOf": [
+            { "$ref": "#/$defs/domainHeader" },
+            {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["persistedState", "config"],
+                  "properties": {
+                    "persistedState": { "type": "object" },
+                    "config": { "type": "object" }
+                  }
+                }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        "performance": {
+          "allOf": [
+            { "$ref": "#/$defs/domainHeader" },
+            {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "required": ["schemaVersion", "valuationSnapshots", "externalCashFlows"],
+                  "properties": {
+                    "schemaVersion": { "const": 1 },
+                    "valuationSnapshots": {
+                      "type": "object",
+                      "required": ["snapshots"],
+                      "properties": { "snapshots": { "type": "array", "items": { "type": "object" } } }
+                    },
+                    "externalCashFlows": {
+                      "type": "object",
+                      "required": ["flows"],
+                      "properties": { "flows": { "type": "array", "items": { "type": "object" } } }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        "historicalArchive": { "$ref": "#/$defs/recordDomain" },
+        "custodyHistory": { "$ref": "#/$defs/recordDomain" },
+        "corporateEvents": { "$ref": "#/$defs/recordDomain" },
+        "importAudit": { "$ref": "#/$defs/recordDomain" },
+        "manualFixedIncomeArchive": { "$ref": "#/$defs/recordDomain" },
+        "manualOverrides": { "$ref": "#/$defs/recordDomain" },
+        "assetLineage": { "$ref": "#/$defs/recordDomain" },
+        "extensions": {
+          "allOf": [
+            { "$ref": "#/$defs/domainHeader" },
+            {
+              "type": "object",
+              "required": ["value"],
+              "properties": { "value": { "type": "object" } }
+            }
+          ],
+          "unevaluatedProperties": false
+        }
+      }
+    }
+  }
+}

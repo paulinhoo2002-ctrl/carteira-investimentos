@@ -83,7 +83,7 @@ for (const viewport of [
       await productSelect.selectOption('');
       await issuerSelect.selectOption('');
       await page.getByLabel('Buscar título de renda fixa').fill('CDI');
-      await page.waitForTimeout(180);
+      // Sem espera fixa: a próxima ação do Playwright aguarda o controle ficar acionável.
       await page.getByLabel('Filtrar status do avaliação').selectOption('UNAVAILABLE');
       await page.getByLabel('Ordenar posições de renda fixa').selectOption('value-desc');
       const snapshot = await page.evaluate(() => ({
@@ -181,13 +181,14 @@ test('fixed income result stays unknown when the applied base is missing', async
       asset.rf_liquid_value = 1000;
       for (const key of ['rf_applied_value', 'fixed_initial_value', 'appliedValue', 'initialValue', 'qty', 'avg_price']) delete asset[key];
       render();
-      const explicitTotal=S.assets.filter(isRendaFixaAsset).reduce((sum,item)=>{const values=rfValues(item); return values.hasExplicitCurrent && Number.isFinite(values.current)?sum+values.current:sum;},0);
-      return {explicitTotal:fmt(explicitTotal),kpis:[...document.querySelectorAll('.premium-rf-primary-kpi')].map(node => ({
+      return {kpis:[...document.querySelectorAll('.premium-rf-primary-kpi')].map(node => ({
         label: node.querySelector('.premium-rf-kpi-label')?.textContent.trim(),
         value: node.querySelector('.premium-rf-kpi-value')?.textContent.trim()
       }))};
     });
-    assert.equal(kpis.kpis.find(item => item.label === 'Valor atual informado')?.value, kpis.explicitTotal);
+    // Esperado literal derivado do fixture (rf_liquid_value = 1000), sem reutilizar fmt/rfValues do app.
+    const parseBrl = text => Number(String(text).replace(/[^0-9,-]/g, '').replace(',', '.'));
+    assert.equal(parseBrl(kpis.kpis.find(item => item.label === 'Valor atual informado')?.value), 1000);
     assert.equal(kpis.kpis.find(item => item.label === 'Capital aplicado')?.value, '—');
     assert.equal(kpis.kpis.find(item => item.label === 'Resultado da posição')?.value, '—', 'base aplicada ausente não pode virar zero para calcular resultado');
     const outcome = filter.finish();

@@ -1,6 +1,6 @@
 'use strict';
 
-const { scanSource, sha256 } = require('./test-execution-policy.js');
+const { scanSource, approvalSha256 } = require('./test-execution-policy.js');
 
 function parseArgs(args) {
   let mode = 'check';
@@ -69,13 +69,13 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
       if (!ownerApproval || typeof ownerApproval.SHA256 !== 'string') { denied.push({ path: file, reason: 'TESTE_DONO_SEM_APROVACAO_PREVIA' }); continue; }
       let ownerSource;
       try { ownerSource = readSource({ PATH: owner }); } catch { ownerSource = null; }
-      if (typeof ownerSource !== 'string' || sha256(ownerSource) !== ownerApproval.SHA256) { denied.push({ path: file, reason: 'TESTE_DONO_HASH_DIVERGENTE' }); continue; }
+      if (typeof ownerSource !== 'string' || approvalSha256(ownerSource) !== ownerApproval.SHA256) { denied.push({ path: file, reason: 'TESTE_DONO_HASH_DIVERGENTE' }); continue; }
       let depSource;
       try { depSource = readSource({ PATH: file }); } catch { depSource = null; }
       if (typeof depSource !== 'string') { denied.push({ path: file, reason: 'FONTE_NAO_LEGIVEL' }); continue; }
       const depScan = scanSource(depSource);
       if (depScan.blocking.length) { denied.push({ path: file, reason: 'SINAL_BLOQUEANTE_' + depScan.blocking.join(',') }); continue; }
-      const depHash = sha256(depSource);
+      const depHash = approvalSha256(depSource);
       const depOld = existing[file];
       if (depOld?.SHA256 === depHash) { preserved.push(file); continue; }
       if (depOld && depOld.SHA256 !== depHash && !forceRenew) { denied.push({ path: file, reason: 'HASH_DIVERGENTE_REQUER_REVISAO_EXPLICITA' }); continue; }
@@ -110,7 +110,7 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
       denied.push({ path: file, reason: 'SINAL_BLOQUEANTE_' + blocking.join(',') });
       continue;
     }
-    const currentHash = sha256(source);
+    const currentHash = approvalSha256(source);
     const old = existing[file];
     // Mesmo hash, mas exceção declarada na decisão ainda não gravada: atualiza só os campos de exceção (hash inalterado).
     const exceptionsDiffer = (Array.isArray(decision.DYNAMIC_REASONS_APPROVED) && JSON.stringify(old?.DYNAMIC_REASONS_APPROVED) !== JSON.stringify(decision.DYNAMIC_REASONS_APPROVED))

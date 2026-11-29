@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { sha256 } = require('./test-execution-policy.js');
+const { sha256, approvalSha256 } = require('./test-execution-policy.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RESULT_DIR = path.join('.qa-state', 'test-inventory-results');
@@ -128,7 +128,8 @@ function buildExecutionPlan(items, {
           itemDenied = true;
           break;
         }
-        if (ap.SHA256 !== dep.SHA256) {
+        if (typeof ap.SHA256 !== 'string' || !/^[a-f0-9]{64}$/i.test(ap.SHA256)
+          || ap.SHA256.toLowerCase() !== dep.APPROVAL_SHA256) {
           denied.push({ item, reason: 'DEPENDENCY_HASH_MISMATCH: ' + dep.path });
           itemDenied = true;
           break;
@@ -193,7 +194,11 @@ function collectDependencies(itemPath, source, { readFile = readFileOnce } = {})
         }
         continue;
       }
-      deps.push({ path: relativePosix(rootResolved, depAbs), SHA256: sha256(depSrc) });
+      deps.push({
+        path: relativePosix(rootResolved, depAbs),
+        SHA256: sha256(depSrc),
+        APPROVAL_SHA256: approvalSha256(depSrc),
+      });
       stack.push({ abs: depAbs, source: depSrc });
     }
   }
@@ -265,7 +270,14 @@ function snapshotApprovals(snapshot, base = {}) {
     for (const rec of Array.isArray(list) ? list : []) if (rec && rec.path) records.push([rec.path, rec]);
   }
   for (const [rel, rec] of records) {
-    if (rec && rec.aprovado === true && typeof rec.sha256 === 'string' && !out[rel]) out[rel] = { SHA256: rec.sha256 };
+    if (out[rel] || !rec || rec.aprovado !== true || !/^[a-f0-9]{64}$/i.test(rec.sha256 || '')
+      || !Number.isSafeInteger(rec.bytes) || rec.bytes < 0 || typeof rec.contentBase64 !== 'string') continue;
+    const bytes = Buffer.from(rec.contentBase64, 'base64');
+    if (bytes.toString('base64') !== rec.contentBase64 || bytes.length !== rec.bytes
+      || sha256(bytes) !== rec.sha256.toLowerCase()) continue;
+    const source = bytes.toString('utf8');
+    if (!Buffer.from(source, 'utf8').equals(bytes)) continue;
+    out[rel] = { SHA256: approvalSha256(source) };
   }
   return out;
 }

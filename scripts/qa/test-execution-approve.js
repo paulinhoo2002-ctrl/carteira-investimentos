@@ -7,13 +7,14 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { build } = require('./test-inventory.js');
 const { parseArgs, createApprovalPlan } = require('./test-execution-approval-core.js');
+const { matchesApprovalHash } = require('./test-execution-policy.js');
 const { readRegularFile } = require('./secure-file.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APPROVALS_PATH = path.join(__dirname, 'test-execution-approvals.json');
 const DECISIONS = JSON.parse(readRegularFile(ROOT, 'scripts/qa/test-inventory-decisions.json').toString('utf8'));
 
-function sha256(bytes) {
+function sha256Bytes(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
@@ -51,14 +52,14 @@ function writeAtomically(parsed, approvals, expectedFileHash, verifyUpdatedSourc
   const tempPath = APPROVALS_PATH + '.tmp.' + process.pid + '.' + crypto.randomBytes(8).toString('hex');
   let tempFd;
   try {
-    if (sha256(readApprovalBytes()) !== expectedFileHash) throw new Error('APPROVAL_FILE_CHANGED_DURING_REVIEW');
+    if (sha256Bytes(readApprovalBytes()) !== expectedFileHash) throw new Error('APPROVAL_FILE_CHANGED_DURING_REVIEW');
     if (verifyUpdatedSources) verifyUpdatedSources(approvals);
     tempFd = fs.openSync(tempPath, 'wx', 0o600);
     fs.writeFileSync(tempFd, JSON.stringify(next, null, 2) + '\n', 'utf8');
     fs.fsyncSync(tempFd);
     fs.closeSync(tempFd);
     tempFd = undefined;
-    if (sha256(readApprovalBytes()) !== expectedFileHash) throw new Error('APPROVAL_FILE_CHANGED_BEFORE_REPLACE');
+    if (sha256Bytes(readApprovalBytes()) !== expectedFileHash) throw new Error('APPROVAL_FILE_CHANGED_BEFORE_REPLACE');
     fs.renameSync(tempPath, APPROVALS_PATH);
   } catch (error) {
     if (tempFd !== undefined) fs.closeSync(tempFd);
@@ -111,10 +112,10 @@ function main() {
     }
     if (!plan.canWrite) throw new Error('NO_EXPLICIT_APPROVALS_TO_WRITE');
     const updatedPaths = new Set(plan.updated);
-    writeAtomically(existing, plan.approvals, sha256(existingBytes), approvals => {
+    writeAtomically(existing, plan.approvals, sha256Bytes(existingBytes), approvals => {
       for (const file of updatedPaths) {
         const source = readSource({ PATH: file });
-        if (sha256(Buffer.from(source, 'utf8')) !== approvals[file].SHA256) throw new Error('TEST_SOURCE_CHANGED_DURING_REVIEW: ' + file);
+        if (!matchesApprovalHash(source, approvals[file].SHA256)) throw new Error('TEST_SOURCE_CHANGED_DURING_REVIEW: ' + file);
       }
     });
     console.log('Aprovacoes gravadas atomicamente:', args.approvePaths.length);

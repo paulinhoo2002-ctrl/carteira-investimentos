@@ -30,7 +30,9 @@ function copyTree(src, dst) {
 }
 
 // Monta o runtime em um diretório NOVO (recusa existente). Retorna o manifesto gravado.
-function buildRuntime({ dest, nodeExe, playwrightDir, chromeAppDir }) {
+function buildRuntime({ dest, nodeExe, playwrightDir, chromeAppDir, npmDir = null, npmCmdPath = null, projectNodeModulesDir = null, projectPackageJsonPath = null, projectPackageLockPath = null }) {
+  if (Boolean(npmDir) !== Boolean(projectNodeModulesDir)) throw new Error('NPM_BATCH_RUNTIME_SOURCES_INCOMPLETE');
+  if (npmDir && (!npmCmdPath || !projectPackageJsonPath || !projectPackageLockPath)) throw new Error('NPM_BATCH_RUNTIME_MANIFEST_SOURCES_REQUIRED');
   if (fs.existsSync(dest)) throw new Error('RUNTIME_DESTINO_EXISTENTE_PRESERVADO');
   for (const [label, p] of [['node', nodeExe], ['playwright', playwrightDir], ['chromium', chromeAppDir]]) {
     const st = fs.lstatSync(p);
@@ -40,12 +42,33 @@ function buildRuntime({ dest, nodeExe, playwrightDir, chromeAppDir }) {
   fs.copyFileSync(nodeExe, path.join(dest, 'node.exe'));
   copyTree(playwrightDir, path.join(dest, 'node_modules', 'playwright-core'));
   copyTree(chromeAppDir, path.join(dest, 'chromium'));
+  if (npmDir) {
+    const npmCli = path.join(npmDir, 'bin', 'npm-cli.js');
+    if (!fs.existsSync(npmCli) || !fs.statSync(npmCli).isFile()) throw new Error('NPM_CLI_INVALID');
+    const npmCmd = npmCmdPath;
+    if (!fs.existsSync(npmCmd) || !fs.statSync(npmCmd).isFile()) throw new Error('NPM_CMD_INVALID');
+    fs.copyFileSync(npmCmd, path.join(dest, 'npm.cmd'));
+    copyTree(npmDir, path.join(dest, 'node_modules', 'npm'));
+    copyTree(projectNodeModulesDir, path.join(dest, 'project-node-modules'));
+  }
   const files = {};
   for (const rel of walkFiles(dest)) {
     if (rel === 'runtime-manifest.json') continue;
     files[rel] = sha256(fs.readFileSync(path.join(dest, rel)));
   }
-  const manifest = { kind: 'sandbox-runtime', node: { source: nodeExe, version: process.version }, files };
+  const manifest = {
+    kind: 'sandbox-runtime',
+    node: { source: nodeExe, version: process.version },
+    npmBatch: npmDir ? {
+      npmCmd: 'npm.cmd',
+      npmCli: 'node_modules/npm/bin/npm-cli.js',
+      projectNodeModules: 'project-node-modules',
+      npmVersion: JSON.parse(fs.readFileSync(path.join(npmDir, 'package.json'), 'utf8')).version,
+      packageJsonSha256: sha256(fs.readFileSync(projectPackageJsonPath)),
+      packageLockSha256: sha256(fs.readFileSync(projectPackageLockPath)),
+    } : null,
+    files,
+  };
   fs.writeFileSync(path.join(dest, 'runtime-manifest.json'), JSON.stringify(manifest, null, 1) + '\n', { flag: 'wx' });
   return manifest;
 }
@@ -64,4 +87,22 @@ function verifyRuntime(dir) {
   return reasons;
 }
 
-module.exports = { buildRuntime, verifyRuntime, walkFiles };
+function hasNpmBatchRuntime(dir) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'runtime-manifest.json'), 'utf8'));
+    return Boolean(manifest.npmBatch
+      && manifest.npmBatch.npmCmd === 'npm.cmd'
+      && manifest.npmBatch.npmCli === 'node_modules/npm/bin/npm-cli.js'
+      && manifest.npmBatch.projectNodeModules === 'project-node-modules'
+      && /^[a-f0-9]{64}$/.test(manifest.npmBatch.packageJsonSha256 || '')
+      && /^[a-f0-9]{64}$/.test(manifest.npmBatch.packageLockSha256 || '')
+      && fs.statSync(path.join(dir, manifest.npmBatch.npmCli)).isFile()
+      && fs.statSync(path.join(dir, manifest.npmBatch.npmCmd)).isFile()
+      && fs.statSync(path.join(dir, manifest.npmBatch.projectNodeModules)).isDirectory()
+      && verifyRuntime(dir).length === 0);
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { buildRuntime, verifyRuntime, hasNpmBatchRuntime, walkFiles };

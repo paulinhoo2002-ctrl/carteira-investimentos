@@ -34,7 +34,10 @@ Função `defaultNormalizeType` em `persistence-core.js`:
 ### Cálculo do Valor Aplicado
 Função `assetAppliedValue` em `finance-core.js`:
 - Para ativos de Renda Fixa: usa o valor retornado por `rfValues().applied`
-- Para outros ativos: `quantity * average_price`
+- Para outros ativos: `quantity * average_price` somente quando ambos são conhecidos e numéricos.
+- Quantidade explicitamente zero retorna zero mesmo sem preço médio; preço médio explicitamente zero continua sendo um valor conhecido.
+- Quantidade ausente/inválida, ou quantidade positiva sem preço médio conhecido, retorna `null`. Agregações parciais devem sinalizar cobertura incompleta e resultados que dependem da base ausente ficam indisponíveis.
+- Para renda fixa, valor aplicado ausente ou inválido também permanece `null`; somente zero informado explicitamente é zero conhecido. O subtotal de custos conhecidos pode ser mostrado como parcial, identificado como tal, mas nunca usado como total completo.
 
 ### Valores na Estrutura de Ativo Renda Fixa
 Conforme `rfValues` em `finance-core.js`:
@@ -162,6 +165,19 @@ Retorna objeto com:
 - Array armazenado no estado: `rfEvents: Array.isArray(s.rfEvents) ? s.rfEvents : []`
 - Incluído em `buildStoredState` e `serializeStoredState`
 - Parte do estado que é backupado e persistido
+
+### Efeito do evento na posição
+- `positionEffect=APPLIED` identifica evento que também alterou o saldo corrente da posição pelo fluxo de movimentação.
+- `positionEffect=LEDGER_ONLY` identifica evento histórico sem alteração direta da posição.
+- Evento legado sem marcador é `UNVERIFIED`; exclusão de evento com principal não pode inferir seu efeito nem alterar saldo automaticamente.
+- Exclusão de evento aplicado só pode reverter uma sequência comprovada. Evento aplicado posterior, valor de mercado irrecuperável ou saldo inválido bloqueia a exclusão; o estado deve ser salvo de forma atômica ou restaurado integralmente.
+- Resgate total só restaura valor de mercado quando evento contém valor bruto ou líquido positivo. Resgate parcial não pode inverter uma redução que foi limitada a zero.
+- A primeira movimentação controlada registra `rfPrincipalBaseline` somente quando o valor aplicado anterior tem origem explícita. Exclusão de evento aplicado reproduz a base e os deltas restantes em ordem de data/ID, conferindo o resultado com o saldo atual antes de gravar; base ausente, efeito desconhecido, saldo divergente ou sequência negativa bloqueia a exclusão.
+
+### Resultado realizado após base parcial
+- Compras e vendas reproduzidas após uma base app-tracked ou manual podem gerar resultado comprovável dentro desse escopo, mantendo o histórico anterior marcado como não certificado.
+- O resultado pós-base é subtotal parcial, nunca resultado histórico completo. Operações pendentes, identidade ambígua ou dados desconhecidos interrompem o replay e devem ser listados com ativo e motivo.
+- Taxas de aquisição/venda ausentes permanecem desconhecidas: o resultado antes das taxas conhecidas pode ser apresentado com esse rótulo; resultado líquido completo não é certificado.
 
 ## Saldo
 

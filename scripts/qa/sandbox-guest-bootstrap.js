@@ -13,6 +13,9 @@ const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { PROTECTED_TEST_PATHS } = require('./sandbox-targets.js');
+const { validateProofResults } = require('./execution-receipt.js');
+const { runNpmTestBatch } = require('./npm-test-dispatch.js');
 
 const SNAPSHOT_DIR = 'C:\\qa\\snapshot';
 const RUNTIME_DIR = 'C:\\qa\\runtime';
@@ -29,6 +32,7 @@ function bootstrapExitCode(payload) {
   const failedIsolation = payload.results.some(r => r.status === 'FAIL' || r.status === 'BLOCKED');
   if (failedIsolation || !payload.proofUnchanged) return 1;
   if (!runnerSucceeded(payload.runnerRun, payload.runnerError)) return 1;
+  if (payload.npmBatchRequired && payload.npmBatchResult?.complete !== true) return 1;
   return 0;
 }
 
@@ -129,6 +133,7 @@ async function main() {
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   const outFile = path.join(PROOF_DIR, `guest-results-${Date.now()}.json`);
   let snapshotMeta = {};
+  let snapshotObject = null;
   let runtimeManifestSha256 = '';
 
   // 1. Integridade do runtime e do snapshot antes de qualquer prova.
@@ -141,6 +146,7 @@ async function main() {
 
   try {
     const snap = JSON.parse(fs.readFileSync(path.join(SNAPSHOT_DIR, 'snapshot.json'), 'utf8'));
+    snapshotObject = snap;
     const { snapshotIntegrity } = require('./snapshot-sanitizer.js');
     snapshotMeta = { head: snap.head, branch: snap.branch, integrity: snap.integridade };
     const bad = Object.entries(snap.files || {}).filter(([rel, rec]) => {
@@ -246,6 +252,9 @@ async function main() {
     record(results, 'playwright-provisioned', 'PASS', pwFiles.length + ' arquivos copiados e conferidos');
   } catch (error) { record(results, 'playwright-provisioned', 'FAIL', String(error.message).slice(0, 200)); }
 
+  // Nenhuma suíte protegida inicia se qualquer prova estiver ausente, falhar ou estiver inesperada.
+  validateProofResults(results);
+
   mark('done');
   const payload = {
     generatedAt: new Date().toISOString(), expectedBinding: expected,
@@ -259,11 +268,21 @@ async function main() {
   const proofWasNotChanged = watchProofChanges(outFile);
   let runnerRun = null;
   let runnerError = null;
+  let npmBatchResult = null;
   // 14. Runner oficial em modo --guest-run, depois das provas acima e vinculado ao arquivo de resultados.
   try {
+    npmBatchResult = runNpmTestBatch({ snapshot: snapshotObject, timeoutMs: 3600000 });
+    if (npmBatchResult.complete !== true) throw new Error('NPM_TEST_BATCH_FAILED:' + npmBatchResult.status);
     const workDir = 'C:\\qa\\work';
     fs.mkdirSync(workDir, { recursive: true });
-    runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json', '--sandbox-evidence', '--guest-run', '--include-test-chain', '--isolation-proof', outFile, '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000', '--only', 'tests/portfolio-intelligence.test.js', '--only', 'tests/movement-id-comparison.test.js', '--only', 'tests/irpf-surface.smoke.test.js', '--only', 'tests/goals-contextual-continuity.test.js', '--only', 'tests/v215-fixed-income-ui.test.js', '--only', 'tests/v262-protected-offline-cache.test.js', '--only', 'tests/v262-legacy-fixed-income-diagnostics.test.js', '--only', 'tests/test-runner-policy.test.js', '--only', 'tests/test-runner-guest-mode.test.js', '--only', 'tests/test-execution-approve-chain-optin.test.js', '--only', 'tests/sandbox-guest-probe.guest.test.js', '--only', 'tests/position-reconciliation.test.js', '--only', 'tests/reconciliation-engine.test.js', '--only', 'tests/position-baseline.test.js', '--only', 'tests/sm189-74-reconciliation-flow.browser.test.js', '--only', 'tests/sm189-77g-suzb3-reconciliation.test.js', '--only', 'tests/sm189-77k-reload-suzb3.browser.test.js', '--only', 'tests/sm189-79a-p0-suzb3.browser.test.js'], { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
+    const runnerArgs = [
+      path.join(SNAPSHOT_DIR, 'scripts', 'qa', 'test-inventory-run.js'), 'runner-' + Date.now() + '.json',
+      '--sandbox-evidence', '--guest-run', '--include-test-chain', '--isolation-proof', outFile,
+      '--expected-binding', expected || '', '--work-dir', workDir, '--timeout-ms', '300000',
+      '--npm-test-batch',
+      ...PROTECTED_TEST_PATHS.flatMap(testPath => ['--only', testPath]),
+    ];
+    runnerRun = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), runnerArgs, { encoding: 'utf8', cwd: SNAPSHOT_DIR, timeout: 3600000, maxBuffer: 64 * 1024 * 1024 });
   } catch (error) { runnerError = String(error.message || error); }
   const proofUnchanged = await proofWasNotChanged()
     && fs.existsSync(outFile) && sha256File(outFile) === proofDigestBeforeRun;
@@ -275,7 +294,7 @@ async function main() {
   }
   if (runnerError) fs.writeFileSync(path.join(EVIDENCE_DIR, 'runner-fatal.txt'), runnerError);
   if (!proofUnchanged) fs.writeFileSync(path.join(EVIDENCE_DIR, 'isolation-proof-tampered.txt'), 'Isolation proof changed while selected tests were running.');
-  return { ...payload, runnerRun, runnerError, proofUnchanged };
+  return { ...payload, runnerRun, runnerError, npmBatchResult, npmBatchRequired: true, proofUnchanged };
 }
 
 if (require.main === module) {

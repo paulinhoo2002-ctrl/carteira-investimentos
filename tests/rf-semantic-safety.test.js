@@ -196,7 +196,7 @@ test('Dashboard does not certify result when any applied basis is missing', () =
   vm.runInNewContext(`${dashboardSource};globalThis.api=cx;`, context);
   const result = context.api();
   assert.equal(result.appliedComplete, false);
-  assert.equal(typeof result.tG, 'number');
+  assert.equal(result.tG, null, 'resultado geral depende de base completa, não do subtotal parcial');
   context.S.assets = [{ id: 'closed-position', type: 'Ação', qty: 0 }];
   assert.equal(context.api().appliedComplete, true, 'zero quantity needs no average cost');
   context.S.assets = [{ id: 'localized-average', type: 'Ação', qty: 1, avg_price: '10,50' }];
@@ -223,4 +223,42 @@ test('Dashboard labels result unavailable when applied coverage is incomplete', 
   assert.match(html, /Resultado da posição\|—/);
   assert.match(html, /Base aplicada parcial ou indisponível/);
   assert.doesNotMatch(html, /Resultado da posição\|R\$ 100/);
+});
+
+test('RF deletion replay recalculates remaining principal from explicit baseline and ordered events', () => {
+  const replaySource=section('function replayRfPrincipalLedger(', 'function rfMoneyStrict(');
+  const context={
+    rfPrincipalBalance(asset){return {state:'value',value:asset.current};},
+    inputDateValue(value){return String(value||'').slice(0,10);},
+  };
+  vm.runInNewContext(`${replaySource};globalThis.api=replayRfPrincipalLedger;`,context);
+  const asset={current:130,rfPrincipalBaseline:{version:1,source:'OBSERVED_BEFORE_FIRST_EVENT',appliedValue:100}};
+  const events=[
+    {id:'deposit',date:'2026-01-01',type:'aporte',principalDelta:50,positionEffect:'APPLIED'},
+    {id:'redeem',date:'2026-01-02',type:'resgate_parcial',principalDelta:-20,positionEffect:'APPLIED'},
+  ];
+  assert.equal(context.api(asset,events).value,130);
+  assert.equal(context.api(asset,events.filter(event=>event.id!=='redeem'),{skipCurrentCheck:true}).value,150);
+  assert.equal(context.api({...asset,current:129},events).reason,'PRINCIPAL_CURRENT_MISMATCH');
+  assert.equal(context.api(asset,[{...events[1],positionEffect:'UNVERIFIED'}]).reason,'PRINCIPAL_EVENT_UNVERIFIED');
+});
+
+test('RF deletion preserves a principal event when its linked position is missing', () => {
+  const deleteSource=section('function removeRfEvent(', 'function rfPrincipalBalance(');
+  const event={id:'redeem-1',assetId:'missing-asset',ticker:'SYNTH-RF',date:'2026-01-02',netValue:5300,principalDelta:-5000,positionEffect:'APPLIED'};
+  const notices=[];
+  const context={
+    S:{rfEvents:[event],proventos:[],assets:[],rfEventEditor:null},
+    canEditFromThisTab(){return true;},
+    normalizeRfEventEntry(value){return value;},
+    confirm(){return true;},
+    fmt(value){return String(value);},
+    findRfAssetByEventLink(){return null;},
+    toast(message){notices.push(message);},
+  };
+  vm.runInNewContext(`${deleteSource};globalThis.api=removeRfEvent;`,context);
+  context.api('redeem-1');
+  assert.equal(context.S.rfEvents.length,1);
+  assert.equal(context.S.rfEvents[0].id,'redeem-1');
+  assert.match(notices[0],/posição vinculada/);
 });

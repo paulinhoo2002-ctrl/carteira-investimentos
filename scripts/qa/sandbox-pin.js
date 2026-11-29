@@ -15,10 +15,15 @@ const BINDING_FILES = [
   'scripts/qa/sandbox-launch.js',
   'scripts/qa/sandbox-launch-core.js',
   'scripts/qa/sandbox-pin.js',
+  'package.json',
+  'package-lock.json',
   'scripts/qa/sandbox-runtime.js',
   'scripts/qa/snapshot-sanitizer.js',
   'scripts/qa/secure-file.js',
   'scripts/qa/test-inventory.js',
+  'scripts/qa/npm-test-plan.js',
+  'scripts/qa/npm-test-dispatch.js',
+  'scripts/qa/official-test-gate.js',
   'scripts/qa/test-inventory-decisions.json',
   'scripts/qa/test-inventory-run.js',
   'scripts/qa/complementary-chain.json',
@@ -28,6 +33,9 @@ const BINDING_FILES = [
   'scripts/qa/test-execution-approval-core.js',
   'scripts/qa/test-execution-approvals.json',
   'scripts/qa/sandbox-guest-bootstrap.js',
+  'scripts/qa/sandbox-targets.js',
+  'scripts/qa/execution-receipt.js',
+  'scripts/qa/verify-execution-receipt.js',
 ];
 
 function sha256(bytes) {

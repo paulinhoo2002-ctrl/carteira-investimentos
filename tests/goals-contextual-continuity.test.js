@@ -28,6 +28,11 @@ test('contextual actions remain limited to one action per goal block', () => {
   assert.equal((allocation.match(/Ver Rebalancear/g) || []).length, 1);
 });
 
+test('Metas never labels a partial known subtotal as total portfolio value', () => {
+  assert.match(metas, /goalSnapshot\.portfolioCurrent===null\?'Indisponível':fmt\(goalSnapshot\.portfolioCurrent\)/);
+  assert.doesNotMatch(metas, /goalSnapshot\.hasPortfolioData\?fmt\(tC\)/);
+});
+
 test('feature does not touch protected financial or persistence modules', () => {
   assert.doesNotMatch(metas + passive, /finance-core\.js|persistence-core\.js|localStorage|indexedDB|save\(/i);
 });

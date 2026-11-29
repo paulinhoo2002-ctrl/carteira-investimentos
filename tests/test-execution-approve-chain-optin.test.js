@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApprovalPlan, parseArgs } = require('../scripts/qa/test-execution-approval-core.js');
-const { sha256 } = require('../scripts/qa/test-execution-policy.js');
+const { approvalSha256: sha256 } = require('../scripts/qa/test-execution-policy.js');
 
 const path = 'tests/finance-chain.test.js';
 const source = 'const amount = 1;\n';

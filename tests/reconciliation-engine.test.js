@@ -133,7 +133,6 @@ test('importação duplicada (mesmo id) é contada uma vez', () => {
 });
 
 test('sincronização repetida não duplica: aplicar a confirmação duas vezes produz o mesmo estado', () => {
-  const confirmed = { asOfDate: '2026-08-14', quantity: 36, totalCost: 1534.80, incorporatedMovementIds: ['7000', '7001'], provenance: 'USER_CONFIRMED' };
   const movs = [B1, B2];
   const first = applyConfirmedBaseline({ ticker: T, movements: movs, baseline: BASE_05, confirmedIds: ['7001'] });
   const second = applyConfirmedBaseline({ ticker: T, movements: movs, baseline: first.baseline, confirmedIds: ['7001'] });
@@ -144,7 +143,6 @@ test('sincronização repetida não duplica: aplicar a confirmação duas vezes 
   assert.equal(check.status, 'INCOMPLETE_HISTORY');
   assert.equal(check.reason, 'BASELINE_CONTENT_UNVERIFIED');
   assert.equal(check.proposed.qty, 36);
-  void confirmed;
 });
 
 test('recarregamento: estado serializado e recarregado produz a mesma avaliação', () => {
@@ -173,7 +171,7 @@ test('dado desconhecido (quantidade ausente) vira INCOMPLETE_HISTORY e nunca zer
 test('arredondamento monetário em centavos: 634,95 / 15 não gera erro de ponto flutuante no custo', () => {
   const r = reconcileTicker({ ticker: T, movements: [B1, B2], position: { qty: 21 }, baseline: BASE_05 });
   assert.equal(r.proposed.cost, 1534.80);
-  assert.equal(Number.isInteger(Math.round(r.proposed.cost * 100)), true);
+  assert.equal(Math.round(r.proposed.cost * 100), 153480);
 });
 
 test('avaliação não altera as entradas', () => {
@@ -241,6 +239,105 @@ test('posição criada com confirmação completa guarda prova de conteúdo e ar
   assert.equal(Math.round((marketValue / asset.reconciliationBaseline.totalCost - 1) * 10000) / 100, 25.35);
 });
 
+test('histórico completo rejeita quantidade ausente ou inválida sem tratá-la como zero', () => {
+  const asset = completePosition();
+  for (const qty of [null, undefined, '', '   ', NaN, Infinity]) {
+    const position = { ...asset, qty };
+    const result = reconcileTicker({ ticker: T, movements: [B1, B2], position, baseline: asset.reconciliationBaseline });
+    assert.equal(result.status, 'INCOMPLETE_HISTORY', `qty=${String(qty)}`);
+    assert.equal(result.reason, 'POSITION_QUANTITY_UNVERIFIED', `qty=${String(qty)}`);
+  }
+});
+
+test('histórico completo rejeita preço médio ausente ou inválido e mantém zero explícito distinto', () => {
+  const asset = completePosition();
+  for (const avg_price of [null, undefined, NaN, Infinity, '', '   ', -1]) {
+    const result = reconcileTicker({
+      ticker: T, movements: [B1, B2],
+      position: { ...asset, avg_price, avg_exact: undefined }, baseline: asset.reconciliationBaseline,
+    });
+    assert.equal(result.status, 'INCOMPLETE_HISTORY', `avg_price=${String(avg_price)}`);
+    assert.equal(result.reason, 'POSITION_COST_UNVERIFIED', `avg_price=${String(avg_price)}`);
+  }
+  const explicitZero = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, avg_price: 0, avg_exact: undefined }, baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(explicitZero.status, 'DIVERGENT');
+  assert.equal(explicitZero.reason, 'POSITION_COST_MISMATCH');
+});
+
+test('custo médio explicitamente zero diverge mesmo se o histórico arredondar custo proposto a zero', () => {
+  const tinyBuy = buy('7003', '2026-08-21', 1, 0.001);
+  const created = createPositionFromHistory({ ticker: T, movements: [tinyBuy], confirmedComplete: true });
+  assert.equal(created.ok, true, created.error);
+  assert.equal(created.asset.qty, 1);
+  assert.equal(created.asset.avg_exact, 0);
+  const result = reconcileTicker({
+    ticker: T,
+    movements: [tinyBuy],
+    position: { ...created.asset, avg_price: 0, avg_exact: 0 },
+    baseline: created.asset.reconciliationBaseline,
+  });
+  assert.equal(result.proposed.avg_exact, 0);
+  assert.equal(result.status, 'DIVERGENT');
+  assert.equal(result.reason, 'POSITION_COST_MISMATCH');
+});
+
+test('histórico completo aceita strings numéricas e valida quantidade e preço médio', () => {
+  const asset = completePosition();
+  const numericStrings = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, qty: '36', avg_price: '42.63', avg_exact: undefined },
+    baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(numericStrings.status, 'CONSISTENT');
+
+  const missingAverage = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, avg_price: null, avg_exact: undefined },
+    baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(missingAverage.status, 'INCOMPLETE_HISTORY');
+  assert.equal(missingAverage.reason, 'POSITION_COST_UNVERIFIED');
+
+  const invalidAverageWithFallback = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, avg_price: '42.63', avg_exact: NaN },
+    baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(invalidAverageWithFallback.status, 'CONSISTENT');
+
+  const zeroExactWithDisplayFallback = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, avg_price: 42.63, avg_exact: 0 },
+    baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(zeroExactWithDisplayFallback.status, 'CONSISTENT');
+
+  const explicitZero = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, avg_price: 0, avg_exact: undefined },
+    baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(explicitZero.status, 'DIVERGENT');
+  assert.equal(explicitZero.reason, 'POSITION_COST_MISMATCH');
+
+  const divergentAverage = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, avg_price: 99, avg_exact: undefined }, baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(divergentAverage.status, 'DIVERGENT');
+  assert.equal(divergentAverage.reason, 'POSITION_COST_MISMATCH');
+
+  const divergentQuantity = reconcileTicker({
+    ticker: T, movements: [B1, B2],
+    position: { ...asset, qty: 37, avg_price: null, avg_exact: undefined }, baseline: asset.reconciliationBaseline,
+  });
+  assert.equal(divergentQuantity.status, 'DIVERGENT');
+  assert.equal(divergentQuantity.reason, 'POSITION_QUANTITY_MISMATCH');
+});
+
 test('histórico completo detecta mudança de conteúdo e exclusão de lançamento já incorporado', () => {
   const asset = completePosition();
   const edited = reconcileTicker({ ticker: T, movements: [B1, buy('7001', '2026-08-14', 10, 42.33)], position: asset, baseline: asset.reconciliationBaseline });
@@ -280,7 +377,7 @@ test('prova detecta mudanças financeiras, data, ticker, operação, taxas e tip
     { ...B2, ticker: 'ABEV3' },
   ];
   for (const changed of variants) {
-    const movements = changed.ticker === 'ABEV3' ? [B1, changed] : [B1, changed];
+    const movements = [B1, changed];
     const result = reconcileTicker({ ticker: T, movements, position: asset, baseline: asset.reconciliationBaseline });
     assert.equal(result.status, 'INCOMPLETE_HISTORY');
     assert.equal(result.reason, changed.ticker === 'ABEV3' ? 'INCORPORATED_MOVEMENT_MISSING' : 'INCORPORATED_MOVEMENT_CHANGED');

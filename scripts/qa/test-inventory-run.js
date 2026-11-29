@@ -11,6 +11,8 @@ const { execFileSync } = require('node:child_process');
 const { build } = require('./test-inventory.js');
 const { decide, sha256 } = require('./test-execution-policy.js');
 const { resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildExecutionPlan, runOne, runInGuest, snapshotApprovals, atomicWriteJson } = require('./test-runner-policy.js');
+const { createExecutionReceipt, resultIntegrity, validateProofResults } = require('./execution-receipt.js');
+const { verifyNpmTestBatchEvidence } = require('./npm-test-dispatch.js');
 
 const GUEST_RUN = process.argv.includes('--guest-run');
 const INCLUDE_TEST_CHAIN = process.argv.includes('--include-test-chain');
@@ -79,6 +81,8 @@ function verifyIsolationProof({ proof, expectedBinding, expectedContext, snapsho
   const required = ['guest-environment', 'runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
   const missing = required.filter(id => results.get(id) !== 'PASS');
   if (missing.length) throw new Error('ISOLATION_PROOF_INCOMPLETE: ' + missing.join(','));
+  try { validateProofResults(proof.results); }
+  catch (error) { throw new Error('ISOLATION_PROOF_REJECTED: ' + String(error.message || error)); }
   return true;
 }
 
@@ -125,11 +129,13 @@ function requireIsolationProof(expectedBinding) {
   if (!isGuestProofPath(proofPath)) throw new Error('ISOLATION_PROOF_OUTSIDE_PROOF_MOUNT.');
   const proofStat = fs.lstatSync(proofPath);
   if (!proofStat.isFile() || proofStat.isSymbolicLink()) throw new Error('ISOLATION_PROOF_FILE_INVALID.');
-  const proof = JSON.parse(fs.readFileSync(proofPath, 'utf8'));
+  const proofBytes = fs.readFileSync(proofPath);
+  const proof = JSON.parse(proofBytes.toString('utf8'));
   const snapshot = JSON.parse(fs.readFileSync(path.join(ROOT, 'snapshot.json'), 'utf8'));
   verifySnapshotOnDisk(snapshot);
   const runtimeManifest = fs.readFileSync(path.join(GUEST_PATHS.runtime, 'runtime-manifest.json'));
   verifyIsolationProof({ proof, expectedBinding, expectedContext: context, snapshot, runtimeManifestSha256: crypto.createHash('sha256').update(runtimeManifest).digest('hex') });
+  return { proof, proofPath, proofBytes, snapshot, runtimeManifestSha256: crypto.createHash('sha256').update(runtimeManifest).digest('hex') };
 }
 
 // Diretório de trabalho exclusivo do guest (fora de evidências, snapshot e runtime).
@@ -158,10 +164,14 @@ function main() {
   const outName = process.argv[2];
   if (!outName) throw new Error('RESULT_PATH_REQUIRED: informe um nome .json, sem diretórios.');
   const sandboxEvidence = process.argv.includes('--sandbox-evidence');
+  let isolation = null;
   if (process.argv.includes('--guest-run')) {
     if (!sandboxEvidence) throw new Error('GUEST_RUN_REQUIRES_SANDBOX_EVIDENCE.');
-    requireIsolationProof(process.argv[process.argv.indexOf('--expected-binding') + 1]);
+    isolation = requireIsolationProof(process.argv[process.argv.indexOf('--expected-binding') + 1]);
   }
+  const npmBatchResult = guestRun && INCLUDE_TEST_CHAIN
+    ? verifyNpmTestBatchEvidence({ snapshot: isolation.snapshot })
+    : null;
   if (GUEST_RUN) APPROVALS = snapshotApprovals(JSON.parse(fs.readFileSync(path.join(ROOT, 'snapshot.json'), 'utf8')), APPROVALS_FILE);
   const out = resolveResultPath(outName, ROOT, { sandboxEvidence });
   const onlyIdx = process.argv.indexOf('--only');
@@ -209,6 +219,21 @@ function main() {
     authorize: (item, source) => decide(item.PATH, source, { approvals: APPROVALS, decisions: DECISIONS }),
     approvals: APPROVALS, // dependências são conferidas contra as mesmas aprovações (antes faltava e todas eram recusadas)
   });
+  if (guestRun && plan.canRun) {
+    const expectedBindingIndex = process.argv.indexOf('--expected-binding');
+    const binding = expectedBindingIndex >= 0 ? process.argv[expectedBindingIndex + 1] : '';
+    if (!isolation || isolation.snapshot.head !== head) throw new Error('EXECUTION_RECEIPT_CONTEXT_MISSING.');
+    res.schema = 'sm189.79a3.execution-receipt.v1';
+    res.execution = createExecutionReceipt({
+      binding,
+      snapshot: isolation.snapshot,
+      runtimeManifestSha256: isolation.runtimeManifestSha256,
+      isolationProofBytes: isolation.proofBytes,
+      targets: plan.targets,
+      byFile: res.byFile,
+      npmBatchResult,
+    }).execution;
+  }
   const stateDir = path.dirname(out);
   if (sandboxEvidence) {
     const expectedEvidenceDir = path.win32.resolve('C:\\qa\\evidence');
@@ -248,14 +273,21 @@ function main() {
       console.error('WHOLE_BATCH_PREFLIGHT_DENIED; no tests executed.');
       process.exitCode = 1;
     } else for (const { item, SHA256 } of plan.targets) {
-      const result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME, QA_FILTER_EVIDENCE_DIR: 'C:/qa/evidence' } }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
+      let result;
+      if (npmBatchResult) {
+        const batchTarget = npmBatchResult.tests.find(target => target.path === item.PATH);
+        if (!batchTarget || batchTarget.sha256 !== SHA256 || batchTarget.status !== 'PASS') throw new Error('NPM_BATCH_PROTECTED_TARGET_MISSING:' + item.PATH);
+        result = { status: 'PASS', exit: 0, seconds: null, tests: null, pass: null, fail: 0, cancelled: 0, skipped: 0, todo: 0, source: 'npm-test-batch' };
+      } else {
+        result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME, QA_FILTER_EVIDENCE_DIR: 'C:/qa/evidence' } }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
+      }
       res.byFile[item.PATH] = { ...result, SHA256 };
       console.log(`${res.byFile[item.PATH].status} ${item.PATH}`);
       persist();
     }
     if (plan.canRun && !plan.targets.length) persist();
   } finally {
-    res.integrity = sha256(JSON.stringify(res.byFile));
+    res.integrity = resultIntegrity(res);
     persist();
   }
   const tally = {};

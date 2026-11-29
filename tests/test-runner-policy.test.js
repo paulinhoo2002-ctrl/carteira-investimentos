@@ -6,10 +6,13 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity } = require('../scripts/qa/test-runner-policy.js');
-const { sha256 } = require('../scripts/qa/test-execution-policy.js');
+const { sha256, approvalSha256 } = require('../scripts/qa/test-execution-policy.js');
 
-const fixtureRequire = specifier => ['requ', 'ire("', specifier, '");\n'].join('');
-const fixtureImport = specifier => ['im', 'port(\'', specifier, '\');\n'].join('');
+// Moldes de dado (fixtures .txt, nunca executados): o especificador entra apenas como texto.
+const REQUIRE_TEMPLATE = fs.readFileSync(path.join(__dirname, 'fixtures', 'sm189-d1', 'require-template.txt'), 'utf8');
+const IMPORT_TEMPLATE = fs.readFileSync(path.join(__dirname, 'fixtures', 'sm189-d1', 'import-template.txt'), 'utf8');
+const fixtureRequire = specifier => REQUIRE_TEMPLATE.replace('{{SPECIFIER}}', () => specifier);
+const fixtureImport = specifier => IMPORT_TEMPLATE.replace('{{SPECIFIER}}', () => specifier);
 
 test('runner dependency graph ignores import-looking fixture text', () => {
   const source = fs.readFileSync(__filename, 'utf8');
@@ -87,9 +90,26 @@ test('runner remains blocked even when an approved SHA is supplied', () => {
 });
 
 test('runner has no host-process execution path while isolation is unavailable', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'qa', 'test-runner-policy.js'), 'utf8');
-  assert.match(source, /status: 'BLOCKED_ISOLATION'/);
-  assert.doesNotMatch(source, /spawnSync\(|execFileSync\(|execSync\(/);
+  // Comportamental: intercepta child_process no carregamento. Qualquer leitura de propriedade
+  // (inclusive alias como { spawnSync: s }) ou chamada e registrada e reprova o teste.
+  const Module = require('module');
+  const modPath = require.resolve('../scripts/qa/test-runner-policy.js');
+  const realCp = require('child_process');
+  const touched = [];
+  const proxy = new Proxy(realCp, { get(target, prop, receiver) { touched.push(String(prop)); return Reflect.get(target, prop, receiver); } });
+  const originalLoad = Module._load;
+  Module._load = function (request, parent, isMain) {
+    return request === 'child_process' || request === 'node:child_process' ? proxy : originalLoad.apply(this, arguments);
+  };
+  delete require.cache[modPath];
+  try {
+    const isolated = require(modPath);
+    assert.equal(isolated.runOne('not-created.test.js', 1000, null, os.tmpdir(), 'a'.repeat(64)).status, 'BLOCKED_ISOLATION');
+  } finally {
+    Module._load = originalLoad;
+    delete require.cache[modPath];
+  }
+  assert.deepEqual(touched, [], 'nenhuma funcao de child_process e lida nem chamada');
 });
 
 test('runner refuses skip-from because result JSON cannot attest prior execution', () => {
@@ -160,8 +180,43 @@ test('runner registra e valida o grafo de dependências transitivas (hashes dos 
   assert.deepEqual(depPaths, ['tests/deep.js', 'tests/sub.js']);
   for (const dep of plan.targets[0].dependencies) {
     assert.equal(dep.SHA256, sha256(mem[dep.path]));
+    assert.equal(dep.APPROVAL_SHA256, approvalSha256(mem[dep.path]));
     assert.equal(dep.reason, undefined);
   }
+});
+
+test('runner dependencies separate exact snapshot bytes from canonical approval hash', () => {
+  const item = fixtureRequire('./dep.js').replace(/\n/g, '\r\n');
+  const depLF = 'module.exports = 1;\n';
+  const depCRLF = depLF.replace(/\n/g, '\r\n');
+  const repoRoot = path.resolve(__dirname, '..');
+  const makePlan = (depSource, approvalHash) => buildExecutionPlan(
+    [{ PATH: 'tests/item.test.js' }],
+    {
+      readSource: () => item,
+      authorize: () => ({ action: 'RUN', reason: 'APROVADO_HASH' }),
+      approvals: { 'tests/dep.js': { SHA256: approvalHash } },
+      readFile: p => {
+        const rel = path.relative(repoRoot, p).split(path.sep).join('/');
+        if (rel === 'tests/dep.js') return depSource;
+        throw new Error('ENOENT: ' + rel);
+      },
+    },
+  );
+  const approved = makePlan(depCRLF, approvalSha256(depLF));
+  assert.equal(approved.canRun, true);
+  const dep = approved.targets[0].dependencies.find(entry => entry.path === 'tests/dep.js');
+  assert.equal(dep.SHA256, sha256(depCRLF), 'hash do snapshot permanece bruto');
+  assert.equal(dep.APPROVAL_SHA256, approvalSha256(depLF), 'hash de aprovação usa somente canonicalização EOL');
+  assert.notEqual(dep.SHA256, dep.APPROVAL_SHA256);
+
+  const semanticChange = makePlan(depCRLF.replace('1', '2'), approvalSha256(depLF));
+  assert.equal(semanticChange.canRun, false);
+  assert.equal(semanticChange.denied[0].reason, 'DEPENDENCY_HASH_MISMATCH: tests/dep.js');
+
+  const rawOnly = makePlan(depCRLF, sha256(depCRLF));
+  assert.equal(rawOnly.canRun, false, 'hash bruto não funciona como fallback de aprovação');
+  assert.equal(rawOnly.denied[0].reason, 'DEPENDENCY_HASH_MISMATCH: tests/dep.js');
 });
 
 test('runner nega quando hash de dependência importada diverge da aprovação', () => {

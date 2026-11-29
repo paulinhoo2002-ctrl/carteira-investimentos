@@ -13,6 +13,7 @@ const { isAllowedTarget, assertGuestContext, verifyIsolationProof, isWithinGuest
 const { assertGuestProcess, runnerSucceeded, bootstrapExitCode, watchProofChanges } = require('../scripts/qa/sandbox-guest-bootstrap.js');
 const { buildWsb, assertDisjointMounts, assertApprovedEvidenceMount, hostPathsOverlap, normalizeWindowsPath } = require('../scripts/qa/sandbox-launch-core.js');
 const { sha256 } = require('../scripts/qa/test-execution-policy.js');
+const { REQUIRED_PROOF_RESULTS } = require('../scripts/qa/execution-receipt.js');
 
 const RUNNER = path.join(__dirname, '..', 'scripts', 'qa', 'test-inventory-run.js');
 
@@ -149,23 +150,77 @@ test('dependências: require ausente continua NAO_ENCONTRADO (negativo)', () => 
 
 test('snapshotApprovals: só arquivos aprovados do snapshot viram aprovação; não sobrescreve nem inventa (positivo e negativo)', () => {
   const { snapshotApprovals } = require('../scripts/qa/test-runner-policy.js');
-  const snap = { files: { 'scripts/qa/a.js': { sha256: 'a'.repeat(64), aprovado: true }, 'scripts/qa/b.js': { sha256: 'b'.repeat(64), aprovado: false } } };
+  const { approvalSha256 } = require('../scripts/qa/test-execution-policy.js');
+  const source = 'const approved = true;\r\n';
+  const bytes = Buffer.from(source, 'utf8');
+  const snap = { files: {
+    'scripts/qa/a.js': { sha256: sha256(bytes), bytes: bytes.length, contentBase64: bytes.toString('base64'), aprovado: true },
+    'scripts/qa/b.js': { sha256: 'b'.repeat(64), bytes: 1, contentBase64: Buffer.from('x').toString('base64'), aprovado: false },
+  } };
   const out = snapshotApprovals(snap, { 'scripts/qa/a.js': { SHA256: 'c'.repeat(64) } });
   assert.equal(out['scripts/qa/a.js'].SHA256, 'c'.repeat(64), 'não sobrescreve aprovação existente');
   assert.equal(out['scripts/qa/b.js'], undefined, 'arquivo não aprovado no snapshot não vira aprovação');
   const fresh = snapshotApprovals(snap, {});
-  assert.equal(fresh['scripts/qa/a.js'].SHA256, 'a'.repeat(64));
+  // vetor independente: fonte CRLF, aprovacao LF canonica
+  assert.equal(fresh['scripts/qa/a.js'].SHA256, '06dca740f769def4d0824cea745af9d01c80f4feb770597bf7599069332ae7dd');
+  assert.notEqual(fresh['scripts/qa/a.js'].SHA256, snap.files['scripts/qa/a.js'].sha256, 'approval canonical não substitui o hash exato do snapshot');
+});
+
+test('approvalSha256: vetores independentes (crypto direto) e casos negativos (pega defeito na propria funcao de hash)', () => {
+  const { approvalSha256 } = require('../scripts/qa/test-execution-policy.js');
+  // fim de linha: CRLF e LF do mesmo conteudo tem a mesma aprovacao (politica documentada)
+  assert.equal(approvalSha256('const approved = true;\r\n'), '06dca740f769def4d0824cea745af9d01c80f4feb770597bf7599069332ae7dd');
+  assert.equal(approvalSha256('const approved = true;\n'), '06dca740f769def4d0824cea745af9d01c80f4feb770597bf7599069332ae7dd');
+  // BOM e significativo
+  assert.equal(approvalSha256('﻿const approved = true;\n'), '1d13af541212fda606337a88e577b3173f098b9310b3d44cb5fea3735d31393a');
+  // CR isolado e significativo
+  assert.equal(approvalSha256('a\rb'), 'af9081672dd5ef3247a30c2db5b0dafcc9bcf981a26aefb3c55d210d43fcc14e');
+  // conteudo alterado muda a aprovacao
+  assert.equal(approvalSha256('const approved = false;\n'), '15afd766aca71279947aa985a5b168f9967d2938f7b4226707446c93cd0e07e8');
+  // a aprovacao canonica NAO e o hash bruto de CRLF
+  assert.notEqual(approvalSha256('const approved = true;\r\n'), '30bb0d7daebb7d11ab7b5bbae828d768f453798feec40e3b648b4e9cea7e9b51');
+});
+
+test('snapshotApprovals: byte alterado em contentBase64 (hash do snapshot preservado) e recusado (negativo)', () => {
+  const { snapshotApprovals } = require('../scripts/qa/test-runner-policy.js');
+  const source = 'const approved = true;\r\n';
+  const bytes = Buffer.from(source, 'utf8');
+  const tampered = Buffer.from(source.replace('true', 'fals'), 'utf8');
+  const snap = { files: { 'scripts/qa/a.js': { sha256: sha256(bytes), bytes: bytes.length, contentBase64: tampered.toString('base64'), aprovado: true } } };
+  const out = snapshotApprovals(snap, {});
+  assert.equal(out['scripts/qa/a.js'], undefined, 'conteudo que nao bate com o sha256 registrado nao vira aprovacao');
 });
 
 test('snapshotApprovals: inclui dependências registradas pelo sanitizador (positivo); recusa as não aprovadas (negativo)', () => {
   const { snapshotApprovals } = require('../scripts/qa/test-runner-policy.js');
+  const { approvalSha256 } = require('../scripts/qa/test-execution-policy.js');
+  const source = 'module.exports = 1;\r\n';
+  const bytes = Buffer.from(source, 'utf8');
   const snap = {
     files: {},
-    dependencies: { 'tests/x.test.js': [{ path: 'tests/local-http-server.js', sha256: 'd'.repeat(64), aprovado: true }, { path: 'tests/nao.js', sha256: 'e'.repeat(64), aprovado: false }] },
+    dependencies: { 'tests/x.test.js': [
+      { path: 'tests/local-http-server.js', sha256: sha256(bytes), bytes: bytes.length, contentBase64: bytes.toString('base64'), aprovado: true },
+      { path: 'tests/nao.js', sha256: 'e'.repeat(64), bytes: 1, contentBase64: Buffer.from('x').toString('base64'), aprovado: false },
+    ] },
   };
   const out = snapshotApprovals(snap, {});
-  assert.equal(out['tests/local-http-server.js'].SHA256, 'd'.repeat(64));
+  // vetor independente: fonte CRLF, aprovacao LF canonica
+  assert.equal(out['tests/local-http-server.js'].SHA256, '6e66e366f0aefb84ad8110afcd9b2245702c643c831edf8316ff048fec739d2e');
   assert.equal(out['tests/nao.js'], undefined);
+});
+
+test('snapshotApprovals: conteúdo-base ausente, malformado ou com SHA bruto divergente não cria approval', () => {
+  const { snapshotApprovals } = require('../scripts/qa/test-runner-policy.js');
+  const valid = Buffer.from('module.exports = 1;\n', 'utf8');
+  const snap = { files: {
+    'tests/missing.test.js': { sha256: sha256(valid), bytes: valid.length, aprovado: true },
+    'tests/malformed.test.js': { sha256: sha256(valid), bytes: valid.length, contentBase64: '%%%not-base64%%%', aprovado: true },
+    'tests/hash-mismatch.test.js': { sha256: '0'.repeat(64), bytes: valid.length, contentBase64: valid.toString('base64'), aprovado: true },
+  } };
+  const out = snapshotApprovals(snap, {});
+  assert.equal(out['tests/missing.test.js'], undefined);
+  assert.equal(out['tests/malformed.test.js'], undefined);
+  assert.equal(out['tests/hash-mismatch.test.js'], undefined);
 });
 
 test('plano de execução: dependência aprovada com hash conferido é aceita; sem aprovação é recusada (positivo e negativo)', () => {
@@ -183,7 +238,10 @@ test('plano de execução: dependência aprovada com hash conferido é aceita; s
   assert.ok(none.denied.some(d => /DEPENDENCY_UNAPPROVED: tests\/local-http-server\.js/.test(d.reason)));
 });
 
-const REQUIRED_ISOLATION_RESULTS = ['guest-environment', 'runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
+const REQUIRED_ISOLATION_RESULTS = [
+  ...REQUIRED_PROOF_RESULTS,
+  'outside-mapping-write', 'host-path-absent:C:\\Projetos', 'host-path-absent:C:\\Users\\Paulo Sergio',
+];
 const PROOF_CONTEXT = { platform: 'win32', username: 'WDAGUtilityAccount', executable: 'c:\\qa\\runtime\\node.exe', cwd: 'c:\\qa\\snapshot', root: 'c:\\qa\\snapshot' };
 
 function proofFixture(results = REQUIRED_ISOLATION_RESULTS.map(id => ({ id, status: 'PASS' }))) {
@@ -210,6 +268,22 @@ test('runner rejeita prova adulterada, duplicada ou vinculada a runtime/snapshot
   assert.throws(() => verifyIsolationProof({ ...validArgs, proof: duplicate }), /ISOLATION_PROOF_RESULT_INVALID/);
   assert.throws(() => verifyIsolationProof({ ...validArgs, proof: base, runtimeManifestSha256: 'e'.repeat(64) }), /ISOLATION_PROOF_RUNTIME_MISMATCH/);
   assert.throws(() => verifyIsolationProof({ ...validArgs, proof: base, snapshot: { ...snapshot, head: 'f'.repeat(40) } }), /ISOLATION_PROOF_SNAPSHOT_MISMATCH/);
+});
+
+test('runner rejeita qualquer prova extra falha ou desconhecida antes da execução', () => {
+  const base = proofFixture();
+  const snapshot = { head: base.head, branch: base.branch, integridade: base.snapshotIntegrity };
+  const validArgs = { expectedBinding: base.expectedBinding, expectedContext: PROOF_CONTEXT, snapshot, runtimeManifestSha256: base.runtimeManifestSha256 };
+  for (const status of ['FAIL', 'BLOCKED', 'WARN']) {
+    const results = base.results.map(result => result.id === 'playwright-present' ? { ...result, status } : result);
+    const proof = proofFixture(results);
+    assert.throws(() => verifyIsolationProof({ ...validArgs, proof }), /ISOLATION_PROOF_REJECTED: EXECUTION_RECEIPT_PROOF_RESULT_NOT_PASS/);
+  }
+  const unexpected = proofFixture([...base.results, { id: 'unreviewed-check', status: 'PASS' }]);
+  assert.throws(() => verifyIsolationProof({ ...validArgs, proof: unexpected }), /ISOLATION_PROOF_REJECTED: EXECUTION_RECEIPT_PROOF_RESULT_UNEXPECTED/);
+
+  const missingBindingProof = proofFixture(base.results.filter(result => result.id !== 'expected-binding-present'));
+  assert.throws(() => verifyIsolationProof({ ...validArgs, proof: missingBindingProof }), /ISOLATION_PROOF_REJECTED: EXECUTION_RECEIPT_ISOLATION_PROOF_INCOMPLETE/);
 });
 
 test('runner recusa prova autodeclarada em processo do host antes de executar (negativo)', () => {

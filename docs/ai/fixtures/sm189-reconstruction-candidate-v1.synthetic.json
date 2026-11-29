@@ -1,0 +1,300 @@
+{
+  "candidateFormat": "carteira-investimentos-reconstruction-candidate",
+  "candidateVersion": "1.1.0",
+  "datasetStatus": "SYNTHETIC_FIXTURE",
+  "source": {
+    "format": "carteira-investimentos-backup",
+    "backupVersion": "1.2",
+    "stateSchema": "backup-portability-v1.2",
+    "configSchema": "backup-portability-v1.2",
+    "operationId": "synthetic-sm189-reconstruction-001",
+    "createdAt": "2026-11-28T12:00:00.000Z",
+    "exportMode": "LOCAL_ONLY",
+    "sourceArtifactSha256": null
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "scope": "source+content",
+    "canonicalization": "SM189-CANONICAL-JSON-V1",
+    "digest": "7ef4cc8b6f4d906b3b1b8236f9f1652b460877ac894340a672d659b3867d8e10"
+  },
+  "content": {
+    "portfolio": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "value": {
+        "wallets": [{ "id": "wallet-synth-1", "name": "Carteira sintética" }],
+        "activeWalletId": "wallet-synth-1"
+      }
+    },
+    "currentPositions": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 1,
+      "records": [
+        {
+          "identity": { "status": "KNOWN", "scheme": "legacy-record-id", "value": "asset-synth-1" },
+          "provenance": { "sourceDomain": "assets", "sourceRecordId": "asset-synth-1", "sourceArtifactSha256": null },
+          "institutionContext": {
+            "sourceLabels": { "institution": "Custodiante Beta (sintético)", "broker": "Corretora Beta (sintética)" },
+            "stableInstitutionIdentity": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-beta" },
+            "normalizedInstitutionKey": "corretora-beta-sintetica",
+            "accountIdentity": { "status": "KNOWN", "scheme": "synthetic-account-id", "value": "account-synth-beta" },
+            "custodyIdentity": { "status": "KNOWN", "scheme": "synthetic-custody-id", "value": "custody-synth-beta" },
+            "displayGroup": { "status": "KNOWN", "value": "Instituições sintéticas" }
+          },
+          "fieldSemantics": [
+            { "path": "/qty", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "Synthetic fixture only; explicit source quantity." },
+            { "path": "/avg_price", "status": "KNOWN", "observedType": "number", "unit": "BRL_PER_UNIT", "evidence": "Synthetic fixture only; source field name and contract semantics." }
+          ],
+          "data": { "id": "asset-synth-1", "ticker": "SINT3", "type": "Ação", "qty": 8, "avg_price": 12.34, "target_price": 20, "priceCeiling": 25, "institution": "Custodiante Beta (sintético)", "broker": "Corretora Beta (sintética)" }
+        }
+      ]
+    },
+    "transactionHistory": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 4,
+      "records": [
+        {
+          "identity": { "status": "KNOWN", "scheme": "legacy-record-id", "value": "movement-synth-1" },
+          "provenance": { "sourceDomain": "aportes", "sourceRecordId": "movement-synth-1", "sourceArtifactSha256": null },
+          "institutionContext": {
+            "sourceLabels": { "institution": "Custodiante Alfa (sintético)", "broker": "Corretora Alfa (sintética)" },
+            "stableInstitutionIdentity": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-alpha" },
+            "normalizedInstitutionKey": "corretora-alfa-sintetica",
+            "accountIdentity": { "status": "KNOWN", "scheme": "synthetic-account-id", "value": "account-synth-alpha" },
+            "custodyIdentity": { "status": "KNOWN", "scheme": "synthetic-custody-id", "value": "custody-synth-alpha" },
+            "displayGroup": { "status": "KNOWN", "value": "Instituições sintéticas" }
+          },
+          "fieldSemantics": [
+            { "path": "/qty", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "Synthetic fixture only; explicit source quantity." },
+            { "path": "/price", "status": "KNOWN", "observedType": "number", "unit": "BRL_PER_UNIT", "evidence": "Synthetic fixture only; explicit source unit price." },
+            { "path": "/date", "status": "KNOWN", "observedType": "string", "unit": "DATE_ONLY", "evidence": "Synthetic fixture only; ISO date-only string." }
+          ],
+          "data": { "id": "movement-synth-1", "ticker": "SINT3", "operation": "compra", "date": "2026-11-01", "qty": 10, "price": 12.34, "walletId": "wallet-synth-1", "institution": "Custodiante Alfa (sintético)", "broker": "Corretora Alfa (sintética)" }
+        },
+        {
+          "identity": { "status": "KNOWN", "scheme": "legacy-record-id", "value": "movement-synth-2" },
+          "provenance": { "sourceDomain": "aportes", "sourceRecordId": "movement-synth-2", "sourceArtifactSha256": null },
+          "institutionContext": {
+            "sourceLabels": { "institution": "Custodiante Beta (sintético)", "broker": "Corretora Beta (sintética)" },
+            "stableInstitutionIdentity": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-beta" },
+            "normalizedInstitutionKey": "corretora-beta-sintetica",
+            "accountIdentity": { "status": "KNOWN", "scheme": "synthetic-account-id", "value": "account-synth-beta" },
+            "custodyIdentity": { "status": "KNOWN", "scheme": "synthetic-custody-id", "value": "custody-synth-beta" },
+            "displayGroup": { "status": "KNOWN", "value": "Instituições sintéticas" }
+          },
+          "fieldSemantics": [
+            { "path": "/qty", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "Synthetic fixture only; explicit source quantity." },
+            { "path": "/price", "status": "KNOWN", "observedType": "number", "unit": "BRL_PER_UNIT", "evidence": "Synthetic fixture only; explicit source unit price." },
+            { "path": "/date", "status": "KNOWN", "observedType": "string", "unit": "DATE_ONLY", "evidence": "Synthetic fixture only; ISO date-only string." }
+          ],
+          "data": { "id": "movement-synth-2", "ticker": "SINT3", "operation": "venda", "date": "2026-11-20", "qty": 2, "price": 13, "walletId": "wallet-synth-1", "institution": "Custodiante Beta (sintético)", "broker": "Corretora Beta (sintética)" }
+        },
+        {
+          "identity": { "status": "KNOWN", "scheme": "legacy-record-id", "value": "movement-synth-4" },
+          "provenance": { "sourceDomain": "aportes", "sourceRecordId": "movement-synth-4", "sourceArtifactSha256": null },
+          "institutionContext": {
+            "sourceLabels": { "institution": "Custodiante Alfa (sintético)", "broker": "Corretora Alfa (sintética)" },
+            "stableInstitutionIdentity": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-alpha" },
+            "normalizedInstitutionKey": "corretora-alfa-sintetica",
+            "accountIdentity": { "status": "KNOWN", "scheme": "synthetic-account-id", "value": "account-synth-alpha" },
+            "custodyIdentity": { "status": "KNOWN", "scheme": "synthetic-custody-id", "value": "custody-synth-alpha" },
+            "displayGroup": { "status": "KNOWN", "value": "Instituições sintéticas" }
+          },
+          "fieldSemantics": [
+            { "path": "/qty", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "A second synthetic source record; identical values do not erase distinct source identity." },
+            { "path": "/price", "status": "KNOWN", "observedType": "number", "unit": "BRL_PER_UNIT", "evidence": "Synthetic fixture only; explicit source unit price." },
+            { "path": "/date", "status": "KNOWN", "observedType": "string", "unit": "DATE_ONLY", "evidence": "Synthetic fixture only; ISO date-only string." }
+          ],
+          "data": { "id": "movement-synth-4", "ticker": "SINT3", "operation": "compra", "date": "2026-11-01", "qty": 10, "price": 12.34, "walletId": "wallet-synth-1", "institution": "Custodiante Alfa (sintético)", "broker": "Corretora Alfa (sintética)" }
+        },
+        {
+          "identity": { "status": "KNOWN", "scheme": "legacy-record-id", "value": "movement-synth-3" },
+          "provenance": { "sourceDomain": "aportes", "sourceRecordId": "movement-synth-3", "sourceArtifactSha256": null },
+          "reconciliationState": { "status": "PENDING", "reason": "institution evidence is unresolved" },
+          "institutionContext": {
+            "stableInstitutionIdentity": { "status": "UNKNOWN", "scheme": null, "value": null, "reason": "legacy movement has no institution evidence" },
+            "normalizedInstitutionKey": null,
+            "accountIdentity": { "status": "UNKNOWN", "scheme": null, "value": null, "reason": "legacy movement has no account evidence" },
+            "custodyIdentity": { "status": "UNKNOWN", "scheme": null, "value": null, "reason": "legacy movement has no custody evidence" },
+            "displayGroup": { "status": "UNKNOWN", "value": null, "reason": "no presentation grouping evidence" }
+          },
+          "fieldSemantics": [
+            { "path": "/qty", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "Synthetic legacy movement with explicit quantity." },
+            { "path": "/price", "status": "KNOWN", "observedType": "number", "unit": "BRL_PER_UNIT", "evidence": "Synthetic legacy movement with explicit unit price." },
+            { "path": "/date", "status": "KNOWN", "observedType": "string", "unit": "DATE_ONLY", "evidence": "Synthetic fixture only; ISO date-only string." }
+          ],
+          "data": { "id": "movement-synth-3", "ticker": "SINT3", "operation": "compra", "date": "2026-11-05", "qty": 1, "price": 12.5, "walletId": "wallet-synth-1" }
+        }
+      ]
+    },
+    "incomeHistory": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 1,
+      "records": [
+        {
+          "identity": { "status": "KNOWN", "scheme": "legacy-record-id", "value": "income-synth-1" },
+          "provenance": { "sourceDomain": "proventos", "sourceRecordId": "income-synth-1", "sourceArtifactSha256": null },
+          "fieldSemantics": [
+            { "path": "/value", "status": "KNOWN", "observedType": "number", "unit": "BRL", "evidence": "Synthetic fixture only; source value amount in Brazilian reais." }
+          ],
+          "data": { "id": "income-synth-1", "ticker": "SINT3", "date": "2026-11-15", "value": 1.23, "type": "DIVIDEND", "status": "EXPECTED" }
+        }
+      ]
+    },
+    "fixedIncomeEvents": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 1,
+      "records": [
+        {
+          "identity": { "status": "KNOWN", "scheme": "synthetic-rf-event-id", "value": "rf-synth-1" },
+          "provenance": { "sourceDomain": "rfEvents", "sourceRecordId": "rf-synth-1", "sourceArtifactSha256": null },
+          "reconciliationState": { "status": "PENDING", "reason": "synthetic manual authority awaits review" },
+          "data": { "id": "rf-synth-1", "eventType": "MANUAL_VALUATION", "status": "PRESERVED_FOR_REVIEW" }
+        }
+      ]
+    },
+    "goals": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "value": {
+        "patrimonio": { "target": 1000 },
+        "proventos": { "types": ["Ação", "FII", "ETF", "BDR", "Stock"], "monthly": 10 },
+        "allocation": { "items": [{ "type": "Ação", "pct": 100 }] }
+      }
+    },
+    "settings": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "value": {
+        "persistedState": { "divGoal": 10, "hideValues": false, "rentBench": "CDI", "dashPeriod": 12 },
+        "config": { "divGoal": 10 }
+      }
+    },
+    "performance": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "value": {
+        "schemaVersion": 1,
+        "valuationSnapshots": { "snapshots": [] },
+        "externalCashFlows": { "flows": [] }
+      }
+    },
+    "historicalArchive": {
+      "domainVersion": 1,
+      "completeness": "PARTIAL",
+      "recordCount": 1,
+      "records": [
+        {
+          "identity": { "status": "UNKNOWN", "scheme": null, "value": null, "reason": "synthetic source record has no stable identifier" },
+          "provenance": { "sourceDomain": "historical", "sourceRecordId": null, "sourceArtifactSha256": null },
+          "fieldSemantics": [
+            { "path": "/amount", "status": "UNKNOWN", "observedType": "null", "unit": "UNKNOWN", "evidence": "Synthetic fixture only; null source value has unknown financial meaning." }
+          ],
+          "data": { "eventType": "UNKNOWN_SYNTHETIC", "amount": null }
+        }
+      ]
+    },
+    "custodyHistory": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 2,
+      "records": [
+        {
+          "identity": { "status": "KNOWN", "scheme": "synthetic-transfer-leg-id", "value": "transfer-synth-1-out" },
+          "provenance": { "sourceDomain": "custodyHistory", "sourceRecordId": "transfer-synth-1-out", "sourceArtifactSha256": null },
+          "institutionContext": {
+            "sourceLabels": { "institution": "Custodiante Alfa (sintético)", "broker": "Corretora Alfa (sintética)" },
+            "stableInstitutionIdentity": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-alpha" },
+            "normalizedInstitutionKey": "corretora-alfa-sintetica",
+            "displayGroup": { "status": "KNOWN", "value": "Instituições sintéticas" }
+          },
+          "transferLink": {
+            "transferId": "transfer-synth-1",
+            "pairRecordId": "transfer-synth-1-in",
+            "role": "SOURCE_OUT",
+            "sourceInstitutionId": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-alpha" },
+            "destinationInstitutionId": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-beta" },
+            "assetIdentity": { "status": "KNOWN", "scheme": "synthetic-asset-id", "value": "asset-synth-1" },
+            "quantity": { "status": "KNOWN", "value": 10, "unit": "SHARE" }
+          },
+          "fieldSemantics": [
+            { "path": "/date", "status": "KNOWN", "observedType": "string", "unit": "DATE_ONLY", "evidence": "Synthetic fixture only; ISO date-only string." },
+            { "path": "/quantity", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "Synthetic custody transfer; not a financial purchase or sale." }
+          ],
+          "data": { "eventType": "CUSTODY_TRANSFER", "date": "2026-11-10", "ticker": "SINT3", "quantity": 10 }
+        },
+        {
+          "identity": { "status": "KNOWN", "scheme": "synthetic-transfer-leg-id", "value": "transfer-synth-1-in" },
+          "provenance": { "sourceDomain": "custodyHistory", "sourceRecordId": "transfer-synth-1-in", "sourceArtifactSha256": null },
+          "institutionContext": {
+            "sourceLabels": { "institution": "Custodiante Beta (sintético)", "broker": "Corretora Beta (sintética)" },
+            "stableInstitutionIdentity": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-beta" },
+            "normalizedInstitutionKey": "corretora-beta-sintetica",
+            "displayGroup": { "status": "KNOWN", "value": "Instituições sintéticas" }
+          },
+          "transferLink": {
+            "transferId": "transfer-synth-1",
+            "pairRecordId": "transfer-synth-1-out",
+            "role": "DESTINATION_IN",
+            "sourceInstitutionId": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-alpha" },
+            "destinationInstitutionId": { "status": "KNOWN", "scheme": "synthetic-institution-id", "value": "institution-synth-beta" },
+            "assetIdentity": { "status": "KNOWN", "scheme": "synthetic-asset-id", "value": "asset-synth-1" },
+            "quantity": { "status": "KNOWN", "value": 10, "unit": "SHARE" }
+          },
+          "fieldSemantics": [
+            { "path": "/date", "status": "KNOWN", "observedType": "string", "unit": "DATE_ONLY", "evidence": "Synthetic fixture only; ISO date-only string." },
+            { "path": "/quantity", "status": "KNOWN", "observedType": "number", "unit": "SHARE", "evidence": "Synthetic custody transfer; not a financial purchase or sale." }
+          ],
+          "data": { "eventType": "CUSTODY_TRANSFER", "date": "2026-11-10", "ticker": "SINT3", "quantity": 10 }
+        }
+      ]
+    },
+    "corporateEvents": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 1,
+      "records": [
+        {
+          "identity": { "status": "KNOWN", "scheme": "synthetic-corporate-event-id", "value": "corporate-synth-1" },
+          "provenance": { "sourceDomain": "corporateEvents", "sourceRecordId": "corporate-synth-1", "sourceArtifactSha256": null },
+          "reconciliationState": { "status": "PENDING", "reason": "synthetic corporate event remains shadow-only" },
+          "data": { "id": "corporate-synth-1", "eventType": "CORPORATE_ACTION", "status": "SHADOW_ONLY" }
+        }
+      ]
+    },
+    "importAudit": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 0,
+      "records": []
+    },
+    "manualFixedIncomeArchive": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 0,
+      "records": []
+    },
+    "manualOverrides": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 0,
+      "records": []
+    },
+    "assetLineage": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "recordCount": 0,
+      "records": []
+    },
+    "extensions": {
+      "domainVersion": 1,
+      "completeness": "COMPLETE",
+      "value": {}
+    }
+  }
+}

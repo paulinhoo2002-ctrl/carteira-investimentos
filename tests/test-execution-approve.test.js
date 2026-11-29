@@ -5,9 +5,11 @@ const assert = require('node:assert/strict');
 const { createApprovalPlan, parseArgs } = require('../scripts/qa/test-execution-approval-core.js');
 const approvalTool = require('../scripts/qa/test-execution-approve.js');
 const { parseExisting } = approvalTool;
-const { sha256 } = require('../scripts/qa/test-execution-policy.js');
+const { approvalSha256: sha256, matchesApprovalHash } = require('../scripts/qa/test-execution-policy.js');
 
 const sourceA = 'const value = 1;\n';
+// SHA-256 literal de sourceA, conferido por hashlib e crypto (nao reusa sha256 do modulo testado).
+const SHA_SOURCE_A = '8de5c07db8deb3b75dedd9b5bc999669936cea181ae0033c27c4e2071a6e434d';
 const sourceB = 'const value = 2;\n';
 const itemA = { PATH: 'tests/a.test.js', KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
 const itemB = { PATH: 'tests/b.test.js', KIND: 'test', EXECUTED_BY_TEST_CHAIN: false };
@@ -66,7 +68,7 @@ test('approval generator: plano atualiza somente arquivo explicitamente indicado
   const result = plan({ requestedPaths: args.approvePaths });
   assert.deepEqual(result.updated, [itemA.PATH]);
   assert.equal(result.canWrite, true);
-  assert.equal(result.approvals[itemA.PATH].SHA256, sha256(sourceA));
+  assert.equal(result.approvals[itemA.PATH].SHA256, SHA_SOURCE_A);
   assert.equal(Object.hasOwn(result.approvals, itemB.PATH), false);
 });
 
@@ -84,7 +86,15 @@ test('approval generator: hash divergente requer revisao explicita do arquivo', 
   assert.equal(denied.canWrite, false);
   const renewed = plan({ requestedPaths: [itemA.PATH], existing, forceRenew: true });
   assert.deepEqual(renewed.updated, [itemA.PATH]);
-  assert.equal(renewed.approvals[itemA.PATH].SHA256, sha256(sourceA));
+  assert.equal(renewed.approvals[itemA.PATH].SHA256, SHA_SOURCE_A);
+});
+
+test('approval generator: revalidacao pos-review aceita somente diferenca CRLF/LF e rejeita conteudo alterado', () => {
+  const reviewedHash = SHA_SOURCE_A;
+  const crlfSource = sourceA.replace(/\n/g, '\r\n');
+  assert.equal(matchesApprovalHash(crlfSource, reviewedHash), true);
+  assert.equal(matchesApprovalHash(sourceB, reviewedHash), false);
+  assert.equal(matchesApprovalHash(sourceA, 'malformed'), false);
 });
 
 test('approval generator: politica ausente ou fonte nao legivel falha fechada', () => {

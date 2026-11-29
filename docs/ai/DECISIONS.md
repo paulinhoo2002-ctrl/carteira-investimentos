@@ -226,3 +226,18 @@ Este documento registra decisões arquiteturais que foram validadas pelo projeto
 ## Memória técnica permanente e equipamentos de referência
 
 - Data: 2026-11-27. Decisão: a memória técnica do projeto fica no repositório. O mapa canônico `docs/ai/CANONICAL_MAP.md` aponta os documentos existentes, sem duplicá-los. Os perfis Samsung Galaxy S25 e Dell Latitude 5450 são referências de emulação, não homologação física (ver `VISUAL_UX_RESPONSIVE_CONTRACT.md`).
+
+## SM189 — preço médio manual e simplicidade diária (2026-11-29)
+
+- **Decisão**: Preservar preço médio automático e permitir base manual ou importada de fonte confiável. Alteração manual exige confirmação e guarda proveniência, data de referência, quantidade, custo total e histórico. A base manual vale a partir da referência; movimentações posteriores seguem o motor financeiro existente. Voltar ao automático somente quando histórico suficiente for reconciliado.
+- **Invariantes**: Não criar compras fictícias, duplicar movimentos anteriores, ou alterar quantidade, cotação, patrimônio de mercado ou proventos ao editar somente a base de custo. Não sobrescrever ajuste manual por sincronização/importação sem confirmação. Preço médio manual não comprova custo fiscal ou resultado histórico. Ausência de histórico de custo, por si só, não invalida posição atual comprovada; quantidade atual com divergência inexplicada ou identidade insegura continua bloqueada.
+- **UX**: SIMPLICITY_FIRST. Usar Investidor10 como referência de facilidade e organização, sem copiar layout; preservar identidade e melhorias visuais aprovadas. Manter telas diárias objetivas e responsivas; detalhes de proveniência/auditoria sob demanda.
+- **Implementação**: Reutilizar FinanceCore e PersistenceCore existentes. Qualquer extensão de schema/persistência requer mudança compatível, backup, migração e rollback seguros. Contrato detalhado em `PRODUCT_CONTRACTS.md`.
+- **Status**: Diretriz permanente do proprietário; implementação completa ainda não comprovada.
+
+### SM189 — cobertura parcial e resultado pós-referência (2026-11-29)
+
+- **Regra**: a data de referência de uma base `PARTIAL` não avança ao incorporar novos eventos. IDs incorporados controlam o replay, inclusive para operações da mesma data; evento anterior à referência sem prova continua bloqueado. Isso não converte cobertura parcial em completa.
+- **Resultado realizado**: uma base manual válida pode sustentar um subtotal pós-referência quando todos os movimentos desse intervalo foram revisados. Resultado pré-referência e histórico completo continuam desconhecidos, e a interface não os rotula como total histórico.
+- **Ciclo de posição**: após venda total, preço médio atual é ausente. Uma recompra começa custo novo; a referência antiga permanece auditável, sem marcar a nova posição como `avg_manual`.
+- **Status**: correção implementada localmente para homologação; execução funcional aguarda A02/A03.

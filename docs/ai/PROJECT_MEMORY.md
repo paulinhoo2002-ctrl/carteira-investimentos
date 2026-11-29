@@ -1,8 +1,18 @@
 # Carteira LEGACY — memória operacional durável
 
+## SM189 D1/D3/D5 — replay parcial e resultado pós-base (2026-11-29)
+
+- A revisão da V25 localizou um limite temporal inadequado: uma base `PARTIAL` avançava `asOfDate` a cada movimento aceito. Uma nova operação no mesmo dia passava a parecer anterior à base e era bloqueada, embora a quantidade/custo fossem conhecidos. A correção mantém a data-limite original e usa `incorporatedMovementIds` para evitar duplicação; não promove cobertura a `COMPLETE`.
+- `realizedFromHistory` deve distinguir histórico completo de resultado comprovado após referência manual. O segundo pode ser mostrado como subtotal pós-base, com resultado pré-base e total histórico explicitamente desconhecidos.
+- Após venda total e recompra, o custo da nova posição deve partir de zero e refletir apenas a recompra. `avg_manual` deixa de marcar a nova posição, enquanto a referência e os movimentos continuam preservados para replay e histórico.
+- Implementação local em andamento no HEAD `a882e548967a84d43ecea55fdf1c793a15412369`; regressões sintéticas foram adicionadas, mas testes protegidos não foram executados no host. A verificação funcional depende do guest A02 e das decisões A03 individuais.
+
 ## SM189.79A.3 / P0 SUZB3 — contrato de conciliação (2026-11-27)
 
+- Trabalhos paralelos preservados para fases futuras: recuperação histórica de Claude em `C:\Projetos_mission-logs\hist-recovery\` e especificações/protótipos UX de Hermes em `C:\Projetos\carteira-investimentos\design-evolution\ux-next\`. Registrar localização não implica ler, importar, implementar ou misturar seus arquivos no P0. O piloto visual de Resumo/Ativos continua separado.
 - Causa observada: sem evidência de cobertura completa, `syncAssetsFromAportes` preserva a posição existente e deixa a compra nova somente em Lançamentos. Isso evita inflar quantidade em históricos parciais, mas exige conciliação explícita para confirmar 21 + 15 = 36; não ajustar Ativos manualmente para mascarar a diferença.
+- Pendente para investigação posterior: foi relatada uma possível divergência de conciliação da SUZB3 entre Lançamentos e Ativos. Esta nota registra o relato, não confirma que o defeito persiste no estado atual; verificar em ambiente isolado com dados sintéticos após a certificação P0, sem corrigir manualmente a posição.
+- Evidência sintética pré-correção em `C:\Projetos_mission-logs\sm189-79a3\captures\p0-suzb3-20261127\report.json`: edição e exclusão de compra incorporada deixaram quantidade/custo antigos com estado `CONSISTENT` (relatório `FAIL`). Os commits `622e9c1`, `c54a112` e `cd12835` implementaram replay/reconciliação e preservação/invalidação de agregados; a regressão atualizada existe, mas ainda requer execução isolada no HEAD certificado. O relato sintético não confirma divergência em carteira real.
 - `incorporatedMovementIds` não prova o conteúdo original. `historyProof` precisa vincular cada ID ao ticker, carteira, data, operação, quantidade e preço; qualquer alteração, remoção ou duplicidade conflitante invalida a consistência até revisão.
 - Replay completo de posição usa a ordem cronológica e o motor existente, incluindo vendas resolvidas; venda pendente ou acima do saldo, histórico ambíguo e identidade de carteira conflitante permanecem bloqueados. Venda total preserva ledger e resultado realizado, mas não cria posição ativa com saldo zero.
 - Alterar o ticker de movimento já incorporado é recusado antes de qualquer mutação enquanto o produto não tiver confirmação atômica das posições de origem e destino.
@@ -2015,19 +2025,101 @@ Em 27/08/2026, `index.html` foi encontrado totalmente sobrescrito por um fragmen
   este registro não autoriza mudanças de interface durante o P0.
 - Referência informada pelo proprietário: vídeo `20261127-2006-11.3344823.mp4`.
   A referência visual deve ser inspecionada na fase futura antes da implementação.
-- Simplificar o formulário de compra e venda, com busca de ativo, data,
-  quantidade, preço e total claros. Taxas e dados auxiliares ficam em seção
-  expansível. Desktop usa modal proporcional ao conteúdo; mobile preserva
-  leitura e operação sem overflow.
+- Nova movimentação: formulário compacto de compra/venda; desktop em modal de
+  aproximadamente 560–640 px, ajustado ao conteúdo, com Compra e Venda lado a
+  lado. Busca inteligente por ticker ou nome; data, quantidade e preço unitário
+  na mesma linha quando houver espaço; total calculado automaticamente. Taxas e
+  dados complementares ficam em seção expansível. Disponibilizar Fechar, Limpar
+  e Salvar. No mobile, usar fluxo legível sem cortes nem overflow horizontal.
 - Para novas movimentações consecutivas, após confirmação de salvamento local,
   manter o formulário aberto, preservar data/carteira/operação, limpar os dados
-  da movimentação e devolver foco à busca. Exibir sucesso e o estado real de
-  sincronização. Erro preserva os campos. Edição existente segue fluxo distinto.
-  Limpar não remove movimentações já salvas; cliques repetidos não podem
-  duplicar registros.
+  da movimentação (ativo, quantidade, preço, taxas e observações) e devolver o
+  foco à busca do ativo. Exibir confirmação de sucesso e estado verdadeiro da
+  sincronização. Atualizar Lançamentos e Ativos conforme o contrato de
+  conciliação. Impedir duplicidade por clique repetido. Em erro, preservar os
+  campos. Edição de movimentação existente segue fluxo distinto. Limpar funciona
+  independentemente do salvamento e nunca exclui movimentações já registradas.
 - A fase futura preserva os fluxos de renda fixa, as regras de reconciliação e
-  os contratos financeiros. Validar ao menos dez compras sintéticas
-  consecutivas sem duplicidade e com consistência entre Lançamentos e Ativos,
-  além de teclado físico/virtual, Tab/Enter, temas claro/escuro e os perfis Dell
-  Latitude 5450 e Galaxy S25. Limitar a evidência final a quatro capturas com
-  caminhos absolutos.
+  os contratos financeiros; não alterar fórmulas para atender ao layout. Validar
+  pelo menos dez compras consecutivas com dados sintéticos, sem duplicidade e
+  com consistência das posições. Cobrir teclado físico e virtual, Tab/Enter,
+  temas claro/escuro e os perfis Dell Latitude 5450 e Samsung Galaxy S25 de
+  6,2 polegadas. Limitar a evidência final a quatro capturas, com caminhos
+  absolutos.
+
+## SM189.79A.3 / Continuidade 33 — checkpoint factual (2026-11-27)
+
+- Worktree oficial confirmada em `C:\Projetos\carteira-investimentos.worktrees\v1sm189-73-auditoria-p0`, branch `design/sm189-78-premium-global`, HEAD atual `af954003bc22b8d5d84afa5be714d95bae09924d`. `PROJECT_MEMORY.md` permanece alterado localmente e preservado; PR #601 Draft; sem push, merge, deploy, Firebase real ou escrita financeira real.
+- Commits locais desta continuidade: `9e95e7d` carrega `editDividendReceipt` real no harness de comparação de IDs; `8ea6945` corrige o teste P0 para distinguir requisições de fontes Google abortadas pelo route handler de chamadas Firebase/escritas; `af95400` atualiza hash de aprovação após normalização de bytes. Nenhuma regra financeira ou persistência foi alterada.
+- A execução oficial isolada anterior em HEAD `5a960a0` comprovou usuário WDA, snapshot somente leitura, runtime íntegro, rede externa bloqueada, ausência de credenciais e rejeição real de adulteração. Das 16 suítes selecionadas, 14 passaram e 2 falharam: o harness de IDs não carregava `editDividendReceipt` (corrigido no novo HEAD); a suíte P0 falhou em duas assertions, uma delas comprovadamente por duas requisições GET de Google Fonts abortadas pelo browser route. A segunda causa da suíte P0 ainda exige diagnóstico no novo HEAD; o log limita o trecho exibido e não pode ser declarado corrigido por inferência.
+- Novo artefato isolado preparado para `af95400`: snapshot `f2a924fdb1842c4055ccd85e972cbf5231ca01261c5064da8f23f672efb158fd`, manifesto de 149 arquivos, `dependenciasNaoAprovadas=0`, `erros=0`, `executavel=true`; pin externo em `C:\Projetos\_mission-logs\sm189-79a3\reports\SANDBOX-PIN-af95400-f2a924fd.json`; preflight oficial PASS, binding `4c4ca49c6116729188ffb0bb83ab89b8531000f946f58028fa035c2c225d91b0`. A janela do guest anterior ainda está ativa; até o fechamento normal, não iniciar nova sessão.
+- Build legado `npm run build` PASS no HEAD `af95400`, limitado à presença de arquivos estáticos; build Vite isolado de `modern/dist` reconstruído para `af95400` com 15 saídas e verificação de hashes PASS. `node --check` nos dois testes alterados e `git diff --check` PASS.
+- Vereditos mantidos: P0 e certificação integrada NO-GO até a execução do snapshot atual, esclarecimento da falha P0 residual e gates faltantes. Matrizes 432/72/18, Rentabilidade 118/33, V262 e gates integrados permanecem não comprovados nesta continuidade. A SUZB3 real segue inconclusiva; resultados sintéticos não representam carteira real.
+
+## SM189.79A.3 / Continuidade 33 — atualização 2 (2026-11-27)
+
+- Estado ao retomar: worktree oficial C:\Projetos\carteira-investimentos.worktrees\v1sm189-73-auditoria-p0, branch design/sm189-78-premium-global, HEAD 93c5c71827abda4f6a406920c00501cc9f3bb1b2. docs/ai/PROJECT_MEMORY.md continua sendo o único arquivo tracked modificado. A worktree SM189.36 não foi tocada.
+- A evidência do guest antigo confirma que ele executou o HEAD 5a960a0901306687f47bd378687757ea7066358f, com 16 arquivos selecionados: 14 PASS e 2 FAIL. movement-id-comparison falhou 13/15 porque o harness não carregava editDividendReceipt; commit 9e95e7d adicionou a função existente ao contexto. A suíte SUZB3 falhou 0/2; uma assertion foi identificada como incompatível com os GETs abortados de Google Fonts e ajustada em 8ea6945, preservando bloqueio de Firebase e de métodos de escrita. A outra falha SUZB3 não está explicada pela evidência disponível. V215 passou naquele guest. Esses resultados são históricos e não certificam o HEAD atual.
+- Commits posteriores: af95400 vinculou aprovação ao hash normalizado do teste SUZB3; e3aad91 incluiu tests/v262-protected-offline-cache.test.js na seleção isolada; 93c5c71 aprovou individualmente o arquivo V262 após revisão de fonte e hash. O guest atual deve selecionar 17 arquivos.
+- Snapshot atual: .qa-state\sandbox-executor\snapshot-d8e672866c02, HEAD 93c5c71827abda4f6a406920c00501cc9f3bb1b2, integridade d8e672866c02b728dc1e50fa7e349c05b3fe7e006c069cad195c1cf221fd372e, 150 arquivos, zero erros e zero dependências não aprovadas; pin externo C:\Projetos\_mission-logs\sm189-79a3\reports\SANDBOX-PIN-93c5c71-d8e67286.json, binding bbece9f3eee56fe31fe92ba7b0b2775654ef9aeead51c382c8afbd409bcff5fc. O preflight oficial sandbox-launch.js --check passou no HEAD atual. PROJECT_MEMORY.md não integra o manifesto do snapshot.
+- A sessão Windows Sandbox continua aberta no WSB histórico de snapshot-18a109d7117b; processo remoto e servidor permanecem ativos. Foram preservados boot-marker, prova, resultado e logs do guest. Não encerrar processo à força nem reutilizar essa sessão como prova do HEAD atual.
+- Verificações desta retomada: preflight oficial PASS; git diff --check PASS; node --check PASS nos arquivos de bootstrap e testes relacionados; npm.cmd run build PASS, limitado à presença dos arquivos estáticos. Nenhuma suíte funcional do HEAD 93c5c71 foi executada nesta retomada.
+- Gate continua bloqueado até o fechamento normal da sessão antiga e execução oficial no snapshot atual. P0 SUZB3, Frentes A/B/C e certificação integrada permanecem NO-GO; resultados sintéticos não certificam a divergência na carteira real. Sem push, merge, deploy, Firebase real ou escrita financeira real.
+## SM189.79A.3 / retomada final Codex — 2026-11-28
+
+- Identidade revalidada: worktree `C:\Projetos\carteira-investimentos.worktrees\v1sm189-73-auditoria-p0`, branch `design/sm189-78-premium-global`, HEAD `a882e548967a84d43ecea55fdf1c793a15412369`, origin do repositório correto e git-common-dir `C:/Projetos/carteira-investimentos/.git`. A worktree SM189.36 permaneceu intocada.
+- Patch SUZB3 local corresponde ao motor revisado pelo Hermes: `position-reconciliation.js` SHA-256 `eecdeae7e7b83032ed0634aadb9bca21237fb7b67e3a7b2096b5822c6ae0df84`. O patch de projeção da interface tem SHA-256 revisado `b48206e7d973f77a7792b12716ea8078a5f59df417df16b39b228ba4ce805d91`; o conteúdo das duas alterações corresponde ao diff local. O artefato de patch, porém, falha em `git apply --reverse --check` com `corrupt patch ...:33` (contagem de hunk inválida); preservar e corrigir o pacote por nova revisão antes de tratá-lo como artefato aplicável.
+- Revisão estática dos consumidores: `reconEvaluateAsset` e `syncAssetsFromAportes` preservam valores brutos e passam `qty`, `avg_price` e `avg_exact` ao motor. Quantidade/preço ausentes não viram zero; posição inexistente e histórico sem posição têm estados distintos, incluindo posição encerrada só quando cobertura completa é comprovada.
+- Runner A02: mudanças locais não commitadas. Pacote para revisão independente: `C:\Projetos\_mission-logs\sm189-79a3\reports\A02-CODEX-review-20261128-185643`. O launcher valida recibo após `--launch`, mas scripts `npm test`, `test:modern` e workflows ainda alcançam arquivos protegidos via `node --test` direto. Integração A02 permanece INCOMPLETE até haver gate pré-execução em todos os caminhos oficiais, sem perda de cobertura nem alteração de workflow não autorizada.
+- Os hashes das suítes SUZB3 alteradas estão obsoletos; os testes A02 novos ainda não têm aprovação individual. Não renovar aprovações, snapshot ou pin. Não há snapshot encontrado para este HEAD. Nenhuma suíte protegida foi executada.
+- Verificações locais não executáveis: `node --check` sem erro em 16 arquivos JavaScript; `git diff --check` sem erro de whitespace (avisos de conversão LF/CRLF). Testes funcionais, build, guest, guards e matrizes não executados nesta retomada.
+- Consulta somente leitura não encontrou processo `WindowsSandbox.exe`; isso não prova liberação por outros agentes. Nenhuma sessão foi iniciada ou encerrada.
+- Evidência histórica de Renda Fixa/G01–G12 e matrizes pertence a HEADs anteriores, inclusive `a5e800f`; não certifica `a882e548967a84d43ecea55fdf1c793a15412369`. F-RF-03 e demais resultados devem ser revalidados apenas no HEAD final aprovado.
+- A03: pacotes individuais existentes em `C:\Projetos\_mission-logs\sm189-79a3\reports\revisao-a03-20261128`; revisão/aprovação humana permanece pendente.
+- Estado: SUZB3 implementado conforme proposta aprovada, mas certificação P0 ainda NO-GO. Certificação integrada NO-GO. Sem commit, push, merge, deploy, acesso Firebase real ou escrita financeira real.
+- Adendo de seleção: `tests/sm189-73-cross-tab-suzb3.browser.test.js` não está no target A02 e não possui decisão/aprovação individual. SHA-256 `06a02a9c96754497598f48850838e8a3ef1823e21b316c12b91d707ce20cb3f3`. O teste diagnostica estado antigo (P0 aberto) e espera quantidade 21 antes de conciliação; não substitui o teste de aceitação `sm189-79a-p0-suzb3` (hash aprovado `feebd46f7100aaad3ed0986b73cbf2e1a351ce663b320429a20fea64d5b2831a`). Nenhum dos dois foi executado neste HEAD.
+- Retomada SM189 V2 (2026-11-28): identidade lida ao vivo em `C:\Projetos\carteira-investimentos.worktrees\v1sm189-73-auditoria-p0`, branch `design/sm189-78-premium-global`, HEAD `a882e548967a84d43ecea55fdf1c793a15412369`, origin `https://github.com/paulinhoo2002-ctrl/carteira-investimentos.git`, git-common-dir `C:/Projetos/carteira-investimentos/.git`. Estado inicial desta retomada: 22 arquivos locais alterados/não rastreados, nenhum staged; 13 arquivos tracked no diff (356 inserções, 48 remoções); preservados integralmente.
+- Texto integral da missão foi recebido em 28/11 e os relatórios pedidos foram recuperados. A02 segue parcial: `npm test`, scripts `test:modern`, `test:performance`, `test:sm189-72-73`, `test:sm189-74`, `test:sm189-77f` e CI `visual-regression` ainda alcançam testes por `node --test` direto. CI de testes e Release param em contenção. A03: hashes de aprovação continuam divergentes; nenhuma aprovação foi renovada.
+- Evidência de executor ao retomar: snapshot mais recente inspecionado tem HEAD `a5e800f3cc21be875b6513099d8ab8f7e2d8706a`, branch correta, portanto é histórico para `a882e548`. Pin padrão aponta para `6ee7ac7c5190816ec80cd05bde2f42071d7651bd`. `runtime-19` existe, mas não foi verificado para o candidato; nenhum processo Windows Sandbox foi observado. Nenhum teste protegido foi executado.
+- Revisão independente read-only nesta retomada: SUZB3 mantém os invariantes de desconhecido versus zero e usa fixtures sintéticas; alterações ainda não foram testadas no candidato. Renda Fixa não tem alterações locais nesta lista; evidências antigas não certificam o HEAD atual. Diffs Claude R01/R02 permanecem separados; seu `index.html` conflita com alteração local e não será integrado antes dos gates.
+- Verificações estáticas da retomada: `node --check` passou em 14 arquivos JavaScript alterados; `git diff --check` passou com avisos de normalização LF/CRLF. Nenhuma suíte funcional, build, Sandbox ou browser foi executado.
+
+## SM189 — contrato institucional e pacote candidato Hermes (2026-11-28)
+
+- Schema documental de reconstrução avançado para candidate v1.1.0: toda movimentação exige `institutionContext.stableInstitutionIdentity`; dados antigos sem instituição permanecem UNKNOWN. v1.0.0 segue aceito para compatibilidade. Labels originais, identidade estável, chave normalizada, conta/custódia e agrupamento de apresentação mantêm semânticas distintas.
+- Transferências tipam referências institucionais e continuam na `custodyHistory`, fora do ledger de compras/vendas. Pareamento inconclusivo fica em revisão; consolidação não duplica posição nem muda preço médio, base ou resultado fiscal.
+- Fixture totalmente sintética inclui compra, venda, movimento legado sem corretora, transferência pareada e campos de preço médio, alvo e teto. JSON, referências e invariantes estruturais foram verificados localmente; Ajv não está instalado, suites protegidas não foram executadas e nenhum runtime adapter foi implementado.
+- Pacote Hermes informado em `C:\Projetos_financial-reconstruction\workspace` não estava acessível nesta sessão; pacote e relatório não foram lidos nem copiados. Hash integral, comparação com o conteúdo real, adaptação e certificação seguem pendentes. Produção continua NO-GO.
+- Correção em 2026-11-28: o caminho Hermes revisado foi encontrado e os arquivos foram consultados sem escrita. Hash SHA-256 calculado localmente; não registrar aqui nem em artifacts compartilhados. A entrada contém tokens `NaN` não aceitos por JSON estrito; candidate 1.1.0 não representa o formato/proveniência Hermes e os resumos de movimentação não são ledger por operação. Pacote original não foi copiado. Matriz sanitizada foi preparada; o harness sintético de QA foi adicionado depois, sem integração ao app. Importação e recuperação de dados reais continuam bloqueadas até JSON estrito e semântica de origem.
+
+## SM189 — continuação de engenharia paralela (2026-11-28)
+
+- Identidade confirmada ao vivo: worktree `C:\Projetos\carteira-investimentos.worktrees\v1sm189-73-auditoria-p0`, branch `design/sm189-78-premium-global`, HEAD `a882e548967a84d43ecea55fdf1c793a15412369`, remote esperado e Git comum `C:/Projetos/carteira-investimentos/.git`. Todas as alterações locais preexistentes foram preservadas; SM189.36 e worktree Claude não foram modificadas.
+- O schema candidate 1.1.0 passou `Test-Json` no PowerShell 7.6.9. A fixture 1.1.0 passou; candidate 1.0.0 sem contexto institucional passou; 1.1.0 sem identidade institucional foi rejeitado. O harness `scripts/reconstruction/synthetic-candidate-adapter.js` executa esse gate novamente antes de apply e revalida digest, semântica e fingerprint imutável do preview no mesmo processo.
+- Harness e teste cobrem JSON estrito, status/pending, identidade institucional por movimento e papel em transferências, pareamento/ambiguidade, coleções separadas, movimentos de mesmo payload com IDs distintos, preservação sintética de metas/configuração/preço-alvo/preço-teto, confirmação explícita sintética para store populada, idempotência e rollback em memória. Rollback falho bloqueia novas operações no processo. Isso não integra o app e não prova persistência, backup, restore ou rollback real.
+- Revisões adversariais read-only encontraram e corrigiram preview mutável, associação institucional incompleta, namespace ambíguo e lockout vulnerável a Proxy/alias. Revisão final não encontrou bypass adicional; lockout permanece somente em memória. Testes funcionais não foram executados.
+- SUZB3: o motor agora distingue custo explicitamente zero de ausência e retorna `DIVERGENT / POSITION_COST_MISMATCH`; regressão cobre compra sintética cujo custo proposto arredonda a zero. Há teste adicional de `avg_exact=0` com `avg_price` positivo como fallback; decisão semântica e hash A03 exigem revisão humana porque os campos não carregam proveniência que distinga zero real de placeholder legado.
+- A02 segue parcial: scripts npm ainda alcançam arquivos via `node --test` direto; workflows de CI/Release permanecem fail-closed enquanto não houver runner isolado verificável. A03 não tem aprovação vigente por hash para os arquivos alterados; nenhuma aprovação foi renovada. Nenhum teste protegido, Sandbox, build, browser, importação/restore real ou Firebase real foi executado. Produção e certificação integrada permanecem NO-GO.
+
+## SM189 — execução paralela e solicitação A03 (2026-11-28)
+
+- A02 revalidado: entradas `test:*` e workflows de CI/Release/emulador param fail-closed; runner guest continua sem contrato batch que preserve scripts, grupos, flags e ordem. `official-test-gate.js` foi corrigido para não enviar rótulos `script:*`/`workflow:*` à API `runOne` por arquivo; até existir executor guest batch, retorna bloqueio explícito sem executar fonte. `npm run qa:smoke` segue rota de browser QA, sem executar arquivos `node --test`.
+- A03: comparação atual de hashes encontrou 19 testes stale/missing entre os alvos protegidos e testes novos/alterados. Solicitação individual consolidada em `C:\Projetos\_mission-logs\sm189-79a3\reports\A03-human-review-request-2026-11-28.md`; nenhuma aprovação foi escrita. `node --check` passou nos 14 testes atuais modificados; execução permanece bloqueada.
+- Integração Claude está presente somente na árvore local Codex, baseada em `a882e548967a84d43ecea55fdf1c793a15412369`; worktree Claude permanece intocada. A Central rejeita qualquer envelope `candidateFormat` antes do fallback legado; validadores completos de schema/digest, mapper 1.1.0 e escrita/backup/restore transacional ainda não estão conectados ao app. Harness de candidato permanece sintético/em memória.
+- Revisão adversarial confirmou o bloqueio de formatos candidatos desconhecidos com `assets: []`. `node --check` no preview e teste e `git diff --check` passaram; gate direto retornou exit 2 antes de qualquer fonte de teste. Nenhum teste funcional, browser, build ou Sandbox executado nesta retomada. A03, A02 batch, integração financeira e produção seguem NO-GO.
+
+## SM189 — diretriz permanente de preço médio e UX (2026-11-29)
+
+- O proprietário definiu SIMPLICITY_FIRST, usando Investidor10 como referência de facilidade/organização sem copiar seu layout e preservando a identidade visual e melhorias aprovadas do app.
+- Verificação de código: `index.html` já oferece campo “Preço médio manual”; `svA()` grava `avg_price` e sinalizador `avg_manual` quando o valor muda. Isso comprova edição básica existente, não o contrato completo.
+- Não foi comprovado no fluxo atual o registro completo de proveniência/data de referência/quantidade/custo/histórico de ajuste, confirmação específica, retorno automático após reconciliação suficiente ou preservação desses metadados em backup/importação. Não afirmar esses itens como implementados.
+- Diretriz permanente registrada em `PRODUCT_CONTRACTS.md` e `DECISIONS.md`. Nenhuma fórmula, schema, persistência, dado financeiro ou worktree de outro agente foi alterado nesta atualização documental. Completar o recurso exige mudança financeira dedicada e validação com fixtures sintéticas antes de qualquer dado real.
+
+## SM189 — continuação de preço médio manual (2026-11-29)
+
+- Na worktree Codex `v1sm189-73-auditoria-p0`, branch `design/sm189-78-premium-global`, HEAD-base `a882e548967a84d43ecea55fdf1c793a15412369`, a implementação local agora estende `avg_manual` com origem manual/importada, data de referência, quantidade, custo total, fonte e histórico de alteração; replay trata a referência como saldo de abertura de fim do dia e não cria lançamentos.
+- O motor exige um conjunto explícito de IDs pós-referência revisados, rejeita movimento anterior/same-day não incorporado, bloqueia edição/exclusão de movimento incorporado e preserva a posição ao deixar replay pendente. Lançamentos sem `walletId` continuam vinculados à carteira ativa segundo o contrato legado; `S.aportes` é sincronizado a partir dessa carteira. Mudança de quantidade via importação mantém a base e marca revisão pendente. Apenas alterar custo não toca cotação, quantidade, valor de mercado ou proventos.
+- Colisão de identidade quando há vários ativos com o mesmo ticker e ao menos um custo manual agora preserva os registros afetados e marca o custo manual como pendente, em vez de agregá-los por ticker.
+- Persistência serializada, backup genérico e payload cloud já conservam o objeto de ativo; a assinatura cloud foi ampliada para detectar mudanças na base manual, preço-alvo e preço-teto. O retorno ao automático exige histórico completo e agora restaura o estado em memória se a gravação falhar. Sincronização preserva `price_target`, `target_price` e `priceCeiling`.
+- Evidência deste HEAD ainda é parcial: `npm.cmd run build` passou como verificação estática de arquivos/candidato; `node --check` passou nos módulos puros; `npm.cmd run test:sm189-72-73` parou no `official-test-gate.js` com `OFFICIAL_TEST_BATCH_BLOCKED`, sem executar fontes de teste. Os testes sintéticos adicionados para replay, origem importada e roundtrip aguardam a cadeia oficial.
+- V5.5 permanece apenas elegível para revisão estrutural segundo o checkpoint anterior; as 18.774 pendências bloqueiam aplicação. Reprodução integral das fontes, homologação visual/funcional da edição e recuperação persistente real continuam NOT_PROVEN. Produção permanece NO_GO; sem commit, push, merge, deploy, Firebase real ou escrita financeira real.

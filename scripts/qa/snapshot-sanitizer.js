@@ -8,6 +8,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { isBuiltin } = require('node:module');
 const { readRegularFile } = require('./secure-file.js');
+const { approvalSha256 } = require('./test-execution-policy.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const HASH = /^[a-f0-9]{64}$/i;
@@ -418,12 +419,19 @@ function loadApprovals(approvalsPath = path.join(ROOT, 'scripts/qa/test-executio
 function approvalFor(approvals, rel, bytes, errors, unapproved) {
   const entry = approvals[rel];
   const currentHash = sha256(bytes);
+  const source = bytes.toString('utf8');
+  if (!Buffer.from(source, 'utf8').equals(bytes)) {
+    errors.push({ path: rel, reason: 'FONTE_UTF8_INVALIDA' });
+    unapproved.push({ path: rel, reason: 'FONTE_UTF8_INVALIDA' });
+    return { hash: currentHash, approved: false };
+  }
+  const currentApprovalHash = approvalSha256(source);
   if (!entry || !HASH.test(entry.SHA256 || '')) {
     errors.push({ path: rel, reason: 'APROVACAO_AUSENTE_OU_INVALIDA' });
     unapproved.push({ path: rel, reason: 'APROVACAO_AUSENTE_OU_INVALIDA' });
     return { hash: currentHash, approved: false };
   }
-  if (entry.SHA256.toLowerCase() !== currentHash) {
+  if (entry.SHA256.toLowerCase() !== currentApprovalHash) {
     errors.push({ path: rel, reason: 'HASH_DIVERGENTE' });
     unapproved.push({ path: rel, reason: 'HASH_DIVERGENTE' });
     return { hash: currentHash, approved: false };

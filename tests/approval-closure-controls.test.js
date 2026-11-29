@@ -9,21 +9,25 @@ const path = require('node:path');
 const { createApprovalPlan, parseArgs } = require('../scripts/qa/test-execution-approval-core.js');
 const { parseExisting } = require('../scripts/qa/test-execution-approve.js');
 const { readRegularFile } = require('../scripts/qa/secure-file.js');
-const { sha256 } = require('../scripts/qa/test-execution-policy.js');
+// Vetores SHA-256 literais, calculados fora do modulo sobre o conteudo exato acima (independencia do teste).
+const OWNER_SHA256 = '4b23e559f6bb302fd2d25d444990513c0724b7a59a07a38888847e8ec8e424df';
+const DEP_SHA256 = '5669ffc124b83f9f0586217cf03969407ebb3e31c72273876add362578b08001';
+const SHA_VERSAO_ANTIGA = '0c454ee57fb72827ff32f79d42d0f88f86d3572ca28718f85d832ed152910b59';
+const SHA_OUTRO_CONTEUDO = 'c1302f29273f8a79315f8f7714783e9e149d8b3eae6eca690e26ea0375ed6aae';
+const SHA_X = '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881';
 
 const OWNER = 'tests/v262-legacy-fixed-income-diagnostics.test.js';
 const DEP = 'modern/src/domain/fixedIncome/financialAsOf.ts';
 const OTHER = 'modern/src/domain/fixedIncome/unlistedHelper.ts';
 const OWNER_SRC = "const assert=require('node:assert/strict');\n// teste dono sintetico\n";
 const DEP_SRC = 'export const asOf = (value) => value;\n';
-// Amostra inerte para o controle de sinal bloqueante. O literal e dividido para que a varredura do
-// proprio arquivo de teste nao a confunda com um uso real de SDK.
-const BLOCKED_SRC = "require('fire" + "base-admin');\nexport const x = 1;\n";
+// Amostra inerte de dado (fixture .txt, nunca executada) para o controle de sinal bloqueante.
+const BLOCKED_SRC = fs.readFileSync(path.join(__dirname, 'fixtures', 'sm189-d1', 'blocked-firebase-sdk.txt'), 'utf8');
 
 function fixture({ ownerApproved = true, ownerHashOk = true, depSource = DEP_SRC, depExisting = null, files = {} } = {}) {
   const sources = { [OWNER]: OWNER_SRC, [DEP]: depSource, [OTHER]: DEP_SRC, ...files };
   const existing = {};
-  if (ownerApproved) existing[OWNER] = { SHA256: ownerHashOk ? sha256(OWNER_SRC) : sha256('outro conteudo') };
+  if (ownerApproved) existing[OWNER] = { SHA256: ownerHashOk ? OWNER_SHA256 : SHA_OUTRO_CONTEUDO };
   if (depExisting) existing[DEP] = depExisting;
   const decisions = {
     [OWNER]: { RUN_POLICY: 'run', JUSTIFICATION: 'teste sintetico de controle', DEPENDENCY_CLOSURE: [DEP] },
@@ -52,7 +56,7 @@ test('positivo: dependencia declarada, teste dono aprovado com hash vigente, var
   assert.deepEqual(result.updated, [DEP]);
   assert.equal(result.approvals[DEP].METHOD, 'dependencia-fechamento-transitivo');
   assert.equal(result.approvals[DEP].DEPENDS_ON_TEST, OWNER);
-  assert.equal(result.approvals[DEP].SHA256, sha256(DEP_SRC));
+  assert.equal(result.approvals[DEP].SHA256, DEP_SHA256);
 });
 
 test('negativo: arquivo modern/src fora do DEPENDENCY_CLOSURE do teste e negado', () => {
@@ -78,7 +82,7 @@ test('negativo: teste dono com hash divergente bloqueia a dependencia', () => {
 });
 
 test('negativo: hash divergente da propria dependencia exige renovacao explicita', () => {
-  const f = fixture({ depExisting: { SHA256: sha256('versao antiga') } });
+  const f = fixture({ depExisting: { SHA256: SHA_VERSAO_ANTIGA } });
   const refused = plan(f, [DEP]);
   assert.equal(refused.denied[0].reason, 'HASH_DIVERGENTE_REQUER_REVISAO_EXPLICITA');
   const renewed = plan(f, [DEP], { forceRenew: true });
@@ -143,9 +147,9 @@ test('negativo: variacao de caixa em modern/src e recusada pelo parser', () => {
 });
 
 test('negativo: entrada modern/src existente sem fechamento declarado e recusada ao ler o arquivo de aprovacoes', () => {
-  const bytes = Buffer.from(JSON.stringify({ approvals: { [DEP]: { SHA256: sha256(DEP_SRC), METHOD: 'revisao-com-aprovacao-individual' } } }));
+  const bytes = Buffer.from(JSON.stringify({ approvals: { [DEP]: { SHA256: DEP_SHA256, METHOD: 'revisao-com-aprovacao-individual' } } }));
   assert.throws(() => parseExisting(bytes), /APPROVAL_ENTRY_INVALID/);
-  const ok = Buffer.from(JSON.stringify({ approvals: { [DEP]: { SHA256: sha256(DEP_SRC), METHOD: 'dependencia-fechamento-transitivo', DEPENDS_ON_TEST: OWNER } } }));
+  const ok = Buffer.from(JSON.stringify({ approvals: { [DEP]: { SHA256: DEP_SHA256, METHOD: 'dependencia-fechamento-transitivo', DEPENDS_ON_TEST: OWNER } } }));
   assert.equal(parseExisting(ok).approvals[DEP].DEPENDS_ON_TEST, OWNER);
 });
 
@@ -153,7 +157,7 @@ test('negativo: dono fora de tests/ nao pode declarar fechamento (sem segundo sa
   const f = fixture();
   f.decisions['scripts/qa/outro-auxiliar.js'] = { RUN_POLICY: 'run', JUSTIFICATION: 'x', DEPENDENCY_CLOSURE: [DEP] };
   f.dependencyClosures[DEP] = 'scripts/qa/outro-auxiliar.js';
-  f.existing['scripts/qa/outro-auxiliar.js'] = { SHA256: sha256('x') };
+  f.existing['scripts/qa/outro-auxiliar.js'] = { SHA256: SHA_X };
   const result = createApprovalPlan({
     items: [{ PATH: OWNER, KIND: 'test', EXECUTED_BY_TEST_CHAIN: false }],
     decisions: f.decisions, existing: f.existing, readSource: f.readSource,

@@ -52,19 +52,21 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     await d.locator('button.dash-chip').filter({ hasText: kindLabel }).first().click();
     return d;
   }
-  async function submitBuy(page, { ticker = 'SUZB3', date, qty, price }) {
+  async function submitBuy(page, { ticker = 'SUZB3', date, qty, price, fees }) {
     const d = await openMovement(page, 'Compra');
     await d.locator('#qm-ti').fill(ticker); await d.locator('#qm-dt').fill(date);
     await d.locator('#qm-qty').fill(String(qty)); await d.locator('#qm-price').fill(String(price).replace('.', ','));
+    if (fees !== undefined) await d.locator('#qm-buy-fees').fill(String(fees).replace('.', ','));
     await d.locator('button.bsv').click(); await page.waitForTimeout(250);
     if (await d.count()) await d.locator('button', { hasText: 'Cancelar' }).first().click();
   }
-  async function submitSale(page, { parcial = true, qty, price, date }) {
+  async function submitSale(page, { parcial = true, qty, price, date, fees }) {
     const d = await openMovement(page, 'Venda');
     await d.locator('#qm-sale-asset').selectOption('9100');
     await d.locator('button.dash-chip').filter({ hasText: parcial ? 'Venda parcial' : 'Vender tudo' }).first().click();
     if (parcial) await d.locator('#qm-qty').fill(String(qty));
     await d.locator('#qm-price').fill(String(price).replace('.', ','));
+    if (fees !== undefined) await d.locator('#qm-sell-fees').fill(String(fees).replace('.', ','));
     await d.locator('#qm-dt').fill(date);
     await d.locator('button.bsv').click(); await page.waitForTimeout(250);
     if (await d.count()) await d.locator('button', { hasText: 'Cancelar' }).first().click();
@@ -109,6 +111,30 @@ test.describe('SM189.77B — fechamento financeiro', () => {
     } finally { await ctx.close(); }
   });
 
+  test('primeira compra confirmada habilita realizado e apropria taxas de compra e venda', async () => {
+    const { ctx, page, errors } = await openApp();
+    try {
+      page.once('dialog', dialog => dialog.accept());
+      await submitBuy(page, { ticker: 'NOVA3', date: '2026-08-05', qty: 10, price: 10, fees: 5 });
+      await page.evaluate(() => {
+        const asset = S.assets.find(item => item.ticker === 'NOVA3');
+        asset.id = 9100; asset.current_price = 12;
+        S.quotes = S.quotes || {}; S.quotes.NOVA3 = { price: 12, source: 'QA_SYNTHETIC', updatedAt: new Date().toISOString() };
+        render();
+      });
+      await submitSale(page, { parcial: true, qty: 4, price: 12, fees: 2, date: '2026-08-20' });
+      await resolveSale(page);
+      const r = rentSection(await text(page, 'rentabilidade'));
+      assert.match(r, /Resultado realizado\s*R\$\s*4,00/, r);
+      assert.doesNotMatch(r, /antes de taxas/);
+      const position = await page.evaluate(() => S.assets.find(item => item.ticker === 'NOVA3'));
+      assert.equal(position.qty, 6);
+      assert.equal(position.avg_price, 10.5);
+      assert.equal(position.current_price, 12, 'custo atualizado não substitui cotação de mercado');
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+
   test('venda total: realizado R$ 49,20, não realizado zero conhecido, total R$ 49,20', async () => {
     const { ctx, page, errors } = await openApp();
     try {
@@ -132,6 +158,20 @@ test.describe('SM189.77B — fechamento financeiro', () => {
       assert.match(r, /Resultado realizado\s*Indisponível/, r);
       assert.match(r, /venda pendente de conciliação/, r);
       assert.match(r, /Resultado total\s*Indisponível/, r);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+
+  test('edição pelo formulário comum preserva taxa de aquisição informada', async () => {
+    const { ctx, page, errors } = await openApp();
+    try {
+      await submitBuy(page, { ticker: 'NOVA3', date: '2026-08-05', qty: 10, price: 10 });
+      await navigateToVisibleRoute(page, 'aportes');
+      await page.getByRole('button', { name: 'Editar movimentação' }).first().click();
+      await page.locator('#p-fees').fill('5,00');
+      await page.getByRole('button', { name: 'Salvar operação' }).click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => S.aportes.find(item => item.ticker === 'NOVA3')?.fees), 5);
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   });

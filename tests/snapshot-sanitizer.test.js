@@ -6,9 +6,11 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sm189-snapshot', 'scanner-sources.json'), 'utf8'));
 const { execFileSync } = require('node:child_process');
 
 const { buildSnapshot: sanitizeSnapshot, gitBlobHash } = require('../scripts/qa/snapshot-sanitizer.js');
+const { approvalSha256 } = require('../scripts/qa/test-execution-policy.js');
 
 const ROOT = path.resolve(__dirname, '..');
 let FIXTURE_ROOT = null;
@@ -26,7 +28,6 @@ function sha256File(abs) {
 function writeFileRel(relPath, content) {
   const abs = path.join(ensureFixtureRoot(), relPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  content = content.replaceAll('__FIXTURE_REQUIRE__(', 'require(').replaceAll('__FIXTURE_IMPORT__(', 'import(');
   fs.writeFileSync(abs, content, 'utf8');
   return abs;
 }
@@ -110,9 +111,35 @@ test('snapshot-sanitizer: snapshot valido com arquivo existente e aprovado', (t)
   cleanup();
 });
 
+test('snapshot-sanitizer: approval canonica aceita CRLF mas registra hash bruto e nega mudanca semantica', (t) => {
+  cleanup();
+  const sourceLF = 'export const x = 1;\n';
+  const sourceCRLF = sourceLF.replace(/\n/g, '\r\n');
+  const abs = writeFileRel('eol/source.js', sourceCRLF);
+  const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
+  const rawHash = sha256File(abs);
+  const approvalsPath = writeTempApprovals({ [rel]: { SHA256: approvalSha256(sourceLF) } });
+  const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });
+
+  assert.equal(snapshot.files[rel].aprovado, true);
+  assert.equal(snapshot.files[rel].sha256, rawHash, 'snapshot preserva o SHA bruto dos bytes CRLF');
+  assert.equal(snapshot.files[rel].bytes, Buffer.byteLength(sourceCRLF, 'utf8'));
+  assert.equal(Buffer.from(snapshot.files[rel].contentBase64, 'base64').equals(fs.readFileSync(abs)), true);
+
+  cleanup();
+  const changed = 'export const x = 2;\r\n';
+  const changedAbs = writeFileRel('eol/changed.js', changed);
+  const changedRel = path.relative(FIXTURE_ROOT, changedAbs).split(path.sep).join('/');
+  const staleApproval = writeTempApprovals({ [changedRel]: { SHA256: approvalSha256(sourceLF) } });
+  const changedSnapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(changedRel)] }, { approvalsPath: staleApproval });
+  assert.equal(changedSnapshot.files[changedRel].aprovado, false);
+  assert.ok(changedSnapshot.erros.some(error => error.path === changedRel && error.reason === 'HASH_DIVERGENTE'));
+  cleanup();
+});
+
 test('snapshot-sanitizer: dependencia nao aprovada torna executavel=false', (t) => {
   cleanup();
-  const absA = writeFileRel('dep/a.js', '__FIXTURE_REQUIRE__("./b.js");\n');
+  const absA = writeFileRel('dep/a.js', FX['dep-b-nl']);
   const absB = writeFileRel('dep/b.js', 'export const y = 2;\n');
   const relA = path.relative(FIXTURE_ROOT, absA).split(path.sep).join('/');
   const relB = path.relative(FIXTURE_ROOT, absB).split(path.sep).join('/');
@@ -132,8 +159,8 @@ test('snapshot-sanitizer: dependencia nao aprovada torna executavel=false', (t) 
 
 test('snapshot-sanitizer: dependencia transitiva e resolvida no grafo', (t) => {
   cleanup();
-  const absA = writeFileRel('trans/a.js', '__FIXTURE_REQUIRE__("./b.js");\n');
-  const absB = writeFileRel('trans/b.js', '__FIXTURE_REQUIRE__("./c.js");\n');
+  const absA = writeFileRel('trans/a.js', FX['dep-b-nl']);
+  const absB = writeFileRel('trans/b.js', FX['trans-c-nl']);
   const absC = writeFileRel('trans/c.js', 'export const z = 3;\n');
   const relA = path.relative(FIXTURE_ROOT, absA).split(path.sep).join('/');
   const relB = path.relative(FIXTURE_ROOT, absB).split(path.sep).join('/');
@@ -227,7 +254,7 @@ test('snapshot-sanitizer: symlink e rejeitado (SYMLINK_NAO_PERMITIDO)', (t) => {
     fs.mkdirSync(path.dirname(absLink), { recursive: true });
     fs.symlinkSync(absReal, absLink, 'file');
   } catch (e) {
-    t.skip('nao foi possivel criar symlink neste ambiente: ' + e.message);
+    t.skip('COBERTURA_NAO_EXERCIDA: symlink nao criado neste ambiente: ' + e.message);
     cleanup();
     return;
   }
@@ -248,7 +275,7 @@ test('snapshot-sanitizer: symlink e rejeitado (SYMLINK_NAO_PERMITIDO)', (t) => {
 test('snapshot-sanitizer: junction no Windows e rejeitada', (t) => {
   cleanup();
   if (process.platform !== 'win32') {
-    t.skip('junction so aplicavel no Windows');
+    t.skip('COBERTURA_NAO_EXERCIDA: junction so aplicavel no Windows');
     return;
   }
 
@@ -259,7 +286,7 @@ test('snapshot-sanitizer: junction no Windows e rejeitada', (t) => {
     fs.mkdirSync(path.dirname(absJuncDir), { recursive: true });
     fs.symlinkSync(path.dirname(absReal), absJuncDir, 'junction');
   } catch {
-    t.skip('nao foi possivel criar junction neste ambiente');
+    t.skip('COBERTURA_NAO_EXERCIDA: junction nao criada neste ambiente');
     cleanup();
     return;
   }
@@ -295,7 +322,7 @@ test('snapshot-sanitizer: arquivo com credenciais nao e aprovado (aprovado=false
 
 test('snapshot-sanitizer: import dinamico com alvo nao literal bloqueia snapshot', (t) => {
   cleanup();
-  const abs = writeFileRel('dinamico/a.js', 'const m = __FIXTURE_IMPORT__(x);\nexport const x = 1;\n');
+  const abs = writeFileRel('dinamico/a.js', FX['dinamico-import']);
   const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
 
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
@@ -311,9 +338,9 @@ test('snapshot-sanitizer: import dinamico com alvo nao literal bloqueia snapshot
 test('snapshot-sanitizer: imports em comentarios e strings de fixture nao viram dependencias', () => {
   cleanup();
   const source = [
-    'const example = \'__FIXTURE_REQUIRE__("./ghost.js") __FIXTURE_IMPORT__(target)\';',
-    '// __FIXTURE_IMPORT__(runtimePath); __FIXTURE_REQUIRE__("./comment-only.js");',
-    '/* __FIXTURE_IMPORT__(runtimePath); __FIXTURE_REQUIRE__("./block-comment.js"); */',
+    FX['text-ghost'],
+    FX['text-comment-line'],
+    FX['text-block-comment'],
     'export const value = 1;',
     '',
   ].join('\n');
@@ -338,7 +365,7 @@ test('snapshot-sanitizer: divisao numerica nao mascara dependencia estatica segu
     'const legacyDecimal = 08.2 / 2;',
     'const leadingZeroDecimal = 009e1 / 3;',
     'const numberProperty = 1 .toString();',
-    "__FIXTURE_REQUIRE__('./visible.js');",
+    FX['numeric-visible'],
     '',
   ].join('\n');
   const abs = writeFileRel('numeric-division/a.js', source);
@@ -381,7 +408,7 @@ test('snapshot-sanitizer: alias de require sem alvo rastreavel falha fechado', (
 
 test('snapshot-sanitizer: regex depois de condicao nao esconde require seguinte', () => {
   cleanup();
-  const source = "if (true) /\\/\\//.test('x'); __FIXTURE_REQUIRE__('./hidden.js');\n";
+  const source = FX['regex-hidden-if'];
   const abs = writeFileRel('regex-context/a.js', source);
   const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
@@ -394,7 +421,7 @@ test('snapshot-sanitizer: regex depois de condicao nao esconde require seguinte'
 
 test('snapshot-sanitizer: regex depois do bloco de controle nao esconde require seguinte', () => {
   cleanup();
-  const source = "if (true) {} /\\/\\//.test('x'); __FIXTURE_REQUIRE__('./hidden.js');\n";
+  const source = FX['regex-hidden-block'];
   const abs = writeFileRel('regex-block-context/a.js', source);
   const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
@@ -408,8 +435,8 @@ test('snapshot-sanitizer: regex depois do bloco de controle nao esconde require 
 test('snapshot-sanitizer: regex apos declaracao de funcao ou classe nao esconde require', () => {
   cleanup();
   const source = [
-    "function declared() {} /\\/\\//.test('x'); __FIXTURE_REQUIRE__('./function-hidden.js');",
-    "class Declared {} /\\/\\//.test('x'); __FIXTURE_REQUIRE__('./class-hidden.js');",
+    FX['regex-hidden-function'],
+    FX['regex-hidden-class'],
     '',
   ].join('\n');
   const abs = writeFileRel('regex-declaration-context/a.js', source);
@@ -425,7 +452,7 @@ test('snapshot-sanitizer: regex apos declaracao de funcao ou classe nao esconde 
 
 test('snapshot-sanitizer: divisao ambigua apos expressao async function falha fechado', () => {
   cleanup();
-  const source = "const expression = async function() {} / /\\/\\//.test('x'); __FIXTURE_REQUIRE__('./hidden.js');\n";
+  const source = FX['regex-hidden-async'];
   const abs = writeFileRel('regex-async-expression/a.js', source);
   const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({ [rel]: { SHA256: sha256File(abs) } });
@@ -440,8 +467,8 @@ test('snapshot-sanitizer: divisao ambigua apos expressao async function falha fe
 test('snapshot-sanitizer: alias de eval, Function e require computado falham fechado', () => {
   cleanup();
   const source = [
-    'const run = eval; run("__FIXTURE_REQUIRE__(\\\'./eval-hidden.js\\\')");',
-    'const Build = Function; new Build("__FIXTURE_REQUIRE__(\\\'./function-hidden.js\\\')")();',
+    FX['alias-eval'],
+    FX['alias-function'],
     'const requireAlias = require;',
     'const load = module["require"]; load("./computed-hidden.js");',
     '',
@@ -463,10 +490,10 @@ test('snapshot-sanitizer: loaders do processo, Module e vm falham fechado', () =
     'process.mainModule["require"]("./process-hidden.js");',
     'process["mainModule"]["require"]("./computed-process-hidden.js");',
     'Module._load("./module-hidden.js");',
-    'module._compile("__FIXTURE_REQUIRE__(\\\'./compile-hidden.js\\\')", "fixture.js");',
-    'const F = ({}).constructor; F("__FIXTURE_REQUIRE__(\\\'./constructor-hidden.js\\\')")();',
-    'vm.runInThisContext("__FIXTURE_REQUIRE__(\\\'./vm-hidden.js\\\')");',
-    'vm["runInThisContext"]("__FIXTURE_REQUIRE__(\\\'./computed-vm-hidden.js\\\')");',
+    FX['loader-compile'],
+    FX['loader-constructor'],
+    FX['loader-vm'],
+    FX['loader-vm-computed'],
     '',
   ].join('\n');
   const abs = writeFileRel('dynamic-node-loaders/a.js', source);
@@ -483,8 +510,8 @@ test('snapshot-sanitizer: identificadores Unicode escapados falham fechado', () 
   cleanup();
   const source = [
     'const load = ' + String.raw`\u0072equire` + "; load('./unicode-hidden.js');",
-    'const run = ' + String.raw`\u0065val` + '; run("__FIXTURE_REQUIRE__(\\\'./unicode-eval-hidden.js\\\')");',
-    'const a = 1; const x = {} /' + String.raw`\u0061` + String.raw` / /\/\//.test('x'); __FIXTURE_REQUIRE__('./unicode-divider-hidden.js');`,
+    FX['unicode-eval'],
+    FX['unicode-divider'],
     '',
   ].join('\n');
   const abs = writeFileRel('unicode-escaped-loader/a.js', source);
@@ -500,11 +527,11 @@ test('snapshot-sanitizer: identificadores Unicode escapados falham fechado', () 
 test('snapshot-sanitizer: barra ambígua após expressão function/class falha fechado', () => {
   cleanup();
   const sources = [
-    String.raw`const x = !function f() {} / /\/\//.test('x'); __FIXTURE_REQUIRE__('./hidden-function.js');`,
-    String.raw`const x = !class C {} / /\/\//.test('x'); __FIXTURE_REQUIRE__('./hidden-class.js');`,
-    String.raw`const x = new class C {} / /\/\//.test('x'); __FIXTURE_REQUIRE__('./hidden-new-class.js');`,
-    String.raw`const x = void class C {} / /\/\//.test('x'); __FIXTURE_REQUIRE__('./hidden-void-class.js');`,
-    String.raw`const x = typeof class C {} / /\/\//.test('x'); __FIXTURE_REQUIRE__('./hidden-typeof-class.js');`,
+    FX['ambiguous-0'],
+    FX['ambiguous-1'],
+    FX['ambiguous-2'],
+    FX['ambiguous-3'],
+    FX['ambiguous-4'],
   ];
   for (const [index, source] of sources.entries()) {
     const abs = writeFileRel(`ambiguous-expression/${index}.js`, source);
@@ -635,7 +662,7 @@ test('snapshot-sanitizer: arquivo vazio e aceito com SHA-256 de string vazia', (
 
 test('snapshot-sanitizer: hash no manifesto nao substitui aprovacao individual de teste', () => {
   cleanup();
-  const abs = writeFileRel('tests/unreviewed.test.js', "__FIXTURE_REQUIRE__('node:test');\n");
+  const abs = writeFileRel('tests/unreviewed.test.js', FX['unreviewed-node-test']);
   const rel = path.relative(FIXTURE_ROOT, abs).split(path.sep).join('/');
   const approvalsPath = writeTempApprovals({});
   const snapshot = buildFixtureSnapshot({ head: FIXTURE_HEAD, branch: 'test', files: [fileEntry(rel)] }, { approvalsPath });

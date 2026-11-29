@@ -1,5 +1,5 @@
 // Política fail-closed de execução de testes (SM189.79A.1). Sem dependências.
-// Um arquivo só executa se: (1) há aprovação explícita com SHA-256 igual ao conteúdo atual; (2) o scan
+// Um arquivo só executa se: (1) há aprovação explícita com SHA-256 canônico igual ao conteúdo atual; (2) o scan
 // comportamental não encontra sinal bloqueante; (3) a decisão registrada não é 'blocked' ou 'probe-manual'.
 // Qualquer outro caso é DENY. Palavras-chave isoladas não decidem segurança: o scan verifica chamadas reais.
 'use strict';
@@ -49,7 +49,25 @@ function scanSource(src) {
 }
 
 function sha256(src) {
-  return crypto.createHash('sha256').update(src, 'utf8').digest('hex');
+  // Hash bruto usado por snapshots, recibos e resultados. Buffer e string são
+  // passados ao Node crypto sem transformação.
+  const hash = crypto.createHash('sha256');
+  if (typeof src === 'string') hash.update(src, 'utf8');
+  else hash.update(src);
+  return hash.digest('hex');
+}
+
+// Canonicaliza somente CRLF para LF no hash de aprovação. BOM, CR isolado e
+// demais caracteres permanecem significativos; snapshots/recibos usam sha256.
+function approvalSha256(src) {
+  if (typeof src !== 'string') throw new TypeError('APPROVAL_SOURCE_STRING_REQUIRED');
+  return sha256(src.replace(/\r\n/g, '\n'));
+}
+
+function matchesApprovalHash(src, approvalHash) {
+  return typeof approvalHash === 'string'
+    && /^[a-f0-9]{64}$/i.test(approvalHash)
+    && approvalHash.toLowerCase() === approvalSha256(src);
 }
 
 // Decisão final para um arquivo. approvals: { path: { SHA256 } }; decisions: { path: { RUN_POLICY } }.
@@ -59,7 +77,10 @@ function decide(file, src, { approvals = {}, decisions = {} } = {}) {
   if (d.RUN_POLICY === 'probe-manual') return { action: 'DENY', reason: 'PROBE_MANUAL_NOT_GATE' };
   const approval = approvals[file];
   if (!approval) return { action: 'DENY', reason: 'UNKNOWN_FILE_EXECUTION=DENIED (sem aprovação registrada)' };
-  if (approval.SHA256 !== sha256(src)) return { action: 'DENY', reason: 'UNREVIEWED_FILE_EXECUTION=DENIED (conteúdo alterado desde a aprovação)' };
+  if (typeof approval.SHA256 !== 'string' || !/^[a-f0-9]{64}$/i.test(approval.SHA256)) {
+    return { action: 'DENY', reason: 'INVALID_APPROVAL_HASH=DENIED (SHA-256 malformado)' };
+  }
+  if (!matchesApprovalHash(src, approval.SHA256)) return { action: 'DENY', reason: 'UNREVIEWED_FILE_EXECUTION=DENIED (conteúdo alterado desde a aprovação)' };
   const scan = scanSource(src);
   // Exceção por sinal só existe se a decisão registrar ALLOW_SIGNALS com justificativa revisada.
   const allowed = new Set(d.ALLOW_SIGNALS || []);
@@ -68,4 +89,4 @@ function decide(file, src, { approvals = {}, decisions = {} } = {}) {
   return { action: 'RUN', reason: 'APROVADO_HASH' + (scan.review.length ? ' (revisão registrada: ' + scan.review.join(',') + ')' : '') };
 }
 
-module.exports = { scanSource, decide, sha256, BLOCKING, REVIEW };
+module.exports = { scanSource, decide, sha256, approvalSha256, matchesApprovalHash, BLOCKING, REVIEW };

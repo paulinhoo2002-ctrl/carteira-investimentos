@@ -139,6 +139,41 @@ second financial state or persistence path.
 Future changes to this route are limited to bug fixes, regressions, financial or
 data correctness and explicit user authorization.
 
+## Owner directive — manual average cost and simple daily UX (2026-11-29)
+
+- `AVERAGE_COST_MODES=AUTOMATIC|MANUAL|TRUSTED_IMPORT`.
+- `MANUAL_AVERAGE_COST_REQUIRES_EXPLICIT_CONFIRMATION=true`.
+- A manual cost basis is effective from its declared reference date and must
+  retain source, reference date, position quantity, total cost and an audit
+  history of changes. Do not manufacture prior trades to represent an opening
+  balance.
+- Trades after the reference date update the basis through the existing
+  canonical financial engine. Do not apply the same pre-reference movements a
+  second time.
+- Return to automatic cost calculation only when available history is
+  sufficient and reconciled. Missing history is not proof that the current
+  position is unusable; keep historical tax/result claims explicitly
+  unproven when cost history is incomplete.
+- A historical cost gap remains a historical pending item. A current position
+  is blocked only when its quantity has an unexplained divergence or cannot be
+  identified safely; do not promote missing history into a blanket position
+  blocker.
+- Editing average cost alone must not change market price, market value,
+  quantity, dividends or other income. Never silently overwrite a manual
+  adjustment during synchronization or import; require explicit review and
+  confirmation.
+- Preserve manual cost metadata through supported persistence, backup,
+  restore and import flows. Any schema or persistence implementation must use
+  the existing canonical persistence and financial engines and their migration
+  and rollback safeguards.
+- An `IMPORTED` origin records the owner's confirmed source description; it is
+  not an independent authenticity check of an external statement or file.
+- `DAILY_UX=SIMPLICITY_FIRST`; use Investidor10 as a reference for ease,
+  clarity and organization, without copying its layout. Keep routine screens
+  concise, mobile-friendly and focused on essential indicators and quick edits;
+  expose provenance and audit detail when needed without weakening internal
+  controls.
+
 ## V330 brokerage-note reconciliation contract
 
 - `RAW_EXECUTION != NORMALIZED_TRANSACTION`: retain every source execution and
@@ -382,3 +417,18 @@ delta path and while TEPP11 remains independently executable.
 - A identidade QA permanece no perfil externo `qa-browser-authenticated`,
   `Default`, origem `http://127.0.0.1:4173`, CDP `9233`; restart integral é
   obrigatório para certificar durabilidade.
+
+## SM189 V23 realized result and transaction fees
+
+- An app-entered first purchase establishes complete history only after the
+  owner explicitly confirms that the position was empty before that purchase.
+  Dismissing or declining the confirmation keeps the opening baseline partial.
+- Imported or otherwise incomplete history remains incomplete. A purchase in
+  the app never proves that older holdings or transactions did not exist.
+- Known acquisition fees are added to acquisition cost and flow through the
+  average-cost calculation. Known sale fees reduce realized proceeds.
+- Unknown fees remain unknown. A realized amount may be shown before fees only
+  with an explicit label; missing fees are never treated as confirmed zero.
+- These rules affect derived position cost and realized results only. They do
+  not create ledger entries, change market quotes, or certify historical tax
+  results.
