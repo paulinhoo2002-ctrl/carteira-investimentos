@@ -34349,12 +34349,18 @@ function reconCountsText(counts){
   if (counts.confirmed) parts.push(`${reconNum(counts.confirmed)} confirmada${counts.confirmed === 1 ? '' : 's'}`);
   return parts;
 }
+// V30 F-TX1: quantos ativos têm alguma compra sem taxa informada (taxa null, não zero).
+function unknownFeeAssetCount(assets){
+  return (assets || []).filter(a => { const code = cleanAssetCode(a?.ticker || ''); return (S.aportes || []).some(m => cleanAssetCode(m?.ticker || '') === code && String(m?.operation || '') === 'compra' && (m.fees === null || m.fees === undefined)); }).length;
+}
 // Contador no cabeçalho do grupo, visível mesmo com o grupo recolhido.
 function reconGroupCounterHtml(assets){
   const counts = reconCountStates(assets, S.aportes);
   const parts = reconCountsText(counts);
+  const feeN = unknownFeeAssetCount(assets);
+  if (feeN) parts.push(`${reconNum(feeN)} com taxa não informada`);
   if (!parts.length) return '';
-  const attention = counts.pending + counts.incomplete + counts.divergent;
+  const attention = counts.pending + counts.incomplete + counts.divergent + feeN;
   const cls = attention ? 'recon-group-count recon-group-attention' : 'recon-group-count';
   return `<span class="${cls}">${esc(parts.join(' · '))}</span>`;
 }
