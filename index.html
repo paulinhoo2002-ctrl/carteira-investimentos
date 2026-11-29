@@ -35537,7 +35537,7 @@ function frmA(){
       }
     </div>
     ${isRF?`<div class="mu" style="font-size:11px;margin-top:8px">Se o valor líquido for informado, ele vira o valor atual da posição. Se não houver valor líquido nem bruto, o sistema usa o valor aplicado como referência.</div>`:''}
-    <div style="display:flex;gap:8px;margin-top:14px">
+    <div style="display:flex;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--surface);padding:10px 0 2px;z-index:2">
       <button class="btn bsv" onclick="svA()">Salvar</button>
       <button class="btn bgh" onclick="clA()">Cancelar</button>
     </div>
