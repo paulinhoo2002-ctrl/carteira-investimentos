@@ -19274,10 +19274,9 @@ function quickMovementEscape(e){
   const baseline=(typeof window!=='undefined')?window.__qmBaselineDraft:null;
   const userEdited=(typeof window!=='undefined')&&window.__qmUserEdited===true;
   const qmDraft=S.quickMovementDraft||{};
-  const qmHasContent=['ticker','assetId','assetName','qty','price','value','fees','note','principalDelta','rfName','rfApplied','rfGross','rfLiquid','rfIrIof','rfNote','outroTitle']
-    .some(key=>{const value=String(qmDraft[key]??'').trim();return value!==''&&value!=='0'&&value!=='0,00';});
-  const hasUnsaved=userEdited||qmHasContent||(baseline&&S.quickMovementDraft&&JSON.stringify(S.quickMovementDraft)!==baseline);
-  if(hasUnsaved){toast('Rascunho preservado. Use Cancelar para descartar.','#fbbf24');return;}
+  const qmHasContent=['ticker','assetId','assetName','sector','institution','qty','price','value','fees','note','principalDelta','rfName','rfApplied','rfGross','rfLiquid','rfIrIof','rfNote','outroTitle'].some(k=>{const v=String(qmDraft[k]??'').trim(); return v!=='' && v!=='0' && v!=='0,00';});
+  const hasUnsaved=userEdited || qmHasContent || (baseline && S.quickMovementDraft && JSON.stringify(S.quickMovementDraft)!==baseline);
+  if(hasUnsaved){ toast('Rascunho preservado. Use Cancelar para descartar.','#fbbf24'); return; }
   closeQuickMovement();
 }
 function openQuickMovement(kind='compra'){
@@ -19529,12 +19528,14 @@ function quickMovementModal(){
       <div><div class="fl">Taxas e emolumentos (R$)</div><input id="qm-buy-fees" type="text" inputmode="decimal" placeholder="ex: 5,00 (opcional)" value="${esc(draft.fees||'')}" aria-label="Taxas e emolumentos"${qmErrOn('qm-buy-fees')} oninput="setQuickMovementField('fees', this.value)"></div>
       <div><div class="fl">Tipo de ativo</div><select id="qm-type" aria-label="Tipo de ativo" onchange="setQuickMovementField('type', this.value)">${assetTypes}</select></div>
     </div>
-    <div class="fg">
+    <details class="qm-more" style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted,#6b7a90)">Mais detalhes (opcional)</summary><div style="margin-top:8px">
+<div class="fg">
       <div><div class="fl">Setor</div><input id="qm-sector" placeholder="ex: Bancos" value="${esc(draft.sector||'')}" aria-label="Setor" oninput="setQuickMovementField('sector', this.value)"></div>
       <div><div class="fl">Instituição</div><select id="qm-institution" aria-label="Instituição" onchange="setQuickMovementField('institution', this.value)"><option value="">Desconhecida (não informar)</option>${[...new Set([...quickMovementInstitutionLabels(), ...(draft.institution?[draft.institution]:[])])].map(l=>`<option value="${esc(l)}"${draft.institution===l?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
     </div>
     <div class="qm-total-row"><span class="fl">Valor da operação (quantidade × preço)</span><output id="qm-total-preview" class="quick-movement-preview-value" aria-live="polite">${quickMovementPreviewTotal(draft)}</output></div>
-    <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-note" placeholder="opcional: motivo, estratégia ou contexto" value="${esc(draft.note||'')}" aria-label="Observação" oninput="setQuickMovementField('note', this.value)"></div>`;
+    <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-note" placeholder="opcional: motivo, estratégia ou contexto" value="${esc(draft.note||'')}" aria-label="Observação" oninput="setQuickMovementField('note', this.value)"></div>
+    </div></details>`;
   const proventoFields = `
     <div class="cl" style="margin-bottom:8px">Ativo</div>
     <datalist id="qm-asset-options">${quickMovementAssetPickerOptionsHtml()}</datalist>
@@ -19592,8 +19593,10 @@ function quickMovementModal(){
       <div><div class="fl">Preço unitário (R$)</div><input id="qm-price" type="text" inputmode="decimal" placeholder="ex: 34,25" value="${esc(draft.price||'')}" aria-label="Preço unitário da venda"${qmErrOn('qm-price')} oninput="setQuickMovementField('price', this.value)"></div>
       <div><div class="fl">Taxas da venda (R$)</div><input id="qm-sell-fees" type="text" inputmode="decimal" placeholder="ex: 2,00 (opcional)" value="${esc(draft.fees||'')}" aria-label="Taxas da venda"${qmErrOn('qm-sell-fees')} oninput="setQuickMovementField('fees', this.value)"></div>
     </div>
+        <details class="qm-more" style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted,#6b7a90)">Mais detalhes (opcional)</summary><div style="margin-top:8px">
     <div style="margin-top:10px"><div class="fl">Instituição (opcional)</div><select id="qm-institution" aria-label="Instituição" onchange="setQuickMovementField('institution', this.value)"><option value="">Desconhecida (não informar)</option>${[...new Set([...quickMovementInstitutionLabels(), ...(draft.institution?[draft.institution]:[])])].map(l=>`<option value="${esc(l)}"${draft.institution===l?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
-    <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-note" placeholder="opcional: motivo, estratégia ou contexto" value="${esc(draft.note||'')}" aria-label="Observação" oninput="setQuickMovementField('note', this.value)"></div>`;
+    <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-note" placeholder="opcional: motivo, estratégia ou contexto" value="${esc(draft.note||'')}" aria-label="Observação" oninput="setQuickMovementField('note', this.value)"></div>
+    </div></details>`;
   const rfMovEditorAsset=kind==='renda-fixa' && S.rfMovementEditor && S.rfMovementEditor.assetId ? getRfAssetByEventId(S.rfMovementEditor.assetId) : null;
   const rfMovEditorActive=!!rfMovEditorAsset;
   const rfMovementExistingBlock = `    <div class="fg" style="border:1px solid var(--border);border-radius:12px;padding:12px;background:rgba(99,102,241,.06)">
