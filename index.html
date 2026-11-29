@@ -40218,9 +40218,9 @@ function rentRealizedSectionHtml(){
   const unavailableRows=a.unknownRealized.map(x=>`<li><strong>${esc(x.code)}</strong>: ${esc(RENT_REALIZED_REASON[x.r.reason]||'resultado indisponível')}${x.r.unresolvedIds?.length?` (${x.r.unresolvedIds.length} operação${x.r.unresolvedIds.length===1?'':'s'} pendente${x.r.unresolvedIds.length===1?'':'s'})`:''}</li>`).join('');
   const hasPartialRealized=a.realizedTotal===null&&a.realizedKnownSubtotal!==null;
   const realizedValue = a.realizedTotal !== null ? `${reconMoney(a.realizedTotal)}${a.feesUnknown ? ' · antes de taxas' : ''}`
-    : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · subtotal${a.feesUnknown ? ' antes de taxas' : ''}` : 'Indisponível';
+    : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · parcial${a.feesUnknown ? ' antes de taxas' : ''}` : 'Indisponível';
   const realizedNote = a.empty ? 'Sem posições' : hasPartialRealized
-    ? `${a.sales.length} venda${a.sales.length===1?'':'s'} após base comprovada; histórico anterior não certificado${a.unknownRealized.length?' · outros itens indisponíveis':''}`
+    ? `${a.sales.length} venda${a.sales.length===1?'':'s'} comprovada${a.sales.length===1?'':'s'}${a.unknownRealized.length?` · ${a.unknownRealized.length} sem comprovação`:''}`
     : a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;
   const unrealizedValue = a.unrealized === null ? 'Indisponível' : reconMoney(a.unrealized);
   const unrealizedNote = a.empty ? 'Sem posições' : a.unpriced ? `${a.unpriced} ${a.unpriced === 1 ? 'posição' : 'posições'} sem cotação ou valor válido; não somada` : 'Todas as posições com procedência válida';
@@ -40236,6 +40236,7 @@ function rentRealizedSectionHtml(){
     + `<div><dt>Resultado não realizado</dt><dd>${unrealizedValue}</dd><dd class="rent-note">${esc(unrealizedNote)}</dd></div>`
     + `<div><dt>Resultado total</dt><dd>${totalValue}</dd><dd class="rent-note">${esc(totalNote)}</dd></div>`
     + `</dl>`
+    + (a.unknownRealized.length ? `<details class="rent-missing" style="margin-top:10px;font-size:12px"><summary style="cursor:pointer;font-weight:600;font-size:13px">Por que o total não está comprovado (${a.unknownRealized.length})</summary><ul>${reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '')
     + (rows ? `<ul class="rent-realized-list">${rows}</ul>` : '')
     + (unavailableRows ? `<details class="rent-realized-unavailable"><summary>${a.unknownRealized.length} ativo${a.unknownRealized.length===1?'':'s'} com resultado indisponível</summary><ul>${unavailableRows}</ul></details>` : '')
     + `<p class="rent-realized-note">Resultado realizado é da venda, não é imposto devido. Caixa não controlado pelo app.</p></section>`;
