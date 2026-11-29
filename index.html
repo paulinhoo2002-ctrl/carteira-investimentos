@@ -19460,8 +19460,10 @@ function setQuickMovementField(field, value){
   if(field==='ticker' || field==='rfName' || field==='outroTitle'){
     const normalized=field==='ticker' ? String(value||'').toUpperCase() : String(value||'');
     const tickerChanged=field==='ticker' && normalizeMetadataTicker(S.quickMovementDraft.ticker||'')!==normalizeMetadataTicker(normalized);
+    // V33: a primeira escolha de ticker (sem ticker anterior) nao apaga tipo/setor digitados antes.
+    const hadPrevTicker=normalizeMetadataTicker(S.quickMovementDraft.ticker||'')!=='';
     S.quickMovementDraft[field]=normalized;
-    if(tickerChanged){
+    if(tickerChanged && hadPrevTicker){
       S.quickMovementDraft.manualType=false;
       S.quickMovementDraft.manualSector=false;
       S.quickMovementDraft.manualName=false;
