@@ -41930,7 +41930,8 @@ function svD(){
   const ty=document.getElementById('d-ty')?.value||'Rendimento';
   const ob=document.getElementById('d-ob')?.value?.trim()||'';
   const rawDt=document.getElementById('d-dt')?.value||'';
-  const dt=rawDt?brDate(rawDt):new Date().toLocaleDateString('pt-BR');
+  // V31: grava ISO (AAAA-MM-DD), igual aos proventos de seed e do formulario rapido; antes gravava dd/mm/aaaa na edicao.
+  const _now=new Date(); const dt=rawDt||(_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+String(_now.getDate()).padStart(2,'0'));
   if(!ti||va<=0){ alert('Preencha Ticker e Valor recebido.'); return; }
   const next={...(S.editDId ? (S._fd||S.proventos.find(p=>String(p.id)===String(S.editDId))||{}) : {}), id:S.editDId||Date.now(), ticker:ti, value:va, type:ty, date:dt, note:ob};
   if(S.editDId){ S.proventos=S.proventos.map(p=>String(p.id)===String(S.editDId)?next:p); }
