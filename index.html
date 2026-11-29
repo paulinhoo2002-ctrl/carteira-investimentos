@@ -22274,6 +22274,7 @@ function passiveIncomeGoalStats(coverage={}){
   const bestPayer=topPayers[0] || null;
   return {
     target,
+    hasTarget: target > 0,
     monthKeys,
     byMonth,
     total12,
