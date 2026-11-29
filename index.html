@@ -19559,11 +19559,15 @@ function quickMovementModal(){
             <div><div class="fl">Valor aplicado</div><input id="qm-rf-applied" type="text" inputmode="decimal" placeholder="ex: 1000,00" value="${esc(draft.rfApplied||'')}"${qmErrOn('qm-rf-applied')} oninput="setQuickMovementField('rfApplied', this.value)" aria-label="Valor aplicado"></div>
             <div><div class="fl">Valor bruto</div><input id="qm-rf-gross" type="text" inputmode="decimal" placeholder="ex: 1040,00" value="${esc(draft.rfGross||'')}"${qmErrOn('qm-rf-gross')} oninput="setQuickMovementField('rfGross', this.value)" aria-label="Valor bruto"></div>
             <div><div class="fl">Valor líquido</div><input id="qm-rf-liquid" type="text" inputmode="decimal" placeholder="ex: 1035,00" value="${esc(draft.rfLiquid||'')}"${qmErrOn('qm-rf-liquid')} oninput="setQuickMovementField('rfLiquid', this.value)" aria-label="Valor líquido"></div>
-            <div><div class="fl">IR/IOF</div><input id="qm-rf-iriof" type="text" inputmode="decimal" placeholder="ex: 5,00" value="${esc(draft.rfIrIof||'')}"${qmErrOn('qm-rf-iriof')} oninput="setQuickMovementField('rfIrIof', this.value)" aria-label="IR/IOF"></div>
-            <div><div class="fl">Indisponível</div><input id="qm-rf-unavailable" type="text" inputmode="decimal" placeholder="ex: 0,00" value="${esc(draft.rfUnavailable||'')}"${qmErrOn('qm-rf-unavailable')} oninput="setQuickMovementField('rfUnavailable', this.value)" aria-label="Valor indisponível"></div>
           </div>
           <label class="qm-rf-history-only" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 4px;font-size:12px;line-height:1.4"><input type="checkbox" id="qm-rf-history-only"${draft.rfHistoryOnly?' checked':''}${qmErrOn('qm-rf-history-only')} onchange="setQuickMovementField('rfHistoryOnly', this.checked)"><span>Sem valor bruto nem líquido: registrar somente no histórico. A posição de renda fixa não será criada nem atualizada.</span></label>
-          <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-rf-note" placeholder="opcional: banco, indexador, razão do lançamento..." value="${esc(draft.rfNote||draft.note||'')}" oninput="setQuickMovementField('rfNote', this.value)" aria-label="Observação"></div>`;
+            <details class="qm-more" style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted,#6b7a90)">Mais detalhes (opcional)</summary><div style="margin-top:8px">
+              <div class="fg">
+            <div><div class="fl">IR/IOF</div><input id="qm-rf-iriof" type="text" inputmode="decimal" placeholder="ex: 5,00" value="${esc(draft.rfIrIof||'')}"${qmErrOn('qm-rf-iriof')} oninput="setQuickMovementField('rfIrIof', this.value)" aria-label="IR/IOF"></div>
+            <div><div class="fl">Indisponível</div><input id="qm-rf-unavailable" type="text" inputmode="decimal" placeholder="ex: 0,00" value="${esc(draft.rfUnavailable||'')}"${qmErrOn('qm-rf-unavailable')} oninput="setQuickMovementField('rfUnavailable', this.value)" aria-label="Valor indisponível"></div>
+              </div>
+          <div style="margin-top:10px"><div class="fl">Observação</div><input id="qm-rf-note" placeholder="opcional: banco, indexador, razão do lançamento..." value="${esc(draft.rfNote||draft.note||'')}" oninput="setQuickMovementField('rfNote', this.value)" aria-label="Observação"></div>
+              </div></details>`;
   const outroFields = `
       <div class="fg">
         <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
