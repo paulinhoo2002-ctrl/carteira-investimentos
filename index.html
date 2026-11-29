@@ -33387,8 +33387,8 @@ function rfEventHistoryCards(rows){
         <td>${esc(event.source||'—')}</td>
         <td>${esc(event.note||'—')}</td>
         <td class="actions">
-          <button class="bi" onclick='openRfEventEditor(${JSON.stringify(rfAssetEventId(asset))}, ${JSON.stringify(event.id)})' title="Editar evento">✏️</button>
-          <button class="bdi" onclick='removeRfEvent(${JSON.stringify(event.id)})' title="Excluir evento">🗑️</button>
+          <button class="bi" onclick='openRfEventEditor(${JSON.stringify(rfAssetEventId(asset))}, ${JSON.stringify(event.id)})' title="Editar evento" aria-label="Editar evento de ${esc(String(event.date||'sem data'))} no valor de ${fmt(event.netValue)}">✏️</button>
+          <button class="bdi" onclick='removeRfEvent(${JSON.stringify(event.id)})' title="Excluir evento" aria-label="Excluir evento de ${esc(String(event.date||'sem data'))} no valor de ${fmt(event.netValue)}">🗑️</button>
         </td>
       </tr>`).join('')
       : `<tr><td colspan="10" class="rf-table-empty">Nenhum evento auditável registrado para este ativo.</td></tr>`;
