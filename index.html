@@ -35507,9 +35507,9 @@ function frmA(){
                  <div><div class="fl">Ganhos/Perdas</div><input id="f-rf-profit" type="text" inputmode="decimal" placeholder="deixe em branco para calcular automaticamente" value="${esc(f.rf_profit_source==='manual' || f.rf_profit_manual ? moneyInput(assetRfProfit(f)) : '')}" aria-label="Ganhos/Perdas"></div>
                  <div><div class="fl">Observação</div><input id="f-rf-note" placeholder="ex: renda fixa lançada manualmente" value="${esc(assetRfNote(f))}" aria-label="Observação"></div>`
         : `<div><div class="fl">Quantidade atual</div><input value="${esc(f.qty||0)}" disabled></div>
-             <div><div class="fl">Preço médio</div><input id="f-ap" type="text" inputmode="decimal" placeholder="ex: 10,15" value="${esc(manualBasis.quantity&&manualBasis.totalCost!=null?moneyInput(Number(manualBasis.totalCost)/Number(manualBasis.quantity)):(Number(f.qty)>0&&f.avg_price!=null?moneyInput(f.avg_price):''))}" aria-label="Preço médio">
+             <div style="grid-column:1/-1;font-size:12px;line-height:1.5;padding:9px 11px;border:1px solid var(--border,#24324a);border-radius:10px">Preço médio atual: <b>${Number(f.avg_price)>0?fmt(Number(f.avg_price)):'—'}</b> · origem: <b>${f.avg_manual?'base manual':'automático (pelas compras)'}</b><br>Valor atual da posição: <b>${(Number(f.qty)>0&&Number(f.current_price)>0)?fmt(Number(f.qty)*Number(f.current_price)):'—'}</b></div><div><div class="fl">Preço médio manual</div><input id="f-ap" type="text" inputmode="decimal" placeholder="ex: 10,15" value="${esc(manualBasis.quantity&&manualBasis.totalCost!=null?moneyInput(Number(manualBasis.totalCost)/Number(manualBasis.quantity)):(Number(f.qty)>0&&f.avg_price!=null?moneyInput(f.avg_price):''))}" aria-label="Preço médio">
              <div id="f-ap-error" role="alert" tabindex="-1" hidden style="margin-top:7px;color:#b91c1c;font-size:12px;line-height:1.4"></div>
-             <label style="display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px"><input id="f-ap-manual" type="checkbox" ${f.avg_manual?'checked':''}>Usar base manual confirmada</label>
+             <label style="display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px"><input id="f-ap-manual" type="checkbox" ${f.avg_manual?'checked':''}>Usar preço médio manual</label>${f.avg_manual&&f.manualCostBasis?.mode==='MANUAL'?`<button class="btn bgh" type="button" onclick="returnAssetCostToAutomatic()" style="margin-top:8px;font-size:12px">Voltar ao preço médio automático</button>`:''}
              <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px">Referência e histórico</summary>
                <div style="display:grid;gap:8px;margin-top:9px">
                  <label style="font-size:11px">Data de referência<input id="f-ap-date" type="date" value="${esc(manualBasis.asOfDate||localToday)}" aria-label="Data de referência do preço médio" style="display:block;width:100%;margin-top:4px"></label>
@@ -35517,7 +35517,7 @@ function frmA(){
                  <label style="font-size:11px">Origem da base<select id="f-ap-origin" aria-label="Origem da base de custo" style="display:block;width:100%;margin-top:4px"><option value="MANUAL" ${manualBasis.origin!=='IMPORTED'?'selected':''}>Informada pelo proprietário</option><option value="IMPORTED" ${manualBasis.origin==='IMPORTED'?'selected':''}>Importada (fonte confirmada por você)</option></select></label>
                  <label style="font-size:11px">Fonte de referência<input id="f-ap-source" type="text" maxlength="160" value="${esc(f.manualCostBasis?.source||(manualBasis.origin==='IMPORTED'?'Fonte importada informada pelo proprietário':'Informado pelo proprietário'))}" aria-label="Fonte da base de custo" style="display:block;width:100%;margin-top:4px"></label>
                  <div class="mu" style="font-size:11px">${f.manualCostBasis?.current?.status&&f.manualCostBasis.current.status!=='CURRENT'?'Base aguardando revisão das movimentações ou da quantidade atual. ':''}Custo total registrado: ${manualBasis.totalCost!=null?fmt(manualBasis.totalCost):'calculado na confirmação'} · base válida ao fim do dia indicado.</div>
-                 ${f.avg_manual&&f.manualCostBasis?.mode==='MANUAL'?`<button class="btn bgh" type="button" onclick="returnAssetCostToAutomatic()">Voltar ao cálculo automático</button>`:''}
+                 
                </div>
              </details>
            </div>
@@ -41481,12 +41481,12 @@ function returnAssetCostToAutomatic(){
   const baseline=asset?.reconciliationBaseline;
   const parsed=window.PositionBaseline?.parseBaseline?.(baseline);
   if(!asset?.avg_manual||!parsed?.ok||parsed.baseline?.coverage!=='COMPLETE'||parsed.baseline?.historyProof?.complete!==true){
-    toast('Histórico completo e conciliado ainda não está disponível. A base manual foi preservada.','#fbbf24');
+    toast('Não dá para voltar ao automático agora: o histórico de compras e vendas deste ativo ainda não está completo. Sua base manual continua valendo.','#fbbf24');
     return;
   }
   const checked=window.PositionReconciliation?.reconcileTicker?.({ticker:asset.ticker,walletId:parsed.baseline.walletId,movements:S.aportes||[],position:null,baseline:parsed.baseline});
   if(!checked||checked.status==='INCOMPLETE_HISTORY'||checked.proposed==null||Math.abs(Number(checked.proposed.qty)-Number(asset.qty))>1e-6){
-    toast('Não foi possível comprovar histórico e quantidade atuais. A base manual foi preservada.','#f87171');
+    toast('O histórico não confere com a quantidade atual da carteira. Sua base manual continua valendo; revise as movimentações.','#f87171');
     return;
   }
   const pendingIds=Array.isArray(checked.pendingIds)?checked.pendingIds:[];
@@ -41580,7 +41580,7 @@ function svA(){
     const priorReference=editedAsset?.manualCostBasis?.reference||null;
     const changed=!editedAsset?.avg_manual||!priorReference||priorReference.asOfDate!==referenceDate||Math.abs(Number(priorReference.quantity)-referenceQuantity)>1e-6||Math.round(Number(priorReference.totalCost)*100)!==totalCostCents||priorReference.origin!==referenceOrigin||editedAsset?.manualCostBasis?.source!==source;
     const requiresManualReviewConfirmation=changed||manualCostBasis?.current?.status!=='CURRENT';
-    if(requiresManualReviewConfirmation&&!confirm(`Confirmar base manual de ${editedAsset.ticker}: ${referenceQuantity} unidades, custo total ${fmt(totalCostCents/100)} na data ${referenceDate}, origem “${source}”? Movimentações posteriores revisadas serão reaplicadas. Cotação, patrimônio de mercado e proventos não serão alterados.`)) return;
+    if(requiresManualReviewConfirmation&&!confirm(`Usar ${fmt(totalCostCents/100/referenceQuantity)} como preço médio de ${editedAsset.ticker}? Base: ${referenceQuantity} unidades a partir de ${referenceDate}, custo total ${fmt(totalCostCents/100)}. Quantidade, cotação e proventos não mudam.`)) return;
     try{
       if(changed) manualCostBasis=ManualCostBasis.createManualCostBasis({
         ticker:editedAsset.ticker,
