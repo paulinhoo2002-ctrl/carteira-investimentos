@@ -40351,7 +40351,7 @@ function rentRealizedSectionHtml(){
   const realizedValue = a.realizedTotal !== null ? `${reconMoney(a.realizedTotal)} · ${feeTag||'líquido de taxas'}`
     : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · parcial · ${feeTag||'líquido de taxas'}` : 'Indisponível';
   const realizedNote = a.empty ? 'Sem posições' : hasPartialRealized
-    ? `${a.sales.length} venda${a.sales.length===1?'':'s'} comprovada${a.sales.length===1?'':'s'}${a.unknownRealized.length?` · ${a.unknownRealized.length} sem comprovação`:''}`
+    ? `${a.sales.length} venda${a.sales.length===1?'':'s'} comprovada${a.sales.length===1?'':'s'}${a.unknownRealized.length?` · ${a.unknownRealized.length} ativo${a.unknownRealized.length===1?'':'s'} sem histórico comprovado`:''}`
     : a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;
   const unrealizedValue = a.unrealized === null ? 'Indisponível' : reconMoney(a.unrealized);
   const unrealizedNote = a.empty ? 'Sem posições' : a.unpriced ? `${a.unpriced} ${a.unpriced === 1 ? 'posição' : 'posições'} sem cotação ou valor válido; não somada` : 'Todas as posições com procedência válida';
