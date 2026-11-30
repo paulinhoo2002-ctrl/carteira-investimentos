@@ -21325,7 +21325,15 @@ function saveRfMovimentacao(){
   const asset=getRfAssetByEventId(editor.assetId);
   if(!asset) return;
   const result=rfMovementValidation(asset, editor.draft);
-  if(!result.ok){ alert(result.error); return; }
+  if(!result.ok){
+    // Erro inline junto da acao: mantem os dados digitados, o editor aberto e move o foco ao campo invalido.
+    const dom=rfMovementEditorDomId(asset);
+    const campo=/data/i.test(result.error)?'-date':/bruto/i.test(result.error)?'-gross':/\bIR\b/.test(result.error)?'-ir':/IOF/.test(result.error)?'-iof':/tipo/i.test(result.error)?'-mode':'-principal';
+    S.rfMovementEditor={...S.rfMovementEditor, error:result.error, errorField:dom+campo};
+    render();
+    setTimeout(()=>{ const f=document.getElementById(S.rfMovementEditor?.errorField||''); if(f&&f.focus) f.focus(); },80);
+    return;
+  }
   if(result.event.type==='resgate_total'){
     if(!confirm(`Confirmar resgate total de ${fmt(result.saldo)} em ${brDate(result.event.date)}?\n\nO saldo do título passará a zero e a movimentação será registrada no histórico.`)){ toast('Resgate total cancelado. Nenhum registro foi gravado.','#fbbf24'); return; }
   }
@@ -33337,7 +33345,7 @@ function setRfMovementEditorField(field, value){
     const asset=getRfAssetByEventId(S.rfMovementEditor.assetId);
     if(asset) nextDraft.principalDelta=moneyInput(rfPrincipalBalance(asset).value);
   }
-  S.rfMovementEditor={...S.rfMovementEditor, draft:nextDraft};
+  S.rfMovementEditor={...S.rfMovementEditor, draft:nextDraft, error:null, errorField:null};
   render();
 }
 // Principal do editor de movimentacao aberto (aporte/resgate). null quando nao ha editor ativo.
@@ -33360,7 +33368,9 @@ function rfMovementEditorHtml(asset){
   const typedDelta=isTotal ? -saldo : (draft.mode==='aporte' ? typed : -typed);
   const novoSaldo=Number((saldo+typedDelta).toFixed(2));
   const saldoDepois=overSaldo ? '—' : fmt(novoSaldo);
-  const canSave=!!draft.date && (isTotal ? saldo>0 : (draft.mode==='aporte' ? typed>0 : typed>0&&!overSaldo));
+  // Data vazia nao desabilita o botao: o erro aparece junto da acao e o foco vai para o campo Data.
+  const canSave=(isTotal ? saldo>0 : (draft.mode==='aporte' ? typed>0 : typed>0&&!overSaldo));
+  const erroEditor=S.rfMovementEditor.error?`<div role="alert" class="rf-event-editor-error" style="color:#dc2626;font-size:13px;font-weight:600;margin-top:8px">${esc(S.rfMovementEditor.error)}</div>`:'';
   const domId=rfMovementEditorDomId(asset);
   const principalLabel=isResgate?'Principal a resgatar':'Valor do principal';
   const panelTitle=isResgate?'Resgatar título':'Movimentar título';
@@ -33409,6 +33419,7 @@ function rfMovementEditorHtml(asset){
       <div>Saldo após: <strong>${saldoDepois}</strong></div>
     </div>
     ${resumoHtml}
+    ${erroEditor}
     <div class="rf-event-editor-actions">
       <button class="btn bgh" onclick="closeRfMovementEditor()">Cancelar</button>
       <button class="btn bp" onclick="saveRfMovimentacao()" ${canSave?'':'disabled'}>${ctaText}</button>
