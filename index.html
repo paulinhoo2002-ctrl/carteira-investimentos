@@ -35063,7 +35063,7 @@ function dashboardCurrentValueAvailability(){
   if(!allocation.positionCount) return {state:'NO_DATA',note:'Sem ativos cadastrados'};
   const missing=allocation.unknownPositionCount||0;
   if(missing===allocation.positionCount) return {state:'UNKNOWN',note:'Valor atual indisponível'};
-  if(missing>0) return {state:'PARTIAL',note:`Parcial: ${missing} valor${missing===1?'':'es'} atual${missing===1?'':'is'} indisponível${missing===1?'':'eis'}`};
+  if(missing>0) return {state:'PARTIAL',note:`Parcial: ${missing} ${missing===1?'valor atual indisponível':'valores atuais indisponíveis'}`};
   if((S.assets||[]).some(asset=>!isRendaFixaAsset(asset) && globalThis.PortfolioDataTrust?.freshness?.(asset).status==='STALE'))
     return {state:'STALE',note:'Cotações desatualizadas; confirme a data da fonte'};
   return {state:'AVAILABLE',note:'Valores atuais informados'};
