@@ -23488,9 +23488,9 @@ function renderProventoRfLinkAuditPanel(){
         ${audit.summary.pending ? `<button class="btn bgh" style="min-height:34px;padding:7px 10px;font-size:11px" onclick="toggleProventoReviewOpen()">${open ? 'Fechar' : 'Revisar'}</button>` : ''}
       </div>
       ${audit.summary.pending ? `<div class="prov-review-meta">
-        <span class="note-pill warn">${fmt(audit.summary.quebrados)} vínculos quebrados</span>
-        <span class="note-pill warn">${fmt(audit.summary.possiveis)} possíveis duplicidades</span>
-        <span class="note-pill">${fmt(audit.summary.pending)} pendências</span>
+        <span class="note-pill warn">Vínculos quebrados: ${fmtN(audit.summary.quebrados)}</span>
+        <span class="note-pill warn">Possíveis duplicidades: ${fmtN(audit.summary.possiveis)}</span>
+        <span class="note-pill">Pendências: ${fmtN(audit.summary.pending)}</span>
       </div>` : `<div class="prov-review-empty">Nenhuma revisão pendente.</div>`}
     </div>
     ${audit.summary.pending && open ? `<div class="prov-review-list">${body}</div>` : ''}
@@ -39586,7 +39586,7 @@ function dividendSummaryCards(){
   const audit=proventoConciliationBuildRows();
   const reviewPending=Number(audit.summary.pending)||0;
   const reviewNote=reviewPending
-    ? `${fmt(audit.summary.quebrados)} vínculos quebrados · ${fmt(audit.summary.possiveis)} possíveis duplicidades`
+    ? `Vínculos quebrados: ${fmtN(audit.summary.quebrados)} · Possíveis duplicidades: ${fmtN(audit.summary.possiveis)}`
     : 'Nenhuma revisão pendente.';
   return `<div class="div-premium-metrics">
     <div class="div-premium-metric"><div class="div-premium-metric-label">Recebido este mês</div><div class="div-premium-metric-value good">${current.total===null?'—':fmt(current.total)}</div><div class="div-premium-metric-sub">${current.coverage==='COMPLETE'?'Cobertura completa confirmada':current.coverage==='PARTIAL'?'Recebido registrado · cobertura parcial':'Cobertura desconhecida'}</div></div>
