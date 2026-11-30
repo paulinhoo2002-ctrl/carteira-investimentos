@@ -20044,10 +20044,8 @@ function assessSaleMovementCoverage({ticker,movement,movements,currentAsset,edit
   const rows=(movements||[]).map(item=>String(item?.id)===id?(()=>{const clean={...item};delete clean.reconciliationStatus;return clean;})():item);
   const parsed=currentAsset&&window.PositionBaseline?.parseBaseline?.(currentAsset.reconciliationBaseline);
   const change={type:editing?'EDIT':'RESOLVE_SALE',id};
-  if(parsed?.ok&&parsed.baseline?.historyProof?.complete===true){
-    const result=window.PositionReconciliation?.recalculateCompleteHistory?.({ticker:code,walletId:parsed.baseline.walletId,movements:rows,baseline:parsed.baseline,change});
-    return {covered:!!result?.ok,reason:result?.reason||null};
-  }
+  // F-R1: base manual vigente tem precedencia sobre a reconciliacao automatica (evita duas fontes de verdade
+  // para o mesmo preco medio; a automatica pode estar desatualizada apos a referencia manual).
   if(currentAsset?.avg_manual===true&&currentAsset?.manualCostBasis?.mode==='MANUAL'
     &&currentAsset.manualCostBasis.current?.status==='CURRENT'){
     const manual=currentAsset.manualCostBasis;
@@ -20056,6 +20054,10 @@ function assessSaleMovementCoverage({ticker,movement,movements,currentAsset,edit
       ticker:code,walletId:manual.reference?.walletId||currentAsset.walletId||S.activeWalletId||null,
       movements:rows,baseline:manual.reference,allowedMovementIds:reviewed,movementChange:change,
     });
+    return {covered:!!result?.ok,reason:result?.reason||null};
+  }
+  if(parsed?.ok&&parsed.baseline?.historyProof?.complete===true){
+    const result=window.PositionReconciliation?.recalculateCompleteHistory?.({ticker:code,walletId:parsed.baseline.walletId,movements:rows,baseline:parsed.baseline,change});
     return {covered:!!result?.ok,reason:result?.reason||null};
   }
   if(parsed?.ok&&parsed.baseline?.coverage==='PARTIAL'){
@@ -40341,8 +40343,13 @@ function rentRealizedSectionHtml(){
   const reasons = a.perTicker.length === 0 ? ['sem histórico de operações carregado'] : a.unknownRealized.map(x => `${x.code}: ${RENT_REALIZED_REASON[x.r.reason] || 'indisponível'}`);
   const unavailableRows=a.unknownRealized.map(x=>`<li><strong>${esc(x.code)}</strong>: ${esc(RENT_REALIZED_REASON[x.r.reason]||'resultado indisponível')}${x.r.unresolvedIds?.length?` (${x.r.unresolvedIds.length} operação${x.r.unresolvedIds.length===1?'':'s'} pendente${x.r.unresolvedIds.length===1?'':'s'})`:''}</li>`).join('');
   const hasPartialRealized=a.realizedTotal===null&&a.realizedKnownSubtotal!==null;
-  const realizedValue = a.realizedTotal !== null ? `${reconMoney(a.realizedTotal)}${a.feesUnknown ? ' · antes de taxas' : ''}`
-    : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · parcial${a.feesUnknown ? ' antes de taxas' : ''}` : 'Indisponível';
+  // F-R1: a legenda descreve o que esta incluido no valor: taxa de venda ja descontada quando conhecida;
+  // taxa de compra ou de venda desconhecida e sinalizada explicitamente (nunca "antes de taxas" por engano).
+  const unknownAcquisitionFee=a.sales.some(s=>s.acquisitionFeesKnown===false);
+  const unknownSaleFee=a.sales.some(s=>s.saleFeesKnown===false);
+  const feeTag=[unknownAcquisitionFee?'taxa de compra não informada':'',unknownSaleFee?'taxa de venda não informada':''].filter(Boolean).join(' · ');
+  const realizedValue = a.realizedTotal !== null ? `${reconMoney(a.realizedTotal)} · ${feeTag||'líquido de taxas'}`
+    : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · parcial · ${feeTag||'líquido de taxas'}` : 'Indisponível';
   const realizedNote = a.empty ? 'Sem posições' : hasPartialRealized
     ? `${a.sales.length} venda${a.sales.length===1?'':'s'} comprovada${a.sales.length===1?'':'s'}${a.unknownRealized.length?` · ${a.unknownRealized.length} sem comprovação`:''}`
     : a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;
@@ -40352,7 +40359,7 @@ function rentRealizedSectionHtml(){
   const totalNote = a.empty ? 'Sem posições' : a.total === null ? 'Cobertura incompleta: realizado ou cotação ausente' : 'Realizado + não realizado, com cobertura completa';
   const rows = a.sales.slice(0, 5).map(s => {
     const feeNote=s.feesKnown?'':s.saleFeesKnown===false?' · taxa de venda não informada':' · taxas de aquisição incompletas';
-    return `<li><span>${esc(String(s.date || '—'))} · ${esc(s.code)} · ${esc(String(s.qty))} un.</span><strong>${reconMoney(s.realized)}${s.feesKnown ? '' : ` (antes de taxas${feeNote})`}</strong></li>`;
+    return `<li><span>${esc(String(s.date || '—'))} · ${esc(s.code)} · ${esc(String(s.qty))} un.</span><strong>${reconMoney(s.realized)}${s.feesKnown ? '' : ` (${esc(feeNote.replace(/^ · /,''))})`}</strong></li>`;
   }).join('');
   return `<section class="rent-realized" aria-labelledby="rent-realized-title"><h2 id="rent-realized-title">Resultado por venda</h2>`
     + `<dl class="rent-realized-grid">`
