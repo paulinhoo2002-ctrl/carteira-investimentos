@@ -33370,7 +33370,7 @@ function rfMovementEditorHtml(asset){
   const resumoHtml=isResgate
     ? `<div class="rf-movement-summary" aria-live="polite"><div class="rf-movement-summary-title">Resumo do resgate</div>${resumoRows.map(([k,v])=>`<div class="rf-movement-summary-row"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>`
     : '';
-  return `<div class="rf-event-editor" data-rf-movement-editor="1">
+  return `<div class="rf-event-editor" data-rf-movement-editor="1" onkeydown="if(event.key==='Escape'){event.stopPropagation();closeRfMovementEditor()}">
     <div class="rf-panel-head" style="margin-bottom:8px">
       <div><div class="rf-panel-title">${panelTitle}</div><div class="rf-panel-sub">${panelSub}</div></div>
       <div class="rf-panel-badge">${esc(rfAssetEventTicker(asset)||'RF')}</div>
