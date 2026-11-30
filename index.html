@@ -33326,9 +33326,12 @@ function openRfMovementEditor(assetId, mode){
   requestAnimationFrame(()=>{
     const targetId=mode==='resgate_parcial' ? domId+'-principal' : domId+'-date';
     const el=document.getElementById(targetId);
-    if(el && el.focus) el.focus();
-    // Mobile: traz a barra de ação (Salvar/Confirmar) para a área visível sem tirar o foco do campo.
-    el?.closest('.rf-event-editor')?.querySelector('.rf-event-editor-actions')?.scrollIntoView({block:'nearest'});
+    const editor=el?.closest('.rf-event-editor');
+    const mobile=window.matchMedia?.('(max-width: 640px)').matches===true;
+    if(mobile && editor) editor.scrollIntoView({block:'start'});
+    if(el && el.focus) el.focus(mobile?{preventScroll:true}:undefined);
+    // Desktop mantém o fluxo existente; no mobile, ações seguem alcançáveis pela rolagem natural.
+    if(!mobile) editor?.querySelector('.rf-event-editor-actions')?.scrollIntoView({block:'nearest'});
   });
 }
 function closeRfMovementEditor(){
@@ -45174,6 +45177,7 @@ html[data-theme="light"] .passive-goal-badge.muted{background:#eef2f7;color:#334
   html body .rf-page .rf-event-card{padding:8px}
   html body .rf-page .rf-event-editor{width:100%;box-sizing:border-box;padding:8px}
   html body .rf-page .rf-event-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  html body .rf-page .rf-event-editor{scroll-margin-block-start:72px}
 }
 </style>
 </body>
