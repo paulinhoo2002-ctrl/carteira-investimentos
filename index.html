@@ -23039,19 +23039,19 @@ function proventoAuditBuildRows(){
   const monthFilter=String(state.month||'').trim();
   all.forEach(row=>{
     if(row.rfLinkValid){
-      row.status='JÃ¡ contabilizado em Renda Fixa';
+      row.status='Já contabilizado em Renda Fixa';
       row.statusClass='info';
-      row.statusLabel='JÃ¡ contabilizado em Renda Fixa';
-      row.obs=`ExcluÃ­do dos totais combinados; RF ${row.sourceEventId} prevalece.`;
+      row.statusLabel='Já contabilizado em Renda Fixa';
+      row.obs=`Vínculo confirmado; provento manual não é somado outra vez. Evento de Renda Fixa ${row.sourceEventId} prevalece na soma.`;
     }else if(row.rfLinkInconsistent){
       row.status='Vínculo RF inconsistente';
       row.statusClass='warn';
       row.statusLabel='Vínculo de renda fixa inconsistente';
       row.obs=`Campos divergentes no vínculo (${row.rfLinkReason||'identidade'}); mantenha em revisão.`;
     }else if(row.rfLinkBroken){
-      row.status='VÃ­nculo RF nÃ£o encontrado';
+      row.status='Vínculo RF não encontrado';
       row.statusClass='warn';
-      row.statusLabel='VÃ­nculo de renda fixa nÃ£o encontrado';
+      row.statusLabel='Vínculo de renda fixa não encontrado';
       row.obs=`sourceEventId ${row.sourceEventId||'—'} não existe em S.rfEvents; ${fmt(row.value)} fica em revisão e fora do total confirmado.`;
     }
   });
@@ -26459,7 +26459,7 @@ function rentabilityIncomeRows(){
     date:row.date,
     _dt:row.dt instanceof Date ? row.dt : parseAnyDate(row.date),
     value:Number(row.value)||0,
-    assetType:normalizeType(row.assetType||row.assetClass||metaTicker(row.ticker).type||'AÃ§Ã£o','AÃ§Ã£o'),
+    assetType:normalizeType(row.assetType||row.assetClass||metaTicker(row.ticker).type||'Ação','Ação'),
     sourceKind:row.sourceKind||'manual'
   }))
     .filter(row=>row._dt && row.value>0)
@@ -37828,7 +37828,7 @@ function manualIncomeRfLinkStatus(row, rfMap=rfEventByIdMap()){
     conflict,
     excluded:linked,
     rfEvent,
-    reason:linked ? 'JÃ¡ contabilizado em Renda Fixa' : inconsistent ? `VÃ­nculo RF inconsistente: ${conflict}` : broken ? 'VÃ­nculo de renda fixa nÃ£o encontrado' : ''
+    reason:linked ? 'Já contabilizado em Renda Fixa' : inconsistent ? `Vínculo RF inconsistente: ${conflict}` : broken ? 'Vínculo de renda fixa não encontrado' : ''
   };
 }
 function rfReconciliationText(value, fallback){
@@ -40059,8 +40059,8 @@ function dividendsLegacyTab(showGoal=false,pageTitle='Dividendos e Proventos'){
           ? `<button class="btn bgh" style="min-height:30px;padding:6px 9px;font-size:11px" onclick="unlinkProventoRfEvent(${JSON.stringify(row.auditId)})">Desfazer vÃ­nculo</button>`
           : `<button class="btn bgh" style="min-height:30px;padding:6px 9px;font-size:11px" onclick="openProventoRfLinkModal(${JSON.stringify(row.auditId)})">Vincular com renda fixa</button>`;
         const linkText=row.rfLinkValid
-          ? `RF: ${esc(row.sourceEventId||'---')}${row.rfLinkCount>1?` Â· ${row.rfLinkCount} vÃ­nculos`:''}`
-          : row.rfLinkBroken ? `RF nÃ£o encontrado: ${esc(row.sourceEventId||'---')}` : '';
+          ? `RF: ${esc(row.sourceEventId||'---')}${row.rfLinkCount>1?` · ${row.rfLinkCount} vínculos`:''}`
+          : row.rfLinkBroken ? `RF não encontrado: ${esc(row.sourceEventId||'---')}` : '';
         return `<tr class="${rowClass}">
           <td style="width:42px;text-align:center">
             <input type="checkbox" ${canRemove ? (checked?'checked':'') : 'disabled'} onchange="setProventoAuditRowSelected(${JSON.stringify(row.auditId)}, this.checked)" style="width:16px;height:16px">
