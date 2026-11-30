@@ -22288,7 +22288,11 @@ function passiveIncomeMonthSummary(monthKey, coverage={}){
 function passiveIncomeGoalStats(coverage={}){
   const target=passiveIncomeGoalTarget();
   const monthKeys=passiveIncomeRollingMonthKeys(new Date(), 12);
-  const receivedRows=dividendPremiumRows();
+  // E6: meta, media e progresso usam somente renda recorrente; rendimentos nao recorrentes ficam a parte.
+  const allReceivedRows=dividendPremiumRows();
+  const receivedRows=allReceivedRows.filter(row=>row.recurrence==='recorrente');
+  const nonRecurringMonthKeys=new Set(passiveIncomeRollingMonthKeys(new Date(), 12));
+  const nonRecurring12=allReceivedRows.filter(row=>row.recurrence==='nao_recorrente' && nonRecurringMonthKeys.has(String(row.monthKey||'').trim())).reduce((sum,row)=>sum+(Number(row.value)||0),0);
   const matrixMonths=dividendAnnualMatrixData(receivedRows,coverage).flatMap(year=>year.months);
   const classify=globalThis.DividendIntelligence?.classifyIncomeState;
   const monthMap=new Map(monthKeys.map(key=>{
@@ -22319,6 +22323,7 @@ function passiveIncomeGoalStats(coverage={}){
   return {
     target,
     hasTarget: target > 0,
+    nonRecurring12,
     monthKeys,
     byMonth,
     total12,
@@ -37738,6 +37743,7 @@ function rfPassiveIncomeRows(){
         origin:'Renda Fixa',
         sourceKind:'rf',
         isRf:true,
+        recurrence:'recorrente',
         paymentDt:dt,
         paymentDate:dt ? toISODate(dt) : '',
         rfEvent:event,
@@ -37745,14 +37751,74 @@ function rfPassiveIncomeRows(){
       };
     })
     .filter(row=>row && row.value>0)
-    .sort((a,b)=>(b.date||'').localeCompare(a.date||'') || b.index-a.index || b.sourceKind.localeCompare(a.sourceKind,'pt-BR'));
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||'') || b.index-a.index || b.sourceKind.localeCompare(a.sourceKind,'pt-BR'))
+    .concat(rfRedemptionYieldRows());
+}
+// E6: rendimento realizado em resgate = valor liquido recebido - principal resgatado (nunca o principal).
+// Nao recorrente. Sem valor liquido ou sem principal comprovado, nao gera linha.
+function rfRedemptionYieldRows(){
+  return normalizeRfEvents(S.rfEvents||[])
+    .map((event,index)=>{
+      const type=normalizeRfEventType(event);
+      if(type!=='resgate_parcial' && type!=='resgate_total') return null;
+      const principal=Math.abs(rfEventNumber(event.principalDelta));
+      const net=rfEventNumber(event.netValue);
+      const gross=rfEventNumber(event.grossValue);
+      const yieldNet=Number((net-principal).toFixed(2));
+      if(!(principal>0) || !(net>0) || yieldNet<=0) return null;
+      const dt=parseAnyDate(event.date);
+      const asset=findRfAssetByEventLink(event);
+      const ticker=String(asset?.ticker||event.ticker||'—').trim().toUpperCase()||'—';
+      const name=String(assetRfName(asset)||asset?.name||event.note||ticker).trim()||'—';
+      return {
+        id:`${event.id}|rendimento`,
+        raw:event,
+        index,
+        date:dt?toISODate(dt):String(event.date||''),
+        dt,
+        monthKey:dt?`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`:'',
+        ticker,
+        name,
+        type:'Rendimento de resgate',
+        canonical:'Juros de Renda Fixa',
+        value:yieldNet,
+        grossValue:Number((gross-principal).toFixed(2)),
+        ir:rfEventNumber(event.ir),
+        iof:rfEventNumber(event.iof),
+        netValue:yieldNet,
+        source:String(event.source||'Renda Fixa').trim()||'Renda Fixa',
+        note:String(event.note||name).trim(),
+        assetType:'Renda Fixa',
+        assetClass:'Renda Fixa',
+        origin:'Renda Fixa',
+        sourceKind:'rf-resgate',
+        isRf:true,
+        recurrence:'nao_recorrente',
+        paymentDt:dt,
+        paymentDate:dt ? toISODate(dt) : '',
+        rfEvent:event,
+        rfAsset:asset
+      };
+    })
+    .filter(Boolean);
 }
 function passiveIncomeCombinedRows(){
+  // E6: cada recebimento de renda fixa aparece uma unica vez.
+  // Vinculo valido: conta a linha de renda fixa e descarta o provento manual (antes os dois eram descartados).
+  // Vinculo quebrado: descarta o manual somente se existir evento de renda fixa identico (ticker, data, valor);
+  // sem correspondencia o manual permanece como indeterminado. Nenhum vinculo e inventado.
   const rfMap=rfEventByIdMap();
   const manualRows=dividendManualRows(rfMap);
-  const linkedEventIds=rfDividendLinkedEventIds(S.proventos, S.rfEvents);
-  const rfRows=rfPassiveIncomeRows().filter(row=>!linkedEventIds.has(String(row.id||'').trim()));
-  return [...manualRows.filter(row=>!row.excludedByRfLink), ...rfRows];
+  const rfRows=rfPassiveIncomeRows();
+  const isRfInterest=(row)=>row.canonical==='Juros de Renda Fixa'||row.canonical==='Juros'||String(row.sourceEventKind||'').toLowerCase()==='rf'||/juros.*renda fixa/i.test(String(row.raw?.type||row.raw?.eventType||''));
+  const matchesRf=(row)=>rfRows.some(rf=>rf.ticker===row.ticker&&rf.date===row.date&&Math.abs(rf.value-row.value)<0.005);
+  const kept=manualRows.filter(row=>{
+    if(row.excludedByRfLink) return false;
+    if(isRfInterest(row)&&row.rfLinkBroken&&matchesRf(row)){ row.dedupeStatus='POSSIBLE_DUPLICATE'; return false; }
+    row.recurrence=isRfInterest(row)?'indeterminado':(row.canonical==='Reembolso'||row.canonical==='Outro'?'nao_recorrente':'recorrente');
+    return true;
+  });
+  return [...kept, ...rfRows];
 }
 function passiveIncomeAllRows(){
   const rfMap=rfEventByIdMap();
