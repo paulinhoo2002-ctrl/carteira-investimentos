@@ -22340,7 +22340,7 @@ function passiveIncomeGoalBlock(stats=passiveIncomeGoalStats(), projectedMonthly
         <div class="passive-goal-grid main">
           <div class="passive-goal-card ${hasGoal ? 'info' : 'muted'}" style="justify-content:flex-start;gap:6px">
             <div class="passive-goal-kicker">Objetivo mensal de dividendos</div>
-            <input id="mpr-head-monthly" type="number" step="10" placeholder="ex: 1500" aria-label="Meta mensal de renda passiva" value="${hasGoal ? stats.target : ''}" onkeydown="if(event.key==='Enter')saveMetaProventosTarget()" onblur="saveMetaProventosTarget()" style="min-height:44px;padding:8px 10px">
+            <input id="mpr-head-monthly" type="number" onfocus="this.select()" step="10" placeholder="ex: 1500" aria-label="Meta mensal de renda passiva" value="${hasGoal ? stats.target : ''}" onkeydown="if(event.key==='Enter')saveMetaProventosTarget()" onblur="saveMetaProventosTarget()" style="min-height:44px;padding:8px 10px">
             <div class="passive-goal-sub">${hasGoal ? 'Meta cadastrada na aba Metas' : 'Defina sua meta de renda passiva'}</div>
           </div>
           ${passiveIncomeMetricCard({tone:stats.monthlyAverageStatus==='COMPLETE' ? 'ok' : 'muted', kicker:'Renda real média 12M', value:passiveIncomeValue(stats.monthlyAvg), sub:`Meses completos: ${stats.completeMonthCount}/12`})}
@@ -39918,7 +39918,7 @@ function metasTab(){
 
   <div class="metas-summary-bar ds-panel ds-panel--compact" style="display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:10px">
     <div style="flex:1;min-width:180px"><div class="metas-summary-label">Patrimônio <span class="metas-goal-status metas-goal-status--${metaPatStatus.tone}">${esc(metaPatStatus.label)}</span></div><div class="metas-summary-value">${metaPatSummary}</div><div class="metas-summary-detail">${esc(metaPatStatus.detail)}</div></div>
-    <div style="flex:1;min-width:180px"><div class="metas-summary-label">Renda passiva <span class="metas-goal-status metas-goal-status--${metaProStatus.tone}">${esc(metaProStatus.label)}</span></div><div class="metas-summary-value">${metaProSummary}</div><div class="metas-summary-detail">${esc(metaProStatus.detail)}</div></div>
+    <div style="flex:1;min-width:180px"><div class="metas-summary-label">Renda passiva <span class="metas-goal-status metas-goal-status--${metaProStatus.tone}">${esc(metaProStatus.label)}</span></div><div class="metas-summary-value">${metaProSummary}</div><div class="metas-summary-detail">${esc(metaProStatus.detail)}</div><button type="button" class="btn bgh" style="margin-top:6px;font-size:12px;min-height:36px" onclick="const f=document.getElementById('mpr-head-monthly');if(f){const d=f.closest('details');if(d)d.open=true;f.scrollIntoView({block:'center'});f.focus();}">Definir ou editar meta mensal</button></div>
   </div>
   <div class="metas-projection-note" role="note">${esc(metaProjectionNote)} A renda projetada/mês continua sendo uma estimativa da carteira; a média 12M usa proventos já recebidos.</div>
 
