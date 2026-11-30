@@ -11115,7 +11115,7 @@ function bindProtectedRealPilotSession(){
     const events=Array.isArray(state?.proventos)?state.proventos:[];
     return {total:events.length,b3:events.filter(event=>recoveryEventSource(event).includes('B3')).length,yahoo:events.filter(event=>recoveryEventSource(event).includes('YAHOO')).length};
   };
-  const recoveryFinancialTotal=state=>dividendMonthlyHistoryRows(Array.isArray(state?.proventos)?state.proventos:[]).reduce((sum,row)=>sum+(Number(row?.value)||0),0);
+  const recoveryFinancialTotal=state=>dividendMonthlyHistoryRows(Array.isArray(state?.proventos)?state.proventos:[],Array.isArray(state?.rfEvents)?state.rfEvents:[]).reduce((sum,row)=>sum+(Number(row?.value)||0),0);
   const recoverySame=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
   const recoveryPositionState=assets=>(assets||[]).map(asset=>({id:String(asset?.id||''),ticker:String(asset?.ticker||''),qty:asset?.qty??asset?.quantity??null}));
   const recoveryAveragePriceState=assets=>(assets||[]).map(asset=>({id:String(asset?.id||''),ticker:String(asset?.ticker||''),avgPrice:asset?.avg_price??asset?.avgPrice??asset?.pm??null}));
@@ -21781,12 +21781,12 @@ function proventoStats(){
       if(dt.getMonth()===currentMonth) mes+=value;
     }
   });
-  return{mes,ano,total:summary.total,paymentCount:rows.length};
+  return{mes,ano,total:summary.total,paymentCount:rows.length,pendingTotal:summary.pendingTotal,pendingKnownTotal:summary.pendingKnownTotal,pendingKnownCount:summary.pendingKnownCount,pendingValueUnknownCount:summary.pendingValueUnknownCount,pendingCount:summary.pendingCount||0,unavailableTotal:summary.unavailableTotal,unavailableKnownTotal:summary.unavailableKnownTotal,unavailableKnownCount:summary.unavailableKnownCount,unavailableCount:summary.unavailableCount||0,unavailableValueUnknownCount:summary.unavailableValueUnknownCount||0};
 }
 function lucroTotalComProventos(){
   const {tG,appliedComplete}=cx();
   const rec=proventoStats();
-  return appliedComplete&&Number.isFinite(tG) ? tG + rec.total : null;
+  return appliedComplete&&Number.isFinite(tG)&&rec.pendingCount===0&&rec.unavailableCount===0 ? tG + rec.total : null;
 }
 function retornoTotalComProventosPct(){
   const {tI,appliedComplete}=cx();
@@ -22217,7 +22217,7 @@ function monteCarloInvalidInputText(result){
 function passiveIncomeDividendSummaryBlock(stats=passiveIncomeGoalStats()){
   const resumo=proventoResumo();
   const historicalSummary=resumo.summary || { total: 0, avg: null, monthCount: 0, best: null };
-  const totalHistoricalLabel=fmt(historicalSummary.total||0);
+  const totalHistoricalLabel=historicalSummary.monthCount?fmt(historicalSummary.total):'—';
   const avgHistoricalLabel='—';
   const total12Label=stats.hasData ? fmt(stats.total12) : '—';
   const avg12Label='—';
@@ -22232,10 +22232,11 @@ function passiveIncomeDividendSummaryBlock(stats=passiveIncomeGoalStats()){
       </div>
       <div class="passive-goal-badge ds-badge ${stats.hasData || historicalSummary.monthCount > 0 ? 'info' : 'muted'}">${historicalSummary.monthCount > 0 ? `${historicalSummary.monthCount} mês(es)` : 'Sem histórico'}</div>
     </div>
+    ${passiveIncomeReconciliationNotice(stats)}
     <div class="passive-goal-grid summary">
       ${passiveIncomeMetricCard({tone:historicalSummary.total>0?'ok':'muted', kicker:'Total histórico', value:totalHistoricalLabel, sub:'Soma oficial dos meses elegíveis'})}
       ${passiveIncomeMetricCard({tone:'muted', kicker:'Média mensal histórica', value:avgHistoricalLabel, sub:'Cobertura mensal completa não confirmada'})}
-      ${passiveIncomeMetricCard({tone:stats.hasData?'info':'muted', kicker:'Total nos últimos 12 meses', value:total12Label, sub:'Soma oficial da janela de 12 meses'})}
+      ${passiveIncomeMetricCard({tone:stats.hasData?'info':'muted', kicker:stats.pending12Count||stats.unavailable12Count?'Subtotal confirmado · últimos 12 meses':'Total nos últimos 12 meses', value:total12Label, sub:stats.pending12Count||stats.unavailable12Count?'Há valores em revisão ou indisponíveis nesta janela; total consolidado pendente':'Soma oficial da janela de 12 meses'})}
       ${passiveIncomeMetricCard({tone:'muted', kicker:'Média mensal nos últimos 12 meses', value:avg12Label, sub:'Cobertura mensal completa não confirmada'})}
       ${passiveIncomeMetricCard({tone:historicalSummary.best?'ok':'muted', kicker:'Melhor mês histórico', value:bestMonthLabel, sub:'Mês com maior total no histórico'})}
     </div>
@@ -22306,18 +22307,29 @@ function passiveIncomeMonthSummary(monthKey, coverage={}){
   const matrix=dividendAnnualMatrixData(dividendPremiumRows(),coverage).flatMap(year=>year.months);
   const month=matrix.find(row=>row.key===key);
   const monthCoverage=month?.coverage||'UNKNOWN';
-  return {month:key,total:count?total:monthCoverage==='COMPLETE'?0:null,count,payers,best:payers[0]||null,coverage:monthCoverage};
+  const ledger=passiveIncomeLedgerClassification();
+  const pending=ledger.pendingByMonth.get(key)||{total:null,knownTotal:0,knownCount:0,unknownCount:0,count:0};
+  const unavailable=ledger.unavailableByMonth.get(key)||{total:null,knownTotal:0,knownCount:0,unknownCount:0,count:0};
+  return {month:key,total:count?total:monthCoverage==='COMPLETE'?0:null,count,payers,best:payers[0]||null,coverage:monthCoverage,pendingTotal:pending.total,pendingKnownTotal:pending.knownTotal,pendingKnownCount:pending.knownCount,pendingValueUnknownCount:pending.unknownCount,pendingCount:pending.count,unavailableTotal:unavailable.total,unavailableKnownTotal:unavailable.knownTotal,unavailableKnownCount:unavailable.knownCount,unavailableValueUnknownCount:unavailable.unknownCount,unavailableCount:unavailable.count};
 }
 function passiveIncomeGoalStats(coverage={}){
   const target=passiveIncomeGoalTarget();
   const monthKeys=passiveIncomeRollingMonthKeys(new Date(), 12);
   // E6: meta, media e progresso usam somente renda recorrente; rendimentos nao recorrentes ficam a parte.
-  const allReceivedRows=dividendPremiumRows();
+  const ledger=passiveIncomeLedgerClassification();
+  const classify=globalThis.DividendIntelligence?.classifyIncomeState;
+  const allReceivedRows=ledger.confirmedRows.filter(row=>typeof classify==='function'&&classify(row)==='PAID');
+  const pendingRows=ledger.pendingRows;
+  const pendingSummary=passiveIncomeAmountSummary(pendingRows);
+  const pending12Rows=pendingRows.filter(row=>monthKeys.includes(String(row.monthKey||'').trim()));
+  const pending12Summary=passiveIncomeAmountSummary(pending12Rows);
+  const pendingCurrentRows=pendingRows.filter(row=>String(row.monthKey||'').trim()===monthKeys[monthKeys.length-1]);
+  const pendingCurrentSummary=passiveIncomeAmountSummary(pendingCurrentRows);
+  const unavailable12Rows=ledger.unavailableRows.filter(row=>monthKeys.includes(String(row.monthKey||'').trim()));
   const receivedRows=allReceivedRows.filter(row=>row.recurrence==='recorrente');
   const nonRecurringMonthKeys=new Set(passiveIncomeRollingMonthKeys(new Date(), 12));
   const nonRecurring12=allReceivedRows.filter(row=>row.recurrence==='nao_recorrente' && nonRecurringMonthKeys.has(String(row.monthKey||'').trim())).reduce((sum,row)=>sum+(Number(row.value)||0),0);
-  const matrixMonths=dividendAnnualMatrixData(receivedRows,coverage).flatMap(year=>year.months);
-  const classify=globalThis.DividendIntelligence?.classifyIncomeState;
+  const matrixMonths=dividendAnnualMatrixData(receivedRows,coverage,pendingRows,ledger.unavailableRows).flatMap(year=>year.months);
   const monthMap=new Map(monthKeys.map(key=>{
     const month=matrixMonths.find(row=>row.key===key);
     const total=month?.total;
@@ -22337,6 +22349,9 @@ function passiveIncomeGoalStats(coverage={}){
   const currentMonthKey=monthKeys[monthKeys.length-1] || '';
   const currentMonth=monthMap.get(currentMonthKey);
   const currentMonthTotal=currentMonth?.total??null;
+  const pendingTotal=pendingSummary.total;
+  const pending12=pending12Summary.total;
+  const pendingCurrentMonth=pendingCurrentSummary.total;
   const annualProjection=completeMonthCount===12&&monthlyAvg!==null?monthlyAvg*12:null;
   const progressCertified=monthlyAverageStatus==='COMPLETE'&&target>0;
   const percent=progressCertified?(monthlyAvg/target)*100:null;
@@ -22347,6 +22362,26 @@ function passiveIncomeGoalStats(coverage={}){
     target,
     hasTarget: target > 0,
     nonRecurring12,
+    pendingTotal,
+    pendingKnownTotal:pendingSummary.knownTotal,
+    pendingKnownCount:pendingSummary.knownCount,
+    pendingValueUnknownCount:pendingSummary.unknownCount,
+    pending12,
+    pending12KnownTotal:pending12Summary.knownTotal,
+    pending12KnownCount:pending12Summary.knownCount,
+    pending12ValueUnknownCount:pending12Summary.unknownCount,
+    pending12Count:pending12Rows.length,
+    pendingCurrentMonth,
+    pendingCurrentKnownTotal:pendingCurrentSummary.knownTotal,
+    pendingCurrentKnownCount:pendingCurrentSummary.knownCount,
+    pendingCurrentValueUnknownCount:pendingCurrentSummary.unknownCount,
+    pendingCount:pendingRows.length,
+    unavailable12Count:unavailable12Rows.length,
+    unavailableTotal:ledger.unavailableTotal,
+    unavailableKnownTotal:ledger.unavailableKnownTotal,
+    unavailableKnownCount:ledger.unavailableKnownCount,
+    unavailableCount:ledger.unavailableCount,
+    unavailableValueUnknownCount:ledger.unavailableValueUnknownCount,
     monthKeys,
     byMonth,
     total12,
@@ -22382,7 +22417,7 @@ function passiveIncomeGoalBlock(stats=passiveIncomeGoalStats(), projectedMonthly
     : 'Defina sua meta de renda passiva na aba Metas para ver o progresso desta seção.';
   const topTone = !hasGoal || !avgProg ? 'muted' : avgProg.prog>=100 ? 'ok' : avgProg.prog>=75 ? 'info' : avgProg.prog>=40 ? 'warn' : 'danger';
   const contextualAction = (hasGoal || stats.hasData) ? `<div class="goal-context-action-row"><button type="button" class="btn bgh goal-context-action" onclick="go('dividendos')">Ver Dividendos</button></div>` : '';
-  return `<details class="sec metas-goal-section" style="margin-bottom:8px">
+  return `${passiveIncomeReconciliationNotice(stats)}<details class="sec metas-goal-section" style="margin-bottom:8px">
     <summary>
       <div>
         <div class="sec-title">Meta de Renda Passiva</div>
@@ -22970,6 +23005,7 @@ function proventoAuditBuildRows(){
       autoKey,
       rfLinkValid:link.linked,
       rfLinkBroken:link.broken,
+      rfLinkInconsistent:link.inconsistent,
       excludedByRfLink:link.excluded,
       rfLinkReason:link.reason,
       linkedRfEvent:link.rfEvent,
@@ -23007,11 +23043,16 @@ function proventoAuditBuildRows(){
       row.statusClass='info';
       row.statusLabel='JÃ¡ contabilizado em Renda Fixa';
       row.obs=`ExcluÃ­do dos totais combinados; RF ${row.sourceEventId} prevalece.`;
+    }else if(row.rfLinkInconsistent){
+      row.status='Vínculo RF inconsistente';
+      row.statusClass='warn';
+      row.statusLabel='Vínculo de renda fixa inconsistente';
+      row.obs=`Campos divergentes no vínculo (${row.rfLinkReason||'identidade'}); mantenha em revisão.`;
     }else if(row.rfLinkBroken){
       row.status='VÃ­nculo RF nÃ£o encontrado';
       row.statusClass='warn';
       row.statusLabel='VÃ­nculo de renda fixa nÃ£o encontrado';
-      row.obs=`sourceEventId ${row.sourceEventId||'â€”'} nÃ£o existe em S.rfEvents; o provento continua contabilizado.`;
+      row.obs=`sourceEventId ${row.sourceEventId||'—'} não existe em S.rfEvents; ${fmt(row.value)} fica em revisão e fora do total confirmado.`;
     }
   });
   const rfLinkCounts=new Map();
@@ -23079,33 +23120,61 @@ function proventoConciliationCandidateScore(manualRow, rfRow){
   if(manualText && rfText && (manualText.includes(rfText) || rfText.includes(manualText))) score+=1;
   return score;
 }
-function proventoConciliationBuildRows(){
-  const rfMap=rfEventByIdMap();
-  const manualRows=dividendManualRows(rfMap);
-  const rfRows=rfPassiveIncomeRows();
+function proventoConciliationBuildRows(proventos=S.proventos||[], rfEvents=S.rfEvents||[]){
+  const rfMap=rfEventByIdMap(rfEvents);
+  const manualRows=dividendManualRows(rfMap,proventos);
+  const rfRows=rfPassiveIncomeRows(rfEvents);
+  const eventIdCounts=new Map();
+  (Array.isArray(rfEvents)?rfEvents:[]).forEach(event=>{
+    const id=String(event?.id||'').trim();
+    if(id) eventIdCounts.set(id,(eventIdCounts.get(id)||0)+1);
+  });
+  const validLinkCounts=new Map();
+  manualRows.forEach(row=>{
+    if(row.rfLinkValid && row.sourceEventId) validLinkCounts.set(row.sourceEventId,(validLinkCounts.get(row.sourceEventId)||0)+1);
+  });
   const rows=manualRows.map(row=>{
-    const candidate=(row.rfLinkValid || row.rfLinkBroken) ? null : rfRows
-      .filter(r=>String(r.id||'').trim())
+    const rfLinkReused=row.rfLinkValid && (validLinkCounts.get(row.sourceEventId)||0)>1;
+    const candidates=(row.rfLinkValid || row.rfLinkBroken || row.rfLinkInconsistent) ? [] : rfRows
       .map(r=>({row:r, score:proventoConciliationCandidateScore(row, r)}))
-      .sort((a,b)=>b.score-a.score || (b.row.date||'').localeCompare(a.row.date||'') || a.row.ticker.localeCompare(b.row.ticker,'pt-BR'))[0] || null;
-    const candidateRow=candidate && candidate.score>=6 ? candidate.row : null;
-    const candidateScore=candidate && candidate.score>=6 ? candidate.score : 0;
-    const group=row.rfLinkValid ? 'linked' : row.rfLinkBroken ? 'broken' : candidateRow ? 'possible' : 'unlinked';
-    const candidateNote=candidateRow ? `Possível duplicidade — revisão manual necessária. Candidato RF ${candidateRow.ticker||'---'} em ${candidateRow.date||'---'} por ${fmt(candidateRow.value)}.` : '';
+      .filter(item=>item.score>=6)
+      .sort((a,b)=>b.score-a.score || (b.row.date||'').localeCompare(a.row.date||'') || a.row.ticker.localeCompare(b.row.ticker,'pt-BR'));
+    const candidateIds=candidates.map(item=>String(item.row.rfEvent?.id||item.row.id)).sort();
+    const candidateIdsReliable=candidates.length>0 && candidates.every(item=>{
+      const id=String(item.row.rfEvent?.id||item.row.id||'').trim();
+      return !!id && eventIdCounts.get(id)===1;
+    });
+    const reviewedIds=Array.isArray(row.raw?.rfReconciliationCandidateIds) ? row.raw.rfReconciliationCandidateIds.map(String).sort() : [];
+    const explicitlyDistinct=String(row.raw?.rfReconciliationDecision||'').trim().toUpperCase()==='DISTINCT'
+      && candidateIdsReliable && JSON.stringify(candidateIds)===JSON.stringify(reviewedIds);
+    const candidate=candidates[0]||null;
+    const candidateRow=explicitlyDistinct ? null : candidate?.row||null;
+    const candidateScore=explicitlyDistinct ? 0 : candidate?.score||0;
+    const group=rfLinkReused || row.rfLinkBroken || row.rfLinkInconsistent ? 'broken' : row.rfLinkValid ? 'linked' : candidateRow ? 'possible' : 'unlinked';
+    const candidateValue=candidateRow?.value===null||candidateRow?.value===undefined?'valor indisponível':fmt(candidateRow.value);
+    const candidateNote=candidateRow ? `Possível duplicidade — revisão manual necessária. Candidato RF ${candidateRow.ticker||'---'} em ${candidateRow.date||'---'} por ${candidateValue}.` : '';
     return {
       ...row,
+      rfLinkReused,
       rfCandidate:candidateRow,
+      rfCandidateCount:explicitlyDistinct ? 0 : candidates.length,
+      rfCandidateIds:candidateIds,
+      rfCandidateIdsReliable:candidateIdsReliable,
       rfCandidateScore:candidateScore,
       conciliationGroup:group,
-      conciliationNote:row.rfLinkValid
+      conciliationNote:rfLinkReused
+        ? `Mais de um provento manual aponta para o evento RF ${row.sourceEventId}; revise antes de confirmar o recebimento.`
+        : row.rfLinkValid
         ? 'Já contabilizado em Renda Fixa'
-        : row.rfLinkBroken
+        : row.rfLinkInconsistent
+          ? `Vínculo RF inconsistente (${row.rfLinkConflict||'campos divergentes'}). Confirme os registros antes de usar o total.`
+          : row.rfLinkBroken
           ? `Vínculo de renda fixa não encontrado${row.sourceEventId ? `. sourceEventId ${row.sourceEventId} não existe em S.rfEvents.` : '.'}`
           : candidateRow
             ? candidateNote
             : 'Sem vínculo RF. O lançamento continua contando normalmente.',
-      conciliationLabel:row.rfLinkValid ? 'Vinculado corretamente' : row.rfLinkBroken ? 'Vínculo quebrado' : candidateRow ? 'Possível duplicidade' : 'Sem vínculo',
-      conciliationTone:row.rfLinkValid ? 'ok' : row.rfLinkBroken || candidateRow ? 'warn' : 'muted'
+      conciliationLabel:rfLinkReused ? 'Vínculo reutilizado' : row.rfLinkValid ? 'Vinculado corretamente' : row.rfLinkInconsistent ? 'Vínculo inconsistente' : row.rfLinkBroken ? 'Vínculo quebrado' : candidateRow ? 'Possível duplicidade' : 'Sem vínculo',
+      conciliationTone:row.rfLinkValid && !rfLinkReused ? 'ok' : row.rfLinkBroken || row.rfLinkInconsistent || rfLinkReused || candidateRow ? 'warn' : 'muted'
     };
   });
   const summary={
@@ -23218,6 +23287,10 @@ function confirmProventoRfLink(auditId, rfEventId){
     toast('Selecione um evento de renda fixa valido.', '#fbbf24');
     return;
   }
+  if(event.incomeValueEvidence?.known===false){
+    toast('O valor líquido deste evento RF não está comprovado; revise os valores antes de vincular.', '#fbbf24');
+    return;
+  }
   const ok=confirm(`Vincular este provento manual ao evento RF ${event.ticker||event.id} de ${event.date||'data nao informada'}?\n\nO provento continuara visivel, mas nao entrara mais nos totais combinados.`);
   if(!ok) return;
   const list=[...(S.proventos||[])];
@@ -23227,6 +23300,8 @@ function confirmProventoRfLink(auditId, rfEventId){
   current.dedupeStatus='linked-rf';
   current.excludedFromIncomeTotals=true;
   current.dedupeLinkedAt=new Date().toISOString();
+  delete current.rfReconciliationDecision;
+  delete current.rfReconciliationReviewedAt;
   const note=String(S.proventoRfLinkModal?.note||'').trim();
   if(note) current.dedupeNote=note;
   else delete current.dedupeNote;
@@ -23254,11 +23329,51 @@ function unlinkProventoRfEvent(auditId){
   delete current.excludedFromIncomeTotals;
   delete current.dedupeLinkedAt;
   delete current.dedupeNote;
+  delete current.rfReconciliationDecision;
+  delete current.rfReconciliationReviewedAt;
   list[row.auditIndex]=current;
   S.proventos=list;
   save();
   render();
   toast('Vinculo com Renda Fixa desfeito.');
+}
+function confirmProventoRfDistinct(auditId){
+  if(!canEditFromThisTab('confirmar eventos de renda distintos')) return;
+  const row=proventoAuditFindRow(auditId);
+  const candidate=proventoConciliationBuildRows().rows.find(item=>proventoAuditEntryId(item.raw,item.index)===String(auditId||''));
+  if(!row || row.auditIndex==null || candidate?.conciliationGroup!=='possible'){
+    toast('Nao foi possivel localizar este provento.', '#fbbf24');
+    return;
+  }
+  if(candidate.rfCandidateCount!==1){
+    toast('Há mais de um candidato de renda fixa. Vincule o evento correto antes de confirmar que são distintos.', '#fbbf24');
+    return;
+  }
+  if(candidate.rfCandidateIdsReliable!==true){
+    toast('O candidato RF não tem ID de evento confiável. Corrija a origem antes de registrar a decisão.', '#fbbf24');
+    return;
+  }
+  const ok=confirm(`Confirmar os registros como eventos distintos?\n\nA confirmação mantém os dois eventos nos totais recebidos. Nenhum vínculo será criado. Use somente após conferir a origem dos registros.`);
+  if(!ok) return;
+  const list=[...(S.proventos||[])];
+  const current={...(list[row.auditIndex]||{})};
+  current.rfReconciliationDecision='DISTINCT';
+  current.rfReconciliationCandidateIds=candidate.rfCandidateIds;
+  current.rfReconciliationReviewedAt=new Date().toISOString();
+  list[row.auditIndex]=current;
+  const previous=S.proventos;
+  S.proventos=list;
+  S.proventoRfLinkModal=null;
+  try{
+    if(save()===false){ S.proventos=previous; toast('Nao foi possivel salvar a revisao. Nenhum evento foi removido.', '#f87171'); return; }
+  }catch(error){
+    S.proventos=previous;
+    debugError('confirmProventoRfDistinct save failed:',error);
+    toast('Nao foi possivel salvar a revisao. Nenhum evento foi removido.', '#f87171');
+    return;
+  }
+  render();
+  toast('Evento distinto registrado; ambos permanecem contabilizados.');
 }
 function proventoRfLinkCandidateScore(row, rfRow){
   let score=0;
@@ -23298,10 +23413,10 @@ function renderProventoRfLinkModal(){
           ${linkedCount>0?`<span class="note-pill">${linkedCount} vinculo${linkedCount===1?'':'s'} existente${linkedCount===1?'':'s'}</span>`:''}
         </div>
         <div style="font-size:12px;color:#94a3b8;line-height:1.35">${esc(r.name||r.note||'Renda Fixa')}</div>
-        <div style="font-size:11px;color:#64748b;margin-top:4px">${esc(r.note||'')} - Liquido ${fmt(r.value)} - Bruto ${fmt(r.grossValue ?? r.value)}</div>
+        <div style="font-size:11px;color:#64748b;margin-top:4px">${esc(r.note||'')} - Líquido ${r.value==null?'indisponível':fmt(r.value)} - Bruto ${r.grossValue==null?'indisponível':fmt(r.grossValue)}</div>
         <div style="font-size:10px;color:${score>=4?'#6ee7b7':'#94a3b8'};margin-top:5px">${hint}</div>
       </div>
-      <button class="btn bp" style="min-height:34px;padding:7px 10px" onclick="confirmProventoRfLink(${JSON.stringify(row.auditId)}, ${JSON.stringify(r.id)})">Vincular</button>
+      ${r.incomeValueKnown===false?'<span class="note-pill warn">Valor líquido indisponível</span>':`<button class="btn bp" style="min-height:34px;padding:7px 10px" onclick="confirmProventoRfLink(${JSON.stringify(row.auditId)}, ${JSON.stringify(r.rfEvent?.id||r.id)})">Vincular</button>`}
     </div>`;
   }).join('') : '<div class="premium-empty">Nenhum evento de renda fixa encontrado para a busca.</div>';
   return `<div class="note-overlay" role="dialog" aria-modal="true" onclick="if(event.target===this) closeProventoRfLinkModal()">
@@ -23333,11 +23448,13 @@ function renderProventoRfLinkAuditPanel(){
   const body=audit.rows.length ? audit.rows.map(row=>{
     const actionHtml=row.conciliationGroup==='broken'
       ? `<button class="btn bgh" style="min-height:34px;padding:7px 10px;font-size:11px" onclick="unlinkProventoRfEvent(${JSON.stringify(row.auditId)})">Desfazer vínculo</button>`
-      : `<button class="btn bgh" style="min-height:34px;padding:7px 10px;font-size:11px" onclick="openProventoRfLinkModal(${JSON.stringify(row.auditId)})">Vincular com renda fixa</button>`;
-    const label=row.conciliationGroup==='broken'
+      : `<div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn bgh" style="min-height:34px;padding:7px 10px;font-size:11px" onclick="openProventoRfLinkModal(${JSON.stringify(row.auditId)})">Vincular com renda fixa</button>${row.rfCandidateCount===1?`<button class="btn bgh" style="min-height:34px;padding:7px 10px;font-size:11px" onclick="confirmProventoRfDistinct(${JSON.stringify(row.auditId)})">Confirmar evento distinto</button>`:'<span class="note-pill warn">Mais de um candidato: vincule o evento correto</span>'}</div>`;
+    const label=row.rfLinkInconsistent ? 'Vínculo inconsistente' : row.conciliationGroup==='broken'
       ? 'Vínculo quebrado'
       : 'Possível duplicidade';
-    const meta=row.conciliationGroup==='broken'
+    const meta=row.rfLinkInconsistent
+      ? `${row.rfLinkConflict||'campos divergentes'} · revisão necessária`
+      : row.conciliationGroup==='broken'
       ? `RF ${esc(row.sourceEventId||'---')} não localizado`
       : `Candidato RF ${esc(row.rfCandidate?.ticker||'---')} · ${esc(row.rfCandidate?.date||'---')} · ${fmt(row.rfCandidate?.value||0)}`;
     return `<div class="prov-review-item">
@@ -23358,7 +23475,7 @@ function renderProventoRfLinkAuditPanel(){
         <span class="note-pill">${esc(row.source||'---')}</span>
         <span class="note-pill">${esc(meta)}</span>
       </div>
-      ${row.conciliationGroup==='possible' ? `<div class="prov-review-flag"><strong>Possível duplicidade</strong> — revisão manual necessária.</div>` : ''}
+      ${row.conciliationGroup==='possible' ? `<div class="prov-review-flag"><strong>Possível duplicidade</strong> — ${fmt(row.value)} fica fora do total confirmado e da renda recorrente até revisão.</div>` : ''}
     </div>`;
   }).join('') : '<div class="prov-review-empty">Nenhuma revisão pendente.</div>';
   return `<div class="prov-review-shell">
@@ -28594,22 +28711,46 @@ function readRenderCycleReportCache(key, factory){
 // SM189.77F: sem registro e cobertura incompleta é "sem histórico comprovado", nunca R$ 0,00 (UNKNOWN != ZERO).
 function reportsIncomeKpi(data){
   const cov=Number(data.income?.completeMonthCount)||0;
-  const records=Number(data.proventosCount)||0;
+  const records=Number(data.incomePeriodRecordCount??data.proventosCount)||0;
+  const pendingKnownTotal=Number(data.incomePeriodPendingKnownTotal)||0;
+  const pendingKnownCount=Number(data.incomePeriodPendingKnownCount)||0;
+  const pendingCount=Number(data.incomePeriodPendingCount)||0;
+  const pendingValueUnknownCount=Number(data.incomePeriodPendingValueUnknownCount)||0;
+  const unavailableKnownTotal=Number(data.incomePeriodUnavailableKnownTotal)||0;
+  const unavailableKnownCount=Number(data.incomePeriodUnavailableKnownCount)||0;
+  const unavailableCount=Number(data.incomePeriodUnavailableCount)||0;
+  const unavailableUnknownCount=Number(data.incomePeriodUnavailableValueUnknownCount)||0;
   if(!records && cov<12) return {value:'—', state:'Sem histórico comprovado'};
   if(!records) return {value:fmt(0), state:'Zero conhecido: cobertura completa'};
-  return {value:fmt(data.incomePeriodTotal), state: cov>=12 ? 'Confirmado' : 'Registrado · cobertura parcial'};
+  const pendingNote=pendingCount?passiveIncomePendingSummaryText({pendingCount,pendingKnownTotal,pendingKnownCount,pendingValueUnknownCount}):'';
+  const unavailableParts=[];
+  if(unavailableKnownCount) unavailableParts.push(`${fmt(unavailableKnownTotal)} com valor conhecido`);
+  if(unavailableUnknownCount) unavailableParts.push(`${unavailableUnknownCount} valor(es) sem quantia conhecida`);
+  const unavailableNote=unavailableCount?`${unavailableParts.join(' + ')||`${unavailableCount} item(ns) sem classificação`} indisponível(is)`:'';
+  const review=[pendingNote,unavailableNote].filter(Boolean).join(' · ');
+  const confirmedCount=Number(data.incomePeriodConfirmedRecordCount)||0;
+  const value=confirmedCount===0&&(pendingCount||unavailableCount)?'—':fmt(data.incomePeriodTotal);
+  return {value, state:review?`Subtotal confirmado · ${review}`:cov>=12 ? 'Confirmado' : 'Registrado · cobertura parcial'};
 }
 function reportsSnapshot(){
   return readRenderCycleReportCache('reportsSnapshot', ()=>{
     const portfolio=cx();
     const income=passiveIncomeGoalStats();
+    const ledger=passiveIncomeLedgerClassification();
     const fixed=rfIntelligenceSnapshot();
     const audit=dataAuditSnapshot();
     const filteredProventos=(S.proventos||[]).filter(p=>reportsDateAllowed(p.date));
     const filteredAportes=(S.aportes||[]).filter(a=>reportsDateAllowed(a.date));
     const pendingReconciliationCount=filteredAportes.filter(isReconciliationPendingMovement).length;
     const confirmedAportes=filteredAportes.filter(a=>!isReconciliationPendingMovement(a));
-    const incomePeriodTotal=filteredProventos.reduce((sum,item)=>sum+(Number.isFinite(Number(item?.value))?Number(item.value):0),0);
+    const classify=globalThis.DividendIntelligence?.classifyIncomeState;
+    const incomePeriodRows=ledger.confirmedRows.filter(row=>typeof classify==='function'&&classify(row)==='PAID'&&reportsDateAllowed(row.date));
+    const incomePeriodTotal=incomePeriodRows.reduce((sum,item)=>sum+(Number.isFinite(Number(item?.value))?Number(item.value):0),0);
+    const pendingPeriodRows=ledger.pendingRows.filter(row=>reportsDateAllowed(row.date));
+    const incomePeriodPendingSummary=passiveIncomeAmountSummary(pendingPeriodRows);
+    const unavailablePeriodRows=ledger.unavailableRows.filter(row=>reportsDateAllowed(row.date));
+    const incomePeriodUnavailableSummary=passiveIncomeAmountSummary(unavailablePeriodRows);
+    const incomePeriodRecordCount=incomePeriodRows.length+pendingPeriodRows.length+unavailablePeriodRows.length;
     const movementCounts=confirmedAportes.reduce((counts,movement)=>{
       const operation=String(movement?.movementKind||movement?.kind||movement?.operation||movement?.op||'').trim().toLowerCase();
       const type=String(movement?.type||movement?.asset_type||'').trim().toLowerCase();
@@ -28628,6 +28769,18 @@ function reportsSnapshot(){
       portfolio,
       income,
       incomePeriodTotal,
+      incomePeriodConfirmedRecordCount:incomePeriodRows.length,
+      incomePeriodPendingTotal:incomePeriodPendingSummary.total,
+      incomePeriodPendingKnownTotal:incomePeriodPendingSummary.knownTotal,
+      incomePeriodPendingKnownCount:incomePeriodPendingSummary.knownCount,
+      incomePeriodPendingValueUnknownCount:incomePeriodPendingSummary.unknownCount,
+      incomePeriodPendingCount:pendingPeriodRows.length,
+      incomePeriodUnavailableTotal:incomePeriodUnavailableSummary.total,
+      incomePeriodUnavailableKnownTotal:incomePeriodUnavailableSummary.knownTotal,
+      incomePeriodUnavailableKnownCount:incomePeriodUnavailableSummary.knownCount,
+      incomePeriodUnavailableCount:unavailablePeriodRows.length,
+      incomePeriodUnavailableValueUnknownCount:incomePeriodUnavailableSummary.unknownCount,
+      incomePeriodRecordCount,
       fixed,
       audit,
       assetsCount:(S.assets||[]).length,
@@ -28840,6 +28993,10 @@ function reportSummaryCsv(){
     [data.portfolio.appliedComplete===false?'Subtotal conhecido (parcial)':'Valor aplicado',reportNumber(data.portfolio.appliedComplete===false?data.portfolio.tIKnownSubtotal:data.portfolio.tI)],
     ['Ganho/perda de capital',reportNumber(data.portfolio.tG)],
     ['Renda passiva média 12M',reportNumber(data.income.monthlyAvg)],
+    ['Renda recebida confirmada no período',reportNumber(data.incomePeriodTotal)],
+    ['Renda em revisão',reportNumber(data.incomePeriodPendingTotal)],
+    ['Renda indisponível (valores conhecidos)',reportNumber(data.incomePeriodUnavailableTotal)],
+    ['Valores indisponíveis sem base numérica',data.incomePeriodUnavailableValueUnknownCount],
     ['Quantidade de ativos',data.assetsCount],
     ['Proventos no período',data.proventosCount],
     ['Títulos de renda fixa',data.fixedCount],
@@ -32350,7 +32507,7 @@ function dashboardPassiveIncomePanel(data){
     <div class="dash-income-grid">
       <div class="dash-income-main">
         <div class="premium-metrics">
-          ${dashboardMetricCard(dashboardMetricIcon('cash'),'Recebido no mês',passiveIncomeValue(monthReceived),recent.coverage==='COMPLETE'?'Mês completo confirmado':recent.coverage==='PARTIAL'?'':'Cobertura desconhecida','#34d399','rgba(52,211,153,.14)')}
+          ${dashboardMetricCard(dashboardMetricIcon('cash'),'Recebido no mês',passiveIncomeValue(monthReceived),recent.pendingCount?passiveIncomePendingSummaryText(recent):recent.coverage==='COMPLETE'?'Mês completo confirmado':recent.coverage==='PARTIAL'?'':'Cobertura desconhecida','#34d399','rgba(52,211,153,.14)')}
           ${dashboardMetricCard(dashboardMetricIcon('bars'),'Média 12 meses',passiveIncomeValue(monthlyAvg),`Meses completos: ${income.completeMonthCount??0}/12`,'#60a5fa','rgba(96,165,250,.14)')}
           ${dashboardMetricCard(dashboardMetricIcon('target'),'Meta mensal',target>0?fmt(target):'—',target>0?'Meta configurada na aba Metas':'Defina a meta para acompanhar progresso',target>0?'#60a5fa':'#94a3b8','rgba(96,165,250,.14)')}
           ${dashboardMetricCard(dashboardMetricIcon('flag'),'Falta para meta — média 12M',passiveIncomeValue(goalReached),!target?'Sem meta definida':goalReached===null?'Indisponível · exige 12 meses completos':goalReached>0?'Valor restante para atingir a meta':'Meta atingida',goalReached>0?'#fbbf24':goalReached===null?'#94a3b8':'#34d399',goalReached>0?'rgba(251,191,36,.14)':'rgba(52,211,153,.14)')}
@@ -33829,7 +33986,7 @@ function rendaFixaTab(){
 
   return `<div class="rf-page premium-rf-page">
     <div class="premium-rf-header">
-      <div><div class="premium-rf-kicker">Carteira · acompanhamento</div><h1 class="premium-rf-title">Renda Fixa</h1><div class="premium-rf-subtitle">Visão consolidada das posições, vencimentos e movimentações.</div></div>
+      <div><div class="premium-rf-kicker">Carteira · acompanhamento</div><h1 class="premium-rf-title">Renda Fixa</h1><div class="premium-rf-subtitle">Visão consolidada das posições, vencimentos e movimentações.</div>${passiveIncomeReconciliationNotice()}</div>
       <div class="premium-rf-header-actions">
         <button type="button" class="btn bs ds-button ds-button--secondary" onclick="openQuickMovement('renda-fixa')">Atualizar valor</button>
         <button type="button" class="btn bp ds-button ds-button--primary" onclick="openQuickMovement('renda-fixa')">+ Nova aplicação</button>
@@ -35416,7 +35573,7 @@ function dashboardIncomePanel(data){
     <div class="dashboard-income-card">
       <div class="dashboard-income-header"><div><div class="premium-panel-title">Renda passiva</div><div class="premium-panel-sub">Recebido no mês, média 12M e meta mensal</div></div><div class="premium-panel-badge">${esc(monthLabel)}</div></div>
       <div class="dashboard-income-grid"><div class="premium-metrics">
-        ${dashboardMetricCard(dashboardMetricIcon('cash'),'Recebido no mês',passiveIncomeValue(monthReceived),recent.coverage==='COMPLETE'?'Mês completo confirmado':recent.coverage==='PARTIAL'?'':'Cobertura desconhecida','#34d399','rgba(52,211,153,.14)')}
+        ${dashboardMetricCard(dashboardMetricIcon('cash'),'Recebido no mês',passiveIncomeValue(monthReceived),recent.pendingCount?passiveIncomePendingSummaryText(recent):recent.coverage==='COMPLETE'?'Mês completo confirmado':recent.coverage==='PARTIAL'?'':'Cobertura desconhecida','#34d399','rgba(52,211,153,.14)')}
         ${dashboardMetricCard(dashboardMetricIcon('bars'),'Média 12 meses',passiveIncomeValue(monthlyAvg),`Meses completos: ${income.completeMonthCount??0}/12`,'#60a5fa','rgba(96,165,250,.14)')}
         ${dashboardMetricCard(dashboardMetricIcon('target'),'Meta mensal',target>0?fmt(target):'—',target>0?'Meta configurada na aba Metas':'Defina a meta para acompanhar progresso',target>0?'#60a5fa':'#94a3b8','rgba(96,165,250,.14)')}
         ${dashboardMetricCard(dashboardMetricIcon('flag'),'Falta para meta — média 12M',passiveIncomeValue(goalReached),!target?'Sem meta definida':goalReached===null?'Indisponível · exige 12 meses completos':goalReached>0?'Valor restante para atingir a meta':'Meta atingida',goalReached>0?'#fbbf24':goalReached===null?'#94a3b8':'#34d399',goalReached>0?'rgba(251,191,36,.14)':'rgba(52,211, 153,.14)')}
@@ -37564,30 +37721,85 @@ function allocationGoalModal(){
   </div>`;
 }
 
-function rfEventByIdMap(){
+function rfEventByIdMap(events=S.rfEvents||[]){
   const map=new Map();
-  normalizeRfEvents(S.rfEvents||[]).forEach(event=>{
+  const normalized=(Array.isArray(events)?events:[]).map(raw=>({...rfIncomeEventEntry(raw),incomeValueEvidence:rfIncomeNetEvidence(raw)}));
+  const counts=new Map();
+  normalized.forEach(event=>{
     const id=String(event?.id||'').trim();
-    if(id) map.set(id,event);
+    if(id) counts.set(id,(counts.get(id)||0)+1);
+  });
+  map.duplicateIds=new Set([...counts].filter(([,count])=>count>1).map(([id])=>id));
+  normalized.forEach(event=>{
+    const id=String(event?.id||'').trim();
+    if(id && !map.has(id)) map.set(id,event);
   });
   return map;
+}
+function rfDividendLinkConflict(provento, rfEvent){
+  if(!provento || !rfEvent) return '';
+  const manualTicker=String(provento.ticker||'').trim().toUpperCase();
+  const rfTicker=String(rfEvent.ticker||'').trim().toUpperCase();
+  if(manualTicker && rfTicker && manualTicker!==rfTicker) return 'TICKER_MISMATCH';
+  const manualDate=inputDateValue(provento.date||'');
+  const rfDate=inputDateValue(rfEvent.date||'');
+  if(manualDate && rfDate && manualDate!==rfDate) return 'DATE_MISMATCH';
+  const manualInput=provento.value;
+  const manualValueKnown=manualInput!==undefined&&manualInput!==null&&String(manualInput).trim()!==''&&Number.isFinite(Number(manualInput));
+  if(!manualValueKnown) return 'MANUAL_VALUE_UNKNOWN';
+  const manualValue=Number(manualInput);
+  const incomeEvidence=rfEventIncomeValueEvidence(rfEvent);
+  if(!incomeEvidence.known) return 'RF_NET_VALUE_UNKNOWN';
+  const rfValue=Number(incomeEvidence.value);
+  if(provento.value!=null && provento.value!=='' && Number.isFinite(manualValue)
+    && incomeEvidence.known && Math.abs(manualValue-rfValue)>=0.01) return 'VALUE_MISMATCH';
+  return '';
+}
+function rfDistinctDecisionMatchesCurrentEvents(provento, eventIds, rfEvents=S.rfEvents||[]){
+  if(String(provento?.rfReconciliationDecision||'').trim().toUpperCase()!=='DISTINCT') return false;
+  const reviewed=Array.isArray(provento?.rfReconciliationCandidateIds) ? provento.rfReconciliationCandidateIds.map(String).sort() : [];
+  const current=(Array.isArray(eventIds)?eventIds:[]).map(String).sort();
+  const idCounts=new Map();
+  (Array.isArray(rfEvents)?rfEvents:[]).forEach(event=>{
+    const id=String(event?.id||'').trim();
+    if(id) idCounts.set(id,(idCounts.get(id)||0)+1);
+  });
+  return current.length>0
+    && current.every(id=>!!id&&idCounts.get(id)===1)
+    && reviewed.length===current.length
+    && reviewed.every(id=>!!id)
+    && JSON.stringify(reviewed)===JSON.stringify(current);
+}
+function rfIncomePossibleMatches(provento, events){
+  const ticker=String(provento?.ticker||'').trim().toUpperCase();
+  const date=inputDateValue(provento?.date||'');
+  const manualValue=provento?.value;
+  const manualValueKnown=manualValue!==undefined&&manualValue!==null&&String(manualValue).trim()!==''&&Number.isFinite(Number(manualValue));
+  const value=manualValueKnown?Number(manualValue):null;
+  if(!ticker||!date||(manualValueKnown&&value<0)) return [];
+  return (Array.isArray(events)?events:[]).filter(event=>{
+    if(!['juros','resgate_parcial','resgate_total'].includes(normalizeRfEventType(event))
+      || String(event?.ticker||'').trim().toUpperCase()!==ticker
+      || inputDateValue(event?.date||'')!==date) return false;
+    const evidence=rfEventIncomeValueEvidence(event);
+    return !manualValueKnown || !evidence.known || Math.abs(evidence.value-rfEventNumber(value))<0.01;
+  });
 }
 function rfDividendReconciliationStatus(provento, rfEvents){
   const sourceKind=String(provento?.sourceEventKind||'').trim().toLowerCase();
   const sourceId=String(provento?.sourceEventId||'').trim();
   const events=Array.isArray(rfEvents) ? rfEvents : [];
+  if(String(provento?.rfReconciliationDecision||'').toUpperCase()==='DISTINCT' && sourceKind==='rf'&&sourceId) return 'INCONSISTENT_LINK';
   if(sourceKind==='rf' && sourceId){
-    return events.some(event=>String(event?.id||'').trim()===sourceId)
-      ? 'LINKED'
-      : 'BROKEN_LINK';
+    const matches=events.filter(item=>String(item?.id||'').trim()===sourceId);
+    if(matches.length!==1) return matches.length?'INCONSISTENT_LINK':'BROKEN_LINK';
+    const event=matches[0];
+    return rfDividendLinkConflict(provento,event) ? 'INCONSISTENT_LINK' : 'LINKED';
   }
-  const ticker=String(provento?.ticker||'').trim().toUpperCase();
-  const date=inputDateValue(provento?.date||'');
-  const value=rfEventNumber(provento?.value);
-  const possible=events.some(event=>normalizeRfEventType(event)==='juros'
-    && String(event?.ticker||'').trim().toUpperCase()===ticker
-    && inputDateValue(event?.date||'')===date
-    && rfEventNumber(event?.netValue)===value);
+  const matches=rfIncomePossibleMatches(provento,events);
+  const possible=matches.length>0;
+  const matchingIds=matches.map(event=>String(event?.id||'').trim()).filter(Boolean);
+  if(rfDistinctDecisionMatchesCurrentEvents(provento,matchingIds,events)) return 'DISTINCT_CONFIRMED';
   if(sourceKind==='rf' || String(provento?.type||'').trim()==='Juros de Renda Fixa') return possible ? 'POSSIBLE_DUPLICATE' : 'UNLINKED';
   return possible ? 'POSSIBLE_DUPLICATE' : 'UNLINKED';
 }
@@ -37603,14 +37815,20 @@ function manualIncomeRfLinkStatus(row, rfMap=rfEventByIdMap()){
   const sourceEventId=String(row?.sourceEventId||'').trim();
   const hasRfIntent=sourceEventKind==='rf' && !!sourceEventId;
   const rfEvent=hasRfIntent ? (rfMap.get(sourceEventId)||null) : null;
-  const linked=!!rfEvent;
-  const broken=hasRfIntent && !linked;
+  const duplicateRfId=hasRfIntent && rfMap.duplicateIds?.has(sourceEventId);
+  const distinctWithLink=String(row?.rfReconciliationDecision||'').toUpperCase()==='DISTINCT'&&hasRfIntent;
+  const conflict=distinctWithLink ? 'CONFLICTING_DISTINCT_DECISION' : duplicateRfId ? 'DUPLICATE_RF_EVENT_ID' : rfEvent ? rfDividendLinkConflict(row,rfEvent) : '';
+  const linked=!!rfEvent && !conflict;
+  const inconsistent=!!rfEvent && !!conflict;
+  const broken=hasRfIntent && !rfEvent;
   return {
     linked,
     broken,
+    inconsistent,
+    conflict,
     excluded:linked,
     rfEvent,
-    reason:linked ? 'JÃ¡ contabilizado em Renda Fixa' : broken ? 'VÃ­nculo de renda fixa nÃ£o encontrado' : ''
+    reason:linked ? 'JÃ¡ contabilizado em Renda Fixa' : inconsistent ? `VÃ­nculo RF inconsistente: ${conflict}` : broken ? 'VÃ­nculo de renda fixa nÃ£o encontrado' : ''
   };
 }
 function rfReconciliationText(value, fallback){
@@ -37624,41 +37842,72 @@ function rfReconciliationSnapshot(rfEvents, proventos){
   const linkedPairs=[];
   const rfEventsWithoutProvento=[];
   const brokenLinks=[];
+  const inconsistentLinks=[];
   const possibleDuplicates=[];
+  const distinctConfirmed=[];
   const legacyUnlinked=[];
   const proventoOnly=[];
   const eventBySourceId=new Map();
   events.forEach(event=>{
     const id=String(event?.id||'').trim();
-    if(id) eventBySourceId.set(id, event);
+    if(id && !eventBySourceId.has(id)) eventBySourceId.set(id, event);
   });
+  const eventIdCounts=new Map();
+  events.forEach(event=>{
+    const id=String(event?.id||'').trim();
+    if(id) eventIdCounts.set(id,(eventIdCounts.get(id)||0)+1);
+  });
+  const ambiguousEventIds=new Set([...eventIdCounts].filter(([,count])=>count>1).map(([id])=>id));
+  ambiguousEventIds.forEach(id=>eventBySourceId.delete(id));
+  const duplicateEventIds=[...ambiguousEventIds].sort();
   provs.forEach(provento=>{
     const sourceKind=String(provento?.sourceEventKind||'').trim().toLowerCase();
     const sourceId=String(provento?.sourceEventId||'').trim();
     if(sourceKind==='rf' && sourceId){
       const matched=eventBySourceId.get(sourceId)||null;
-      if(matched) linkedPairs.push({provento, rfEvent:matched});
-      else brokenLinks.push({provento, sourceId});
+      const distinctDecision=String(provento?.rfReconciliationDecision||'').trim().toUpperCase()==='DISTINCT';
+      const linkConflict=distinctDecision?'CONFLICTING_DISTINCT_DECISION':ambiguousEventIds.has(sourceId)?'DUPLICATE_RF_EVENT_ID':matched?rfDividendLinkConflict(provento,matched):'';
+      if(ambiguousEventIds.has(sourceId)) inconsistentLinks.push({provento,sourceId,rfEvent:null,conflict:linkConflict});
+      else if(!matched) brokenLinks.push({provento, sourceId});
+      else if(linkConflict) inconsistentLinks.push({provento,sourceId,rfEvent:matched,conflict:linkConflict});
+      else linkedPairs.push({provento, rfEvent:matched});
       return;
     }
-    const ticker=String(provento?.ticker||'').trim().toUpperCase();
-    const date=inputDateValue(provento?.date||'');
-    const value=rfEventNumber(provento?.value);
-    const matches=events.filter(event=>normalizeRfEventType(event)==='juros'
-      && String(event?.ticker||'').trim().toUpperCase()===ticker
-      && inputDateValue(event?.date||'')===date
-      && rfEventNumber(event?.netValue)===value);
+    const matches=rfIncomePossibleMatches(provento,events);
+    if(rfDistinctDecisionMatchesCurrentEvents(provento,matches.map(event=>String(event?.id||'').trim()).filter(Boolean),events)){
+      distinctConfirmed.push(provento);
+      return;
+    }
     const hasRfIntent=sourceKind==='rf' || String(provento?.type||provento?.eventType||'').trim().toUpperCase().includes('JUROS');
-    if(matches.length>1) possibleDuplicates.push({provento, matches});
+    if(matches.length) possibleDuplicates.push({provento, matches});
     else if(hasRfIntent) legacyUnlinked.push(provento);
     else proventoOnly.push(provento);
   });
+  const linkedByEventId=new Map();
+  linkedPairs.forEach(pair=>{
+    const id=String(pair.rfEvent?.id||'').trim();
+    if(id) linkedByEventId.set(id,(linkedByEventId.get(id)||0)+1);
+  });
+  const reusedEventIds=new Set([...linkedByEventId].filter(([,count])=>count>1).map(([id])=>id));
+  if(reusedEventIds.size){
+    const reusedPairs=linkedPairs.filter(pair=>reusedEventIds.has(String(pair.rfEvent?.id||'').trim()));
+    for(let index=linkedPairs.length-1;index>=0;index--){
+      if(reusedEventIds.has(String(linkedPairs[index].rfEvent?.id||'').trim())) linkedPairs.splice(index,1);
+    }
+    reusedPairs.forEach(pair=>inconsistentLinks.push({...pair,sourceId:String(pair.rfEvent?.id||'').trim(),conflict:'MULTIPLY_REUSED_LINK'}));
+  }
   const linkedEventIds=new Set(linkedPairs.map(pair=>String(pair.rfEvent?.id||'').trim()).filter(Boolean));
+  const reviewedEventIds=new Set([
+    ...possibleDuplicates.flatMap(item=>item.matches.map(event=>String(event?.id||'').trim()).filter(Boolean)),
+    ...distinctConfirmed.flatMap(provento=>rfIncomePossibleMatches(provento,events).map(event=>String(event?.id||'').trim()).filter(Boolean))
+  ]);
   events.forEach(event=>{
     const id=String(event?.id||'').trim();
-    if(id && linkedEventIds.has(id)) return;
-    const isJuros=normalizeRfEventType(event)==='juros';
-    if(String(event?.sourceKind||'').trim().toLowerCase()==='rf' || isJuros) rfEventsWithoutProvento.push(event);
+    if(id && (linkedEventIds.has(id)||reviewedEventIds.has(id))) return;
+    const eventType=normalizeRfEventType(event);
+    const incomeEvidence=rfEventIncomeValueEvidence(event);
+    const isIncome=eventType==='juros' || (['resgate_parcial','resgate_total'].includes(eventType) && incomeEvidence.known && incomeEvidence.value>0);
+    if(isIncome) rfEventsWithoutProvento.push(event);
   });
   const issues=[];
   brokenLinks.forEach(item=>issues.push({
@@ -37668,29 +37917,53 @@ function rfReconciliationSnapshot(rfEvents, proventos){
     message:`Provento vinculado ao evento RF ${rfReconciliationText(item.sourceId)} nao encontrado.`,
     recommendation:'Revise o vinculo: o evento de renda fixa pode ter sido removido ou importado com outro id.'
   }));
+  inconsistentLinks.forEach(item=>issues.push({
+    code:'RF_DIVIDEND_INCONSISTENT_LINK',
+    severity:'warning',
+    field:'sourceEventId',
+    message:item.conflict==='DUPLICATE_RF_EVENT_ID'
+      ? `O ID ${rfReconciliationText(item.sourceId)} pertence a mais de um evento de renda fixa; o vínculo não é inequívoco.`
+      : item.conflict==='MULTIPLY_REUSED_LINK'
+      ? `Mais de um provento manual aponta para o mesmo evento RF ${rfReconciliationText(item.sourceId)}.`
+      : `Provento vinculado ao evento RF ${rfReconciliationText(item.sourceId)}, mas ticker, data ou valor diverge (${item.conflict}).`,
+    recommendation:item.conflict==='DUPLICATE_RF_EVENT_ID'
+      ? 'Revise os IDs e os eventos de origem antes de confirmar o recebimento.'
+      : item.conflict==='MULTIPLY_REUSED_LINK'
+      ? 'Revise os vínculos reutilizados antes de considerar o recebimento confirmado.'
+      : 'Revise os dois registros antes de considerar o recebimento confirmado.'
+  }));
+  duplicateEventIds.forEach(id=>issues.push({
+    code:'RF_DUPLICATE_EVENT_ID',
+    severity:'warning',
+    field:'id',
+    message:`O ID ${rfReconciliationText(id)} está associado a mais de um evento de renda fixa.`,
+    recommendation:'Revise a identidade dos eventos antes de confirmar vínculos ou renda.'
+  }));
   possibleDuplicates.forEach(item=>issues.push({
     code:'RF_DIVIDEND_POSSIBLE_DUPLICATE',
     severity:'warning',
     field:'duplicate',
-    message:`Provento pode duplicar ${item.matches.length} evento(s) de renda fixa com mesmo ticker, data e valor.`,
+    message:`Provento pode duplicar ${item.matches.length} evento(s) de renda fixa com mesmo ticker e data${item.provento?.value==null||String(item.provento.value).trim()===''||!Number.isFinite(Number(item.provento.value))||item.matches.some(event=>!rfEventIncomeValueEvidence(event).known)?'; valor indisponível em pelo menos um registro':'; valor coincidente'}.`,
     recommendation:'Confirme se o provento ja nao foi registrado e vinculado ao evento de renda fixa.'
   }));
   rfEventsWithoutProvento.forEach(event=>{
-    if(normalizeRfEventType(event)==='juros') issues.push({
+    if(['juros','resgate_parcial','resgate_total'].includes(normalizeRfEventType(event))) issues.push({
       code:'RF_EVENT_WITHOUT_PROVENTO',
       severity:'info',
       field:'eventType',
-      message:'Evento de renda fixa do tipo juros sem provento correspondente.',
+      message:'Evento de renda fixa com rendimento sem provento manual correspondente.',
       recommendation:'Confirme se o pagamento deve gerar provento manual ou se ja foi registrado de outra forma.'
     });
   });
-  const healthy=brokenLinks.length===0 && possibleDuplicates.length===0;
+  const healthy=brokenLinks.length===0 && inconsistentLinks.length===0 && possibleDuplicates.length===0 && duplicateEventIds.length===0;
   return {
     totalRfEvents:events.length,
     totalProventos:provs.length,
     linkedPairs,
     rfEventsWithoutProvento,
     brokenLinks,
+    inconsistentLinks,
+    duplicateEventIds,
     possibleDuplicates,
     legacyUnlinked,
     proventoOnly,
@@ -37700,21 +37973,26 @@ function rfReconciliationSnapshot(rfEvents, proventos){
       linked:linkedPairs.length,
       rfEventOnly:rfEventsWithoutProvento.length,
       brokenLink:brokenLinks.length,
+      inconsistentLink:inconsistentLinks.length,
+      duplicateRfEventId:duplicateEventIds.length,
       possibleDuplicate:possibleDuplicates.length,
+      distinctConfirmed:distinctConfirmed.length,
       legacyUnlinked:legacyUnlinked.length,
       proventoOnly:proventoOnly.length
     }
   };
 }
-function dividendManualRows(rfMap=rfEventByIdMap()){
-  return (S.proventos||[]).map((p,index)=>{
+function dividendManualRows(rfMap=rfEventByIdMap(), proventos=S.proventos||[]){
+  return (Array.isArray(proventos)?proventos:[]).map((p,index)=>{
     const dt=parseAnyDate(p.date);
     const paymentDt=proventoDividendPaymentDate(p);
     const meta=proventoAssetMeta(p);
     const canonical=proventoTipoCanonical(p.eventType||p.type);
     const assetType=normalizeType(meta.asset?.type||metaTicker(p.ticker).type||'Ação','Ação');
     const displayType=canonical==='Rendimento' && assetType==='FII' ? 'Rendimento FII' : canonical;
-    const value=Number(p.value)||0;
+    const valueInput=p.value;
+    const incomeValueKnown=valueInput!==undefined&&valueInput!==null&&String(valueInput).trim()!==''&&Number.isFinite(Number(valueInput))&&Number(valueInput)>=0;
+    const value=incomeValueKnown?Number(valueInput):null;
     const sourceEventKind=String(p.sourceEventKind||'').trim();
     const sourceEventId=String(p.sourceEventId||'').trim();
     const dedupeStatus=String(p.dedupeStatus||'').trim();
@@ -37733,6 +38011,7 @@ function dividendManualRows(rfMap=rfEventByIdMap()){
       type:displayType,
       canonical,
       value,
+      incomeValueKnown,
       grossValue:value,
       ir:0,
       iof:0,
@@ -37756,22 +38035,85 @@ function dividendManualRows(rfMap=rfEventByIdMap()){
     const link=manualIncomeRfLinkStatus(row, rfMap);
     row.rfLinkValid=link.linked;
     row.rfLinkBroken=link.broken;
+    row.rfLinkInconsistent=link.inconsistent;
+    row.rfLinkConflict=link.conflict;
     row.excludedByRfLink=link.excluded;
     row.rfLinkedEvent=link.rfEvent;
     row.dedupeReason=link.reason;
     return row;
-  }).filter(row=>row.value>0).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.index-a.index);
+  }).filter(row=>row.incomeValueKnown ? row.value>0 : true).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.index-a.index);
 }
-function rfPassiveIncomeRows(){
-  return normalizeRfEvents(S.rfEvents||[])
-    .map((event,index)=>{
+function rfIncomeNetEvidence(rawEvent={}){
+  const finiteInput=value=>value!==undefined&&value!==null&&String(value).trim()!==''&&Number.isFinite(Number(value));
+  const netInput=rawEvent.netValue??rawEvent.net;
+  const grossInput=rawEvent.grossValue??rawEvent.gross??rawEvent.value;
+  const irInput=rawEvent.ir??rawEvent.irValue;
+  const iofInput=rawEvent.iof??rawEvent.iofValue;
+  const taxEvidence={irKnown:finiteInput(irInput),irValue:finiteInput(irInput)?rfEventNumber(irInput):null,iofKnown:finiteInput(iofInput),iofValue:finiteInput(iofInput)?rfEventNumber(iofInput):null};
+  if(finiteInput(netInput)) return {known:true,value:rfEventNumber(netInput),grossValue:finiteInput(grossInput)?rfEventNumber(grossInput):null,...taxEvidence};
+  if(finiteInput(grossInput)&&finiteInput(irInput)&&finiteInput(iofInput)){
+    const value=rfEventNumber(Number(grossInput)-Number(irInput)-Number(iofInput));
+    return {known:true,value,grossValue:rfEventNumber(grossInput),...taxEvidence};
+  }
+  return {known:false,value:null,grossValue:finiteInput(grossInput)?rfEventNumber(grossInput):null,...taxEvidence};
+}
+function rfEventIncomeValueEvidence(rawEvent={}){
+  const evidence=rawEvent.incomeValueEvidence||rfIncomeNetEvidence(rawEvent);
+  if(!['resgate_parcial','resgate_total'].includes(normalizeRfEventType(rawEvent))) return evidence;
+  const principalInput=rawEvent.principalDelta;
+  if(!evidence.known||principalInput===undefined||principalInput===null||String(principalInput).trim()===''||!Number.isFinite(Number(principalInput))) return {...evidence,known:false,value:null};
+  const principal=Math.abs(Number(principalInput));
+  if(!(principal>0)) return {...evidence,known:false,value:null};
+  return {...evidence,known:true,value:rfEventNumber(evidence.value-principal)};
+}
+function rfIncomeEventEntry(rawEvent={}){
+  const event=normalizeRfEventEntry(rawEvent);
+  event.id=String(rawEvent?.id||'').trim();
+  return event;
+}
+function rfPeriodicCouponEventIds(rfEvents=[]){
+  const groups=new Map();
+  (Array.isArray(rfEvents)?rfEvents:[]).map(rfIncomeEventEntry).forEach(event=>{
+    if(normalizeRfEventType(event)!=='juros' || !/\bcupom\b/i.test(String(event.note||''))) return;
+    const dt=parseAnyDate(event.date);
+    const id=String(event.id||'').trim();
+    const key=String(event.assetId||event.ticker||'').trim().toUpperCase();
+    if(!dt || !id || !key) return;
+    const list=groups.get(key)||[];
+    list.push({id,dt});
+    groups.set(key,list);
+  });
+  const recurring=new Set();
+  groups.forEach(rows=>{
+    rows.sort((a,b)=>a.dt-b.dt);
+    for(let index=1;index<rows.length;index++){
+      const previous=rows[index-1];
+      const current=rows[index];
+      const months=(current.dt.getFullYear()-previous.dt.getFullYear())*12+current.dt.getMonth()-previous.dt.getMonth();
+      if([1,3,6,12].includes(months) && Math.abs(current.dt.getDate()-previous.dt.getDate())<=7){
+        recurring.add(previous.id);
+        recurring.add(current.id);
+      }
+    }
+  });
+  return recurring;
+}
+function rfPassiveIncomeRows(rfEvents=S.rfEvents||[]){
+  const periodicCouponIds=rfPeriodicCouponEventIds(rfEvents);
+  const sourceEvents=Array.isArray(rfEvents)?rfEvents:[];
+  const idCounts=new Map();
+  sourceEvents.forEach(raw=>{
+    const id=String(raw?.id||'').trim();
+    if(id) idCounts.set(id,(idCounts.get(id)||0)+1);
+  });
+  return sourceEvents
+    .map((raw,index)=>({event:rfIncomeEventEntry(raw),income:rfIncomeNetEvidence(raw)}))
+    .map(({event,income},index)=>{
       if(normalizeRfEventType(event)!=='juros') return null;
       const asset=findRfAssetByEventLink(event);
       const dt=parseAnyDate(event.date);
-      const gross=rfEventNumber(event.grossValue);
-      const ir=rfEventNumber(event.ir);
-      const iof=rfEventNumber(event.iof);
-      const net=rfEventNumber(event.netValue ?? (gross-ir-iof));
+      const ir=income.irValue;
+      const iof=income.iofValue;
       const assetName=assetRfName(asset) || String(asset?.name||asset?.product||event.note||event.ticker||'').trim();
       return {
         id:event.id,
@@ -37784,11 +38126,12 @@ function rfPassiveIncomeRows(){
         name:String(assetName||'—'),
         type:'Juros',
         canonical:'Juros',
-        value:net,
-        grossValue:gross,
+        value:income.known?income.value:null,
+        grossValue:income.grossValue,
         ir,
         iof,
-        netValue:net,
+        netValue:income.known?income.value:null,
+        incomeValueKnown:income.known,
         source:String(event.source||'Renda Fixa').trim()||'Renda Fixa',
         note:String(event.note||assetName||'').trim(),
         assetType:'Renda Fixa',
@@ -37796,27 +38139,51 @@ function rfPassiveIncomeRows(){
         origin:'Renda Fixa',
         sourceKind:'rf',
         isRf:true,
-        recurrence:'recorrente',
+        recurrence:periodicCouponIds.has(String(event.id||'').trim())?'recorrente':'nao_recorrente',
         paymentDt:dt,
         paymentDate:dt ? toISODate(dt) : '',
         rfEvent:event,
-        rfAsset:asset
+        rfAsset:asset,
+        rfIdAmbiguous:(idCounts.get(String(event.id||'').trim())||0)>1
       };
     })
-    .filter(row=>row && row.value>0)
-    .sort((a,b)=>(b.date||'').localeCompare(a.date||'') || b.index-a.index || b.sourceKind.localeCompare(a.sourceKind,'pt-BR'))
-    .concat(rfRedemptionYieldRows());
+    .filter(row=>row && (!row.incomeValueKnown || row.value>0))
+    .concat(rfRedemptionYieldRows(rfEvents))
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||'') || b.index-a.index || String(b.sourceKind||'').localeCompare(String(a.sourceKind||''),'pt-BR'));
 }
 // E6: rendimento realizado em resgate = valor liquido recebido - principal resgatado (nunca o principal).
 // Nao recorrente. Sem valor liquido ou sem principal comprovado, nao gera linha.
-function rfRedemptionYieldRows(){
-  return normalizeRfEvents(S.rfEvents||[])
-    .map((event,index)=>{
+function rfRedemptionYieldRows(rfEvents=S.rfEvents||[]){
+  const sourceEvents=Array.isArray(rfEvents)?rfEvents:[];
+  const idCounts=new Map();
+  sourceEvents.forEach(raw=>{
+    const id=String(raw?.id||'').trim();
+    if(id) idCounts.set(id,(idCounts.get(id)||0)+1);
+  });
+  return sourceEvents
+    .map(raw=>({event:rfIncomeEventEntry(raw),income:rfIncomeNetEvidence(raw)}))
+    .map(({event,income},index)=>{
       const type=normalizeRfEventType(event);
       if(type!=='resgate_parcial' && type!=='resgate_total') return null;
       const principal=Math.abs(rfEventNumber(event.principalDelta));
-      const net=rfEventNumber(event.netValue);
-      const gross=rfEventNumber(event.grossValue);
+      const net=income.known?income.value:null;
+      const gross=income.grossValue;
+      if(!(principal>0)) return null;
+      if(!income.known){
+        const dt=parseAnyDate(event.date);
+        const asset=findRfAssetByEventLink(event);
+        const ticker=String(asset?.ticker||event.ticker||'—').trim().toUpperCase()||'—';
+        const name=String(assetRfName(asset)||asset?.name||event.note||ticker).trim()||'—';
+        return {
+          id:event.id?`${event.id}|rendimento`:'',raw:event,index,date:dt?toISODate(dt):String(event.date||''),dt,
+          monthKey:dt?`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`:'',ticker,name,
+          type:'Rendimento de resgate',canonical:'Juros de Renda Fixa',value:null,grossValue:gross,
+          ir:income.irValue,iof:income.iofValue,netValue:null,source:String(event.source||'Renda Fixa').trim()||'Renda Fixa',
+          note:String(event.note||name).trim(),assetType:'Renda Fixa',assetClass:'Renda Fixa',origin:'Renda Fixa',sourceKind:'rf-resgate',
+          isRf:true,recurrence:'nao_recorrente',incomeValueKnown:false,paymentDt:dt,paymentDate:dt?toISODate(dt):'',
+          rfEvent:event,rfAsset:asset,rfIdAmbiguous:(idCounts.get(String(event.id||'').trim())||0)>1
+        };
+      }
       const yieldNet=Number((net-principal).toFixed(2));
       if(!(principal>0) || !(net>0) || yieldNet<=0) return null;
       const dt=parseAnyDate(event.date);
@@ -37824,7 +38191,7 @@ function rfRedemptionYieldRows(){
       const ticker=String(asset?.ticker||event.ticker||'—').trim().toUpperCase()||'—';
       const name=String(assetRfName(asset)||asset?.name||event.note||ticker).trim()||'—';
       return {
-        id:`${event.id}|rendimento`,
+        id:event.id?`${event.id}|rendimento`:'',
         raw:event,
         index,
         date:dt?toISODate(dt):String(event.date||''),
@@ -37835,9 +38202,9 @@ function rfRedemptionYieldRows(){
         type:'Rendimento de resgate',
         canonical:'Juros de Renda Fixa',
         value:yieldNet,
-        grossValue:Number((gross-principal).toFixed(2)),
-        ir:rfEventNumber(event.ir),
-        iof:rfEventNumber(event.iof),
+        grossValue:gross==null?null:Number((gross-principal).toFixed(2)),
+        ir:income.irValue,
+        iof:income.iofValue,
         netValue:yieldNet,
         source:String(event.source||'Renda Fixa').trim()||'Renda Fixa',
         note:String(event.note||name).trim(),
@@ -37847,35 +38214,151 @@ function rfRedemptionYieldRows(){
         sourceKind:'rf-resgate',
         isRf:true,
         recurrence:'nao_recorrente',
+        incomeValueKnown:true,
         paymentDt:dt,
         paymentDate:dt ? toISODate(dt) : '',
         rfEvent:event,
-        rfAsset:asset
+        rfAsset:asset,
+        rfIdAmbiguous:(idCounts.get(String(event.id||'').trim())||0)>1
       };
     })
     .filter(Boolean);
 }
-function passiveIncomeCombinedRows(){
-  // E6: cada recebimento de renda fixa aparece uma unica vez.
-  // Vinculo valido: conta a linha de renda fixa e descarta o provento manual (antes os dois eram descartados).
-  // Vinculo quebrado: descarta o manual somente se existir evento de renda fixa identico (ticker, data, valor);
-  // sem correspondencia o manual permanece como indeterminado. Nenhum vinculo e inventado.
-  const rfMap=rfEventByIdMap();
-  const manualRows=dividendManualRows(rfMap);
-  const rfRows=rfPassiveIncomeRows();
-  const isRfInterest=(row)=>row.canonical==='Juros de Renda Fixa'||row.canonical==='Juros'||String(row.sourceEventKind||'').toLowerCase()==='rf'||/juros.*renda fixa/i.test(String(row.raw?.type||row.raw?.eventType||''));
-  const matchesRf=(row)=>rfRows.some(rf=>rf.ticker===row.ticker&&rf.date===row.date&&Math.abs(rf.value-row.value)<0.005);
-  const kept=manualRows.filter(row=>{
-    if(row.excludedByRfLink) return false;
-    if(isRfInterest(row)&&row.rfLinkBroken&&matchesRf(row)){ row.dedupeStatus='POSSIBLE_DUPLICATE'; return false; }
-    row.recurrence=isRfInterest(row)?'indeterminado':(row.canonical==='Reembolso'||row.canonical==='Outro'?'nao_recorrente':'recorrente');
-    return true;
+function passiveIncomeAmountSummary(rows){
+  let knownTotal=0;
+  let knownCount=0;
+  let unknownCount=0;
+  rows.forEach(row=>{
+    const value=row?.value;
+    if(value===null||value===undefined||value===''||!Number.isFinite(Number(value))||Number(value)<0){unknownCount++;return;}
+    knownTotal+=Number(value);
+    knownCount++;
   });
-  return [...kept, ...rfRows];
+  return {count:rows.length,total:unknownCount?null:knownTotal,knownTotal,knownCount,unknownCount};
+}
+function passiveIncomeAmountSummaryByMonth(rows){
+  const grouped=new Map();
+  rows.forEach(row=>{
+    const key=String(row.monthKey||'').trim();
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)) return;
+    const items=grouped.get(key)||[];
+    items.push(row);
+    grouped.set(key,items);
+  });
+  return new Map([...grouped].map(([key,items])=>[key,passiveIncomeAmountSummary(items)]));
+}
+function passiveIncomeLedgerClassification(proventos=S.proventos||[], rfEvents=S.rfEvents||[]){
+  const rfMap=rfEventByIdMap(rfEvents);
+  const manualRows=dividendManualRows(rfMap,proventos);
+  const rfRows=rfPassiveIncomeRows(rfEvents);
+  const auditRows=proventoConciliationBuildRows(proventos,rfEvents).rows;
+  const auditByIndex=new Map(auditRows.map(row=>[row.index,row]));
+  const classify=globalThis.DividendIntelligence?.classifyIncomeState;
+  const confirmedRows=[];
+  const pendingRows=[];
+  const unavailableRows=[];
+  const linkedRows=[];
+  const reusedRfIds=new Set(auditRows.filter(row=>row.rfLinkReused).map(row=>String(row.sourceEventId||'').trim()).filter(Boolean));
+  manualRows.forEach(row=>{
+    const audit=auditByIndex.get(row.index);
+    const incomeState=typeof classify==='function' ? classify(row) : 'UNKNOWN';
+    const isPaid=incomeState==='PAID';
+    if(row.rfLinkValid){
+      if(reusedRfIds.has(row.sourceEventId)) return;
+      linkedRows.push({...row,incomeDisposition:'LINKED_TO_RF'});
+      return;
+    }
+    const reason=row.excludedFromIncomeTotals
+      ? 'EXPLICIT_EXCLUSION_WITHOUT_VALID_LINK'
+      : audit?.rfLinkReused ? 'MULTIPLY_REUSED_RF_LINK'
+      : row.rfLinkInconsistent ? `INCONSISTENT_RF_LINK:${row.rfLinkConflict}`
+      : row.rfLinkBroken ? 'BROKEN_RF_LINK'
+      : audit?.conciliationGroup==='possible' ? 'POSSIBLE_RF_DUPLICATE'
+      : '';
+    if(reason){
+      pendingRows.push({...row,incomeDisposition:'PENDING_RECONCILIATION',pendingReason:reason,receiptState:incomeState,rfCandidate:audit?.rfCandidate||null});
+      return;
+    }
+    if(row.incomeValueKnown===false){
+      unavailableRows.push({...row,incomeDisposition:'UNAVAILABLE',receiptState:incomeState,unavailableReason:'MANUAL_INCOME_VALUE_UNKNOWN'});
+      return;
+    }
+    if(!isPaid){
+      unavailableRows.push({...row,incomeDisposition:'UNAVAILABLE',receiptState:incomeState});
+      return;
+    }
+    const isRfInterest=row.canonical==='Juros de Renda Fixa'||row.canonical==='Juros'||String(row.sourceEventKind||'').toLowerCase()==='rf'||/juros.*renda fixa/i.test(String(row.raw?.type||row.raw?.eventType||''));
+    row.recurrence=isRfInterest||row.canonical==='Reembolso'||row.canonical==='Outro'?'nao_recorrente':'recorrente';
+    confirmedRows.push({...row,incomeDisposition:'CONFIRMED'});
+  });
+  rfRows.forEach(row=>{
+    const linkedId=String(row.rfEvent?.id||'').trim();
+    if(row.rfIdAmbiguous){
+      unavailableRows.push({...row,value:null,incomeDisposition:'UNAVAILABLE',unavailableReason:'DUPLICATE_RF_EVENT_ID'});
+      return;
+    }
+    if(row.incomeValueKnown===false){
+      unavailableRows.push({...row,value:null,incomeDisposition:'UNAVAILABLE',unavailableReason:'RF_NET_INCOME_UNKNOWN'});
+      return;
+    }
+    if(linkedId && reusedRfIds.has(linkedId) && !pendingRows.some(item=>item.raw?.id===row.rfEvent?.id)) pendingRows.push({...row,incomeDisposition:'PENDING_RECONCILIATION',pendingReason:'MULTIPLY_REUSED_RF_LINK'});
+    else confirmedRows.push({...row,incomeDisposition:'CONFIRMED'});
+  });
+  const pendingSummary=passiveIncomeAmountSummary(pendingRows);
+  const unavailableSummary=passiveIncomeAmountSummary(unavailableRows);
+  const pendingByMonth=passiveIncomeAmountSummaryByMonth(pendingRows);
+  const unavailableByMonth=passiveIncomeAmountSummaryByMonth(unavailableRows);
+  return {
+    confirmedRows,
+    pendingRows,
+    unavailableRows,
+    linkedRows,
+    pendingTotal:pendingSummary.total,
+    pendingKnownTotal:pendingSummary.knownTotal,
+    pendingKnownCount:pendingSummary.knownCount,
+    pendingCount:pendingRows.length,
+    pendingValueUnknownCount:pendingSummary.unknownCount,
+    pendingByMonth,
+    unavailableByMonth,
+    unavailableTotal:unavailableSummary.total,
+    unavailableKnownTotal:unavailableSummary.knownTotal,
+    unavailableKnownCount:unavailableSummary.knownCount,
+    unavailableCount:unavailableRows.length,
+    unavailableValueUnknownCount:unavailableSummary.unknownCount
+  };
+}
+function passiveIncomePendingSummaryText(summary){
+  const count=Number(summary?.pendingCount)||0;
+  const knownCount=Number(summary?.pendingKnownCount)||0;
+  const knownTotal=Number(summary?.pendingKnownTotal)||0;
+  const unknownCount=Number(summary?.pendingValueUnknownCount)||0;
+  const parts=[];
+  if(knownCount) parts.push(`${fmt(knownTotal)} com valor conhecido`);
+  if(unknownCount) parts.push(`${unknownCount} valor(es) sem quantia conhecida`);
+  if(!parts.length && count) parts.push(`${count} item(ns) em revisão`);
+  return `${parts.join(' + ')} pendente(s) de conciliação · subtotal confirmado; total consolidado pendente`;
+}
+function passiveIncomeReconciliationNotice(summary=passiveIncomeLedgerClassification()){
+  const count=Number(summary?.pendingCount)||0;
+  const unavailableCount=Number(summary?.unavailableCount)||0;
+  const unavailableKnownCount=Number(summary?.unavailableKnownCount)||0;
+  const unavailableKnownTotal=Number(summary?.unavailableKnownTotal)||0;
+  const unavailableUnknownCount=Number(summary?.unavailableValueUnknownCount)||0;
+  if(!count && !unavailableCount) return '';
+  const pending=count?`<strong>${esc(passiveIncomePendingSummaryText(summary))}</strong> (${count} registro${count===1?'':'s'})`:'';
+  const unavailableParts=[];
+  if(unavailableKnownCount) unavailableParts.push(`${fmt(unavailableKnownTotal)} com valor conhecido`);
+  if(unavailableUnknownCount) unavailableParts.push(`${unavailableUnknownCount} valor(es) sem quantia conhecida`);
+  const unavailable=unavailableCount?`<strong>${unavailableParts.join(' + ')||`${unavailableCount} item(ns) sem classificação`}</strong> indisponível(is) (${unavailableCount} registro${unavailableCount===1?'':'s'})`:'';
+  const separator=pending&&unavailable?' · ':'';
+  return `<div class="passive-income-pending-note" role="status">${pending}${separator}${unavailable}. Recebimentos confirmados ficam separados; valores em revisão não entram na renda recorrente nem na média. <button type="button" class="btn bgh" style="min-height:34px;padding:6px 10px;font-size:12px" onclick="go('dividendos');setDividendViewMode('review')">Abrir revisão</button></div>`;
+}
+function passiveIncomeCombinedRows(){
+  return passiveIncomeLedgerClassification().confirmedRows;
 }
 function passiveIncomeAllRows(){
-  const rfMap=rfEventByIdMap();
-  return [...dividendManualRows(rfMap), ...rfPassiveIncomeRows()];
+  const ledger=passiveIncomeLedgerClassification();
+  return [...ledger.confirmedRows,...ledger.pendingRows,...ledger.unavailableRows,...ledger.linkedRows];
 }
 function dividendPremiumRows(){
   return passiveIncomeCombinedRows();
@@ -37923,8 +38406,8 @@ function filteredDividendRows(rows=dividendPremiumRows()){
     return true;
   });
 }
-function dividendRowsForSelectedYear(rows){
-  const year=String(S.dividendYearFilter||'all');
+function dividendRowsForSelectedYear(rows,selectedYear=S.dividendYearFilter||'all'){
+  const year=String(selectedYear||'all');
   if(year==='all') return rows;
   return rows.filter(row=>{
     const monthYear=String(row.monthKey||'').slice(0,4);
@@ -38191,28 +38674,29 @@ function dividendMonthlyRows(rows=dividendPremiumRows()){
     return {...row,label:dt.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),comparison,best,goal,goalPct:goal>0?row.total/goal*100:0};
   });
 }
-function dividendMonthlyHistoryRows(rows=Array.isArray(S.proventos) ? S.proventos : []){
+function dividendMonthlyHistoryRows(rows=Array.isArray(S.proventos) ? S.proventos : [], rfEvents=Array.isArray(S.rfEvents) ? S.rfEvents : []){
   const limitDate=new Date();
   limitDate.setHours(23,59,59,999);
-  return rows.map((p,index)=>{
-    if(globalThis.DividendIntelligence?.classifyIncomeState && globalThis.DividendIntelligence.classifyIncomeState(p)!=='PAID') return null;
-    const paymentDt=proventoDividendPaymentDate(p);
+  const ledger=passiveIncomeLedgerClassification(rows,rfEvents);
+  const classify=globalThis.DividendIntelligence?.classifyIncomeState;
+  return ledger.confirmedRows.map((row,index)=>{
+    if(typeof classify!=='function' || classify(row)!=='PAID') return null;
+    const p=row.raw||row;
+    const paymentDt=row.paymentDt instanceof Date ? row.paymentDt : proventoDividendPaymentDate(p);
     if(!(paymentDt instanceof Date) || Number.isNaN(paymentDt.getTime()) || paymentDt>limitDate) return null;
-    const valueState=dataQualityNumberState(p?.value);
+    const valueState=dataQualityNumberState(row.value);
     if(valueState.state==='missing' || valueState.state==='invalid') return null;
     const rawValue=Number(valueState.value);
     if(!Number.isFinite(rawValue) || rawValue<0) return null;
-    const sourceKind=String(p?.sourceEventKind||'').trim().toLowerCase();
-    const canonical=proventoTipoCanonical(p?.eventType||p?.type);
-    if(sourceKind==='rf' || p?.excludedFromIncomeTotals===true || canonical==='Juros de Renda Fixa' || canonical==='Juros') return null;
-    const ticker=String(p?.ticker||'').trim().toUpperCase();
+    const canonical=row.canonical||proventoTipoCanonical(p?.eventType||p?.type);
+    const ticker=String(row.ticker||p?.ticker||'').trim().toUpperCase();
     if(!ticker) return null;
-    const name=String(p?.assetName||p?.name||ticker).trim() || ticker;
-    const note=String(p?.note||p?.observation||'').trim();
+    const name=String(row.name||p?.assetName||p?.name||ticker).trim() || ticker;
+    const note=String(row.note||p?.note||p?.observation||'').trim();
     const date=toISODate(paymentDt);
     return {
-      id:p?.id==null ? String(index) : String(p.id),
-      index,
+      id:row.id==null ? String(index) : String(row.id),
+      index:row.index??index,
       raw:p,
       date,
       paymentDt,
@@ -38222,7 +38706,9 @@ function dividendMonthlyHistoryRows(rows=Array.isArray(S.proventos) ? S.provento
       type:canonical || 'Outro',
       value:rawValue,
       note,
-      source:String(p?.source||p?.origin||'').trim() || '',
+      source:String(row.source||p?.source||p?.origin||'').trim() || '',
+      recurrence:row.recurrence,
+      incomeDisposition:'CONFIRMED',
     };
   }).filter(Boolean).sort((a,b)=>String(b.monthKey).localeCompare(String(a.monthKey)) || String(b.date).localeCompare(String(a.date)) || b.value-a.value || String(a.ticker).localeCompare(String(b.ticker),'pt-BR'));
 }
@@ -38245,11 +38731,13 @@ function dividendMonthlyHistoryFilterRows(rows,state={}){
   start12.setHours(0,0,0,0);
   return rows.filter(row=>{
     const period=String(state.period||'all');
-    if(period==='12m' && row.paymentDt<start12) return false;
-    if(period==='current' && row.paymentDt.getFullYear()!==currentYear) return false;
-    if(period==='previous' && row.paymentDt.getFullYear()!==previousYear) return false;
-    if(/^year:\d{4}$/.test(period) && row.paymentDt.getFullYear()!==Number(period.slice(5))) return false;
-    if(/^\d{4}$/.test(period) && row.paymentDt.getFullYear()!==Number(period)) return false;
+    const paymentDt=row.paymentDt instanceof Date&&Number.isFinite(row.paymentDt.getTime())?row.paymentDt:null;
+    if(period!=='all'&&!paymentDt) return false;
+    if(period==='12m' && paymentDt<start12) return false;
+    if(period==='current' && paymentDt.getFullYear()!==currentYear) return false;
+    if(period==='previous' && paymentDt.getFullYear()!==previousYear) return false;
+    if(/^year:\d{4}$/.test(period) && paymentDt.getFullYear()!==Number(period.slice(5))) return false;
+    if(/^\d{4}$/.test(period) && paymentDt.getFullYear()!==Number(period)) return false;
     const ticker=String(state.ticker||'all');
     if(ticker!=='all' && row.ticker!==ticker) return false;
     const type=String(state.type||'all');
@@ -38290,7 +38778,8 @@ function proventoHistoricoOficial(){
   const rows=dividendMonthlyHistoryRows();
   const groups=dividendMonthlyHistoryGroupRows(rows);
   const summary=dividendMonthlyHistorySummary(groups);
-  return {rows, groups, summary};
+  const ledger=passiveIncomeLedgerClassification();
+  return {rows, groups, summary:{...summary,pendingTotal:ledger.pendingTotal,pendingKnownTotal:ledger.pendingKnownTotal,pendingKnownCount:ledger.pendingKnownCount,pendingValueUnknownCount:ledger.pendingValueUnknownCount,pendingCount:ledger.pendingCount,unavailableTotal:ledger.unavailableTotal,unavailableKnownTotal:ledger.unavailableKnownTotal,unavailableKnownCount:ledger.unavailableKnownCount,unavailableCount:ledger.unavailableCount,unavailableValueUnknownCount:ledger.unavailableValueUnknownCount},ledger};
 }
 function dividendViewportIsCompact(){
   return typeof window!=='undefined' && typeof window.innerWidth==='number' && window.innerWidth>0 ? window.innerWidth<=820 : false;
@@ -38392,7 +38881,7 @@ function dividendMonthlyHistoryYearCard(year, compact=false, expanded=false){
 function dividendMonthlyHistorySummaryLine(summary, groups){
   const bestLabel=summary.best ? `${esc(summary.best.label)} · ${fmt(summary.best.total)}` : '—';
   const averageLabel='—'; // Sem evidência de cobertura completa na fonte deste resumo.
-  const totalLabel=fmt(summary.total);
+  const totalLabel=summary.total===null || summary.total===undefined ? '—' : fmt(summary.total);
   const trend=groups.length>1 && groups[0] && groups[1]
     ? `${groups[0].total>=groups[1].total?'+':'-'}${fmt(Math.abs(groups[0].total-groups[1].total))}`
     : 'Sem base anterior';
@@ -38462,9 +38951,14 @@ function clearDividendMonthlyHistoryFilters(){
 }
 // Estado de UI do bloco (não persistido): mantém o <details> aberto ao trocar Lista/Matriz, porque render() recria o elemento.
 let divMonthlyHistoryBlockUiOpen=false;
-function dividendMonthlyHistoryV4(rows,startOpen=false){
-  const sourceRows=dividendMonthlyHistoryRows(rows);
-  if(!sourceRows.length){
+function dividendMonthlyHistoryV4(rows,startOpen=false,yearFilter='all'){
+  const selectedYear=/^\d{4}$/.test(String(yearFilter)) ? String(yearFilter) : 'all';
+  const sourceRows=dividendRowsForSelectedYear(dividendMonthlyHistoryRows(rows),selectedYear);
+  const matrixLedger=passiveIncomeLedgerClassification();
+  const historyFilters={period:S.dividendMonthlyHistoryPeriod,ticker:S.dividendMonthlyHistoryTicker,type:S.dividendMonthlyHistoryType};
+  const pendingRows=dividendRowsForSelectedYear(dividendMonthlyHistoryFilterRows(matrixLedger.pendingRows,historyFilters),selectedYear);
+  const unavailableRows=dividendRowsForSelectedYear(dividendMonthlyHistoryFilterRows(matrixLedger.unavailableRows,historyFilters),selectedYear);
+  if(!sourceRows.length && !pendingRows.length && !unavailableRows.length){
     return `<details class="div-monthly-table-block"${startOpen ? ' open' : ''}>
       <summary>
         <div class="div-monthly-head-main">
@@ -38480,20 +38974,17 @@ function dividendMonthlyHistoryV4(rows,startOpen=false){
     </details>`;
   }
   const options=dividendMonthlyHistoryOptions(sourceRows);
-  const filtered=dividendMonthlyHistoryFilterRows(sourceRows,{
-    period:S.dividendMonthlyHistoryPeriod,
-    ticker:S.dividendMonthlyHistoryTicker,
-    type:S.dividendMonthlyHistoryType,
-  });
+  const filtered=dividendMonthlyHistoryFilterRows(sourceRows,historyFilters);
   const groups=dividendMonthlyHistoryGroupRows(filtered);
   const summary=dividendMonthlyHistorySummary(groups);
+  if(!groups.length && (pendingRows.length || unavailableRows.length)) summary.total=null;
   const yearRows=dividendMonthlyHistoryYearRows(filtered);
   const view=dividendMonthlyHistoryViewMode();
   const compact=dividendViewportIsCompact();
   const historyExpanded=!!S.dividendMonthlyHistoryExpandedYears;
   const visibleYearLimit=5;
   const visibleYearRows=historyExpanded ? yearRows : yearRows.slice(0, visibleYearLimit);
-  const matrixRows=dividendAnnualMatrixData(filtered);
+  const matrixRows=dividendAnnualMatrixData(filtered,{},pendingRows,unavailableRows);
   const visibleMatrixRows=historyExpanded ? matrixRows : matrixRows.slice(0, visibleYearLimit);
   const summaryLine=dividendMonthlyHistorySummaryLine(summary, groups);
   const filters=`<div class="div-monthly-toolbar">
@@ -38818,7 +39309,16 @@ function dividendMonthlyHistoryPremium(rows,startOpen=false){
   const summaryBest=summary.best ? `${esc(summary.best.label)} · ${fmt(summary.best.total)}` : '—';
   const summaryBestHint=summary.best ? `${summary.best.count} lançamento(s)` : 'Sem base suficiente';
   const view=String(S.dividendMonthlyHistoryView||'list');
-  const matrixRows=view==='matrix' ? dividendAnnualMatrixData(filtered) : null;
+  const matrixRows=view==='matrix' ? (()=>{
+    const filters={period:S.dividendMonthlyHistoryPeriod,ticker:S.dividendMonthlyHistoryTicker,type:S.dividendMonthlyHistoryType};
+    const ledger=passiveIncomeLedgerClassification();
+    return dividendAnnualMatrixData(
+      filtered,
+      {},
+      dividendMonthlyHistoryFilterRows(ledger.pendingRows,filters),
+      dividendMonthlyHistoryFilterRows(ledger.unavailableRows,filters)
+    );
+  })() : null;
   const content=view==='list'
     ? `<div class="div-month-list">${visibleGroups.map(row=>dividendMonthlyHistoryEntry(row, expandedSet.has(row.key))).join('')}</div>
       <div class="div-monthly-scroll-note">
@@ -38952,17 +39452,22 @@ function dividendYearSummaryHtml(rows){
     <div class="tablewrap"><table class="div-year-table" aria-label="Total por ano"><thead><tr><th scope="col">Ano</th><th scope="col">Total recebido</th><th scope="col">Meses</th><th scope="col">Média por mês com recebimento</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
   </section>`;
 }
-function dividendMonthlyTableBlock(rows,startOpen=false){
-  return `${dividendYearSummaryHtml(rows)}${dividendMonthlyHistoryV4(rows,startOpen)}`;
+function dividendMonthlyTableBlock(rows,startOpen=false,yearFilter='all'){
+  const scopedRows=dividendRowsForSelectedYear(rows,yearFilter);
+  return `${dividendYearSummaryHtml(scopedRows)}${dividendMonthlyHistoryV4(scopedRows,startOpen,yearFilter)}`;
 }
-function dividendAnnualMatrixData(rows,coverage={}){
+function dividendAnnualMatrixData(rows,coverage={},pendingRows=null,unavailableRows=null){
   const now=new Date();
   const currentYear=now.getFullYear();
   const currentMonth=now.getMonth()+1;
   const monthNames=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const classify=globalThis.DividendIntelligence?.classifyIncomeState;
+  const pending=Array.isArray(pendingRows) ? pendingRows : (typeof S!=='undefined' ? passiveIncomeLedgerClassification().pendingRows : []);
+  const pendingByMonth=passiveIncomeAmountSummaryByMonth(pending);
+  const unavailable=Array.isArray(unavailableRows) ? unavailableRows : (typeof S!=='undefined' ? passiveIncomeLedgerClassification().unavailableRows : []);
+  const unavailableMonths=new Set(unavailable.map(row=>String(row.monthKey||'').trim()).filter(key=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key)));
   const received=rows.filter(r=>typeof classify==='function' && classify(r)==='PAID').map(r=>({...r,monthKey:r.monthKey || String(r.date||'').slice(0,7)})).filter(r=>/^\d{4}-(0[1-9]|1[0-2])$/.test(r.monthKey));
-  const years=[...new Set([...received.map(r=>r.monthKey),...Object.keys(coverage).filter(key=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key))].map(key=>Number(key.split('-')[0])))].sort((a,b)=>b-a);
+  const years=[...new Set([...received.map(r=>r.monthKey),...pendingByMonth.keys(),...unavailableMonths,...Object.keys(coverage).filter(key=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key))].map(key=>Number(key.split('-')[0])))].sort((a,b)=>b-a);
   if(!years.length) return [];
   const sortedKeys=[...new Set(received.map(r=>r.monthKey))].sort();
   const firstDataKey=sortedKeys[0];
@@ -38980,10 +39485,13 @@ function dividendAnnualMatrixData(rows,coverage={}){
       const mRows=monthRows.get(key);
       const validRows=(mRows||[]).filter(r=>r.value!=null && r.value!=='' && Number.isFinite(Number(r.value)) && Number(r.value)>=0);
       const evidence=coverage[key];
-      const confirmed=evidence?.state==='COMPLETE' && evidence.fullMonthConfirmed===true && typeof evidence.source==='string' && evidence.source.trim()!=='' && validRows.length===(mRows||[]).length;
-      const state=isFuture?'FUTURE':confirmed?'COMPLETE':evidence?.state==='PARTIAL' || mRows?.length?'PARTIAL':'UNKNOWN';
+      const hasPending=pendingByMonth.has(key);
+      const hasUnavailable=unavailableMonths.has(key);
+      const confirmed=!hasPending && !hasUnavailable && evidence?.state==='COMPLETE' && evidence.fullMonthConfirmed===true && typeof evidence.source==='string' && evidence.source.trim()!=='' && validRows.length===(mRows||[]).length;
+      const state=isFuture?'FUTURE':confirmed?'COMPLETE':hasPending || hasUnavailable || evidence?.state==='PARTIAL' || mRows?.length?'PARTIAL':'UNKNOWN';
       const total=isFuture?null:validRows.length?validRows.reduce((s,r)=>s+Number(r.value),0):state==='COMPLETE'?0:null;
-      return {key,year,month,total,coverage:state,isFuture,isBeforeFirst,hasData:!!mRows};
+      const pendingSummary=pendingByMonth.get(key);
+      return {key,year,month,total,coverage:state,isFuture,isBeforeFirst,hasData:!!mRows,pendingAmount:pendingSummary?pendingSummary.total:null,pendingCount:pendingSummary?.count||0,unavailable:hasUnavailable};
     });
     const complete=months.filter(m=>m.coverage==='COMPLETE');
     const annualTotal=months.some(m=>m.total!==null)?months.reduce((s,m)=>s+(m.total??0),0):null;
@@ -39022,7 +39530,10 @@ function setDividendMonthlyHistoryView(view){
   render();
 }
 function dividendMonthlyTimeline(rows=filteredDividendRows()){
-  const matrix=dividendAnnualMatrixData(Array.isArray(rows)?rows:[]);
+  const ledger=passiveIncomeLedgerClassification();
+  const pendingRows=filteredDividendRows(ledger.pendingRows);
+  const unavailableRows=filteredDividendRows(ledger.unavailableRows);
+  const matrix=dividendAnnualMatrixData(Array.isArray(rows)?rows:[],{},pendingRows,unavailableRows);
   if(!matrix.length) return dividendEmptyState('Sem evolução mensal no período selecionado.', 'Mude o filtro de período ou a busca para ver meses com dados.');
   const years=matrix.slice(0,5);
   const monthLabels=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -39072,7 +39583,7 @@ function dividendSummaryCards(){
   stats.completeMonthCount=complete.length;
   stats.annualProjection=complete.length===12&&stats.monthlyAvg!==null?stats.monthlyAvg*12:null;
   const current=covered.find(row=>row.key===stats.currentMonthKey)||{total:null,coverage:'UNKNOWN'};
-  const audit=proventoAuditBuildRows();
+  const audit=proventoConciliationBuildRows();
   const reviewPending=Number(audit.summary.pending)||0;
   const reviewNote=reviewPending
     ? `${fmt(audit.summary.quebrados)} vínculos quebrados · ${fmt(audit.summary.possiveis)} possíveis duplicidades`
@@ -39313,7 +39824,9 @@ function setDividendYearFilter(year){
   render();
 }
 function canonDividendYearChips(rows){
-  const years=[...new Set(rows.map(r=>Number(r.monthKey&&r.monthKey.split('-')[0])||r.paymentDt?.getFullYear()).filter(y=>Number.isFinite(y)))].sort((a,b)=>b-a);
+  const ledger=passiveIncomeLedgerClassification();
+  const unresolved=filteredDividendRows([...ledger.pendingRows,...ledger.unavailableRows]);
+  const years=[...new Set([...rows,...unresolved].map(r=>Number(r.monthKey&&r.monthKey.split('-')[0])||r.paymentDt?.getFullYear()).filter(y=>Number.isFinite(y)))].sort((a,b)=>b-a);
   const current=String(S.dividendYearFilter||'all');
   const chips=years.map(y=>`<button type="button" class="canon-year-chip ${current===String(y)?'on':''}" onclick="setDividendYearFilter(${y})">${y}</button>`).join('');
   return `<div class="canon-year-chips" role="group" aria-label="Filtrar por ano">${chips}<button type="button" class="canon-year-chip ${current==='all'?'on':''}" onclick="setDividendYearFilter('all')">Todos</button></div>`;
@@ -39407,8 +39920,8 @@ function canonDividendOverview(rows, kpisHtml, analyticsRows=rows){
       : 'Sem dados de recebimentos no período.'),
     false
   );
-  const upcoming=dividendUpcomingSection(rows,false);
-  const monthlyHistory=dividendMonthlyTableBlock(rows,false);
+  const upcoming=dividendUpcomingSection(analyticsRows,false);
+  const monthlyHistory=dividendMonthlyTableBlock(rows,false,S.dividendYearFilter||'all');
   const incomeEvolution=fpIncomeChart(rows);
   const topAssets=fpTopPayers(rows);
   const annualSummary=`<section class="premium-panel dividend-annual-summary" aria-labelledby="dividend-annual-summary-title"><div class="premium-panel-head"><div><div class="premium-panel-title" id="dividend-annual-summary-title">Resumo por ano</div><div class="premium-panel-sub">Recebimentos registrados por ano; períodos sem cobertura permanecem indisponíveis.</div></div></div>${canonDividendYearSummary(rows)}</section>`;
@@ -39482,6 +39995,7 @@ const topAssetsSection=dividendCompactSectionHeader('asset','Top ativos',dividen
         ${mobileHeaderActions}
       </div>
     ${frmD()}
+    ${passiveIncomeReconciliationNotice()}
     ${body}
     ${mode==='overview'?'':dividendFilterTabs()}
     ${renderProventoRfLinkModal()}
@@ -40331,6 +40845,7 @@ function v252PerformanceIntelligence(){
   const benchmarkText=benchmark.status==='PASS'?`${benchmark.value>=0?'+':''}${fmtP(benchmark.value)} vs ${esc(S.rentBench||'CDI')}`:'Indisponível · janela ou cobertura desalinhada';
   return `<section class="card v252-intelligence-panel" aria-label="Inteligência de patrimônio e performance">
     <div class="sh"><div><div class="st">Inteligência de patrimônio</div><div class="mu">Leitura derivada patrimônio, fluxos e resultado sem alterar a carteira.</div></div><span class="ds-badge ${isEmptyPortfolio?'muted':model.coverage==='FULL_COVERAGE'?'ok':model.coverage==='PARTIAL_COVERAGE'?'warning':'muted'}">${esc(coverageLabel)}</span></div>
+    ${passiveIncomeReconciliationNotice()}
     <div class="rent-summary-preview">
       <div class="rent-summary-chip"><div class="rent-summary-chip-label">Patrimônio atual</div><div class="rent-summary-chip-value">${metric(model.portfolio.currentPatrimony)}</div><div class="rent-summary-chip-sub">Somente posições com valor conhecido</div></div>
       <div class="rent-summary-chip"><div class="rent-summary-chip-label">Resultado não realizado</div><div class="rent-summary-chip-value">${isEmptyPortfolio?assetSignedMoneyText(0):metric(model.portfolio.unrealizedResult,assetSignedMoneyText)}</div><div class="rent-summary-chip-sub">${isEmptyPortfolio?'Sem posições':'Atual menos custo conhecido'}</div></div>

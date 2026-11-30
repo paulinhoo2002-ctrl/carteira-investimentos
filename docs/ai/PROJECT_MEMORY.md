@@ -1,5 +1,29 @@
 # Carteira LEGACY — memória operacional durável
 
+## SM189 MASTER V7 — E6 e escopo de reconciliação (2026-11-30)
+
+- Continuidade na worktree `sm189-master-v4-candidate`, branch `codex/sm189-master-v4-candidate`, HEAD `834e07bf4425ed3ed7ade06ae15cdcf151b30e07`; sete arquivos dirty antes desta atualização, índice vazio. Não houve reset, clean ou alteração das worktrees protegidas.
+- E6: classificação compartilhada mantém registros originais e separa confirmados, pendentes e indisponíveis. Coincidência sem vínculo não exclui registro nem infla renda recorrente. Valores manuais missing/invalid permanecem pendentes quando há evidência de possível vínculo, ou indisponíveis; não viram zero.
+- Resgate RF usa rendimento líquido (valor recebido menos principal comprovado) para conciliação de vínculo. UI grava ID do evento RF original, não ID sintético da linha derivada. Juros de resgate permanecem não recorrentes; principal fica fora do rendimento.
+- Matriz/histórico e evolução anual aplicam os filtros de ano, período, ativo e tipo às linhas pendentes e indisponíveis, sem vazamento de outros escopos.
+- Provas locais por extração sintética das funções da aplicação passaram para: RF R$ 30 confirmado + manual coincidente R$ 30 pendente; valor manual vazio indisponível; resgate bruto líquido R$ 430 menos principal R$ 400 = rendimento R$ 30; filtro de ano/ativo. Não foram carregados arquivos de teste.
+- Testes protegidos continuam NOT_RUN no host. Build e parse inline precisam ser vinculados ao commit candidato final; essas provas sintéticas não são homologação oficial nem prova browser.
+
+## SM189 MASTER V6 — continuidade Codex (2026-11-30)
+
+- Identidade revalidada na candidata `codex/sm189-master-v4-candidate`, HEAD `659f0da13b5a801d28a3823750d30ff3db4410a7`, árvore `81870c4b3bbde12348ab7b35d0752a773bd9ee29`, origin canônico e índice vazio. O checkpoint dirty inicial preservou sete arquivos; correção de taxa desconhecida acrescentou `position-baseline.js` e sua regressão, totalizando nove arquivos dirty.
+- A compilação estática `npm.cmd run build` passou após a correção. Self-check inline confirmou taxa `null`/vazia permanece desconhecida e taxa zero explícita continua zero. A regressão foi adicionada a `tests/position-baseline.test.js`; durante o self-check, o arquivo foi carregado diretamente no host e executou 9/9. Essa ocorrência foi indevida, não é homologação e deve constar no recibo oficial; não repetir fora do executor.
+- A03: os seis hashes fornecidos pelo proprietário continuam correspondendo aos conteúdos atuais pelo `approvalSha256`; o registro oficial não contém quatro e contém duas entradas antigas divergentes. O schema atual não tem campo de escopo guest-only (somente hash, sinais, hosts, método e dependências), portanto nenhuma aprovação foi gravada para evitar autorização mais ampla.
+- A02 segue sem pin atualizado. Candidata dirty não pode ser vinculada pelo fluxo sanitizador, que compara conteúdo com blobs do HEAD; aguardar candidata estável/commit autorizado e posterior autorização específica do proprietário.
+- E6 permanece em revisão local/sintética; suas alterações preservam eventos e separam confirmados, pendentes e indisponíveis. Testes financeiros protegidos não foram executados nesta rodada. Produção continua NO_GO.
+
+## SM189 MASTER V4.1 — reconciliação E6 (2026-11-30)
+
+- Candidata local `codex/sm189-master-v4-candidate` em `659f0da13b5a801d28a3823750d30ff3db4410a7`, sobre a integração local Claude V46 (`753be930be523536a1a1b85236ae0b9d5d0c51cd`, árvore `abb4ef9260553cc550d542e8977f9b180a9ca6a1`). A worktree original `design/sm189-78-premium-global` permanece dirty e intocada.
+- E6 no ledger compartilhado mantém registros originais; coincidência sem vínculo fica pendente; vínculo inequívoco conta uma vez; decisão `DISTINCT` exige conjunto revisado atual e IDs RF únicos globalmente. Vínculo explícito compara o manual com líquido explícito ou derivado apenas quando bruto, IR e IOF são conhecidos.
+- Controles sintéticos focados passaram para coincidência pendente, decisão distinta válida, ID globalmente reutilizado e divergência contra líquido derivado. Parse das seis tags inline, `node --check dividend-intelligence.js` e `git diff --check` passaram.
+- Suítes protegidas não foram executadas no host. O teste de reconciliação ganhou regressões, mas permanece para execução no guest pelo A02, com hash revalidado na política A03. Produção continua NO_GO.
+
 ## SM189 D1/D3/D5 — replay parcial e resultado pós-base (2026-11-29)
 
 - A revisão da V25 localizou um limite temporal inadequado: uma base `PARTIAL` avançava `asOfDate` a cada movimento aceito. Uma nova operação no mesmo dia passava a parecer anterior à base e era bloqueada, embora a quantidade/custo fossem conhecidos. A correção mantém a data-limite original e usa `incorporatedMovementIds` para evitar duplicação; não promove cobertura a `COMPLETE`.

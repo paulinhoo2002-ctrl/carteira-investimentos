@@ -46,7 +46,13 @@
   };
   const classOf = row => text(row?.assetClass || row?.assetType || row?.className || row?.raw?.assetClass || row?.raw?.asset_type) || 'UNKNOWN';
   const sourceOf = row => text(row?.source || row?.origin || row?.raw?.source || row?.raw?.origin) || 'UNKNOWN';
-  const dedupeKey = row => text(row?.canonicalIncomeEventId || row?.sourceEventId) || [row.ticker, row.type, row.date, Number(row.value).toFixed(8)].join('|');
+  const dedupeKey = row => {
+    const explicit = text(row?.canonicalIncomeEventId || row?.sourceEventId);
+    if (explicit) return explicit;
+    const id = text(row?.id);
+    const namespace = text(row?.sourceKind || row?.sourceEventKind || row?.source || row?.origin || row?.raw?.sourceKind || row?.raw?.sourceEventKind || row?.raw?.source || row?.raw?.origin);
+    return id && namespace ? `${namespace}|${id}` : null;
+  };
   function normalizeIncomeEvent(row = {}, index = 0) {
     const date = dateOnly(row.paymentDate || row.paymentDt || row.dataPagamento || row.date || row.raw?.paymentDate || row.raw?.date);
     const value = finite(row.value ?? row.netValue ?? row.amount ?? row.raw?.value);
@@ -68,14 +74,14 @@
       recordDate: dateOnly(row.recordDate || row.dataCom || row.raw?.recordDate),
       announcementDate: dateOnly(row.announcementDate || row.dataAnuncio || row.raw?.announcementDate),
       valid: Boolean(date && value !== null && value >= 0),
-      dedupeKey: dedupeKey({ ...row, ticker: text(row.ticker || row.symbol).toUpperCase(), type, date, value, source: sourceOf(row) }),
+      dedupeKey: dedupeKey({ ...row, id: text(row.id) || `income:${index}`, ticker: text(row.ticker || row.symbol).toUpperCase(), type, date, value, source: sourceOf(row) }),
     };
   }
   function uniqueEvents(rows) {
     const seen = new Set();
     return rows.map(normalizeIncomeEvent).filter(row => {
-      if (seen.has(row.dedupeKey)) return false;
-      seen.add(row.dedupeKey);
+      if (row.dedupeKey && seen.has(row.dedupeKey)) return false;
+      if (row.dedupeKey) seen.add(row.dedupeKey);
       return true;
     });
   }

@@ -20,7 +20,7 @@ const eventFunctions = section('function rfEventTextCandidates(', 'function rfEv
   + section('function rfEventNumber(', 'function normalizeRfEvents(')
   + section('function normalizeRfEvents(', 'function getRfAssetByEventId(')
   + section('function rfEventTotals(', 'function rfIncomeByAsset(')
-  + section('function rfPassiveIncomeRows(', 'function passiveIncomeCombinedRows(')
+  + section('function rfIncomeNetEvidence(', 'function passiveIncomeLedgerClassification(')
   + section('function rfEventEvidenceStatus(', 'function rfPositionResultText(');
 const eventHistoryUi = section('function rfEventHistoryCards(', 'function rfMaturityReviewGroups(');
 
@@ -37,7 +37,7 @@ function createEventContext(events = []) {
     findRfAssetByEventLink() { return null; },
     assetRfName(asset) { return asset?.name || ''; },
   };
-  vm.runInNewContext(`${eventFunctions};globalThis.api={normalizeRfEventType,normalizeRfEvents,rfEventTotals,rfPassiveIncomeRows,rfEventEvidenceStatus};`, context);
+  vm.runInNewContext(`${eventFunctions};globalThis.api={normalizeRfEventType,normalizeRfEvents,rfEventTotals,rfPassiveIncomeRows,rfIncomeNetEvidence,rfIncomeEventEntry,rfEventEvidenceStatus};`, context);
   return context.api;
 }
 
@@ -80,6 +80,54 @@ test('explicit coupon is classified as income', () => {
   const api = createEventContext([{ id: 'coupon', type: 'juros', grossValue: 100, ir: 10, netValue: 90 }]);
   assert.equal(api.rfPassiveIncomeRows().length, 1);
   assert.equal(api.rfPassiveIncomeRows()[0].value, 90);
+  assert.equal(api.rfPassiveIncomeRows()[0].recurrence, 'nao_recorrente');
+});
+
+test('RF interest without a verified net value is unavailable, not zero', () => {
+  const api = createEventContext([{ id: 'unknown-net', type: 'juros', ticker: 'SYNTH-RF', date: '2026-06-15', grossValue: 30 }]);
+  const row = api.rfPassiveIncomeRows()[0];
+  assert.equal(row.incomeValueKnown, false);
+  assert.equal(row.value, null);
+  assert.equal(row.ir, null);
+  assert.equal(row.iof, null);
+});
+
+test('explicit zero net is known while distinct RF IDs with identical economics are preserved', () => {
+  const api = createEventContext([
+    { id: 'rf-1', type: 'juros', ticker: 'SYNTH-RF', date: '2026-06-15', netValue: 30 },
+    { id: 'rf-2', type: 'juros', ticker: 'SYNTH-RF', date: '2026-06-15', netValue: 30 },
+  ]);
+  assert.equal(api.rfIncomeNetEvidence({ netValue: 0 }).known, true);
+  assert.equal(api.rfPassiveIncomeRows().length, 2);
+  assert.deepEqual(api.rfPassiveIncomeRows().map(row => row.value), [30, 30]);
+});
+
+test('missing RF IDs are not replaced with synthetic aggregation identities', () => {
+  const api = createEventContext([
+    { type: 'juros', ticker: 'SYNTH-RF', date: '2026-06-15', netValue: 30 },
+    { type: 'juros', ticker: 'SYNTH-RF', date: '2026-06-15', netValue: 30 },
+  ]);
+  assert.equal(api.rfIncomeEventEntry({}).id, '');
+  const rows = api.rfPassiveIncomeRows();
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map(row => row.id), ['', '']);
+});
+
+test('duplicate RF IDs are marked ambiguous instead of selecting one record', () => {
+  const api = createEventContext([
+    { id: 'same-id', type: 'juros', ticker: 'SYNTH-RF', date: '2026-06-15', netValue: 30 },
+    { id: 'same-id', type: 'juros', ticker: 'SYNTH-RF', date: '2026-12-15', netValue: 30 },
+  ]);
+  assert.equal(api.rfPassiveIncomeRows().length, 2);
+  assert.ok(api.rfPassiveIncomeRows().every(row => row.rfIdAmbiguous));
+});
+
+test('recurring coupon needs repeated periodic evidence on the same asset', () => {
+  const api = createEventContext([
+    { id: 'coupon-1', assetId: 'bond-1', ticker: 'SYNTH-RF', date: '2026-01-15', type: 'juros', note: 'Cupom semestral', netValue: 30 },
+    { id: 'coupon-2', assetId: 'bond-1', ticker: 'SYNTH-RF', date: '2026-07-15', type: 'juros', note: 'Cupom semestral', netValue: 30 },
+  ]);
+  assert.deepEqual(api.rfPassiveIncomeRows().map(row => row.recurrence), ['recorrente', 'recorrente']);
 });
 
 test('event ledger labels cross-type amounts as recorded totals, not income', () => {
