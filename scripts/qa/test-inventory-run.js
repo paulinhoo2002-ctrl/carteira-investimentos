@@ -78,7 +78,7 @@ function verifyIsolationProof({ proof, expectedBinding, expectedContext, snapsho
     }
     results.set(result.id, result.status);
   }
-  const required = ['guest-environment', 'runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs'];
+  const required = ['guest-environment', 'runtime-hash', 'snapshot-bytes', 'snapshot-readonly', 'evidence-writable', 'external-network-blocked', 'loopback-functional', 'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs', 'java-runs', 'firebase-cli-runs', 'firestore-emulator-hash'];
   const missing = required.filter(id => results.get(id) !== 'PASS');
   if (missing.length) throw new Error('ISOLATION_PROOF_INCOMPLETE: ' + missing.join(','));
   try { validateProofResults(proof.results); }

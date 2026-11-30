@@ -476,6 +476,32 @@ test('recompra após zerar base manual inicia custo novo sem carregar preço mé
   assert.equal(replay.reopenedAfterClose, true);
 });
 
+test('base manual preserva resultado comprovado após venda total e recompra sem reutilizar custo encerrado', () => {
+  const movements = [
+    buy(60, '2026-01-01', 10, 20, { fees: 0 }),
+    sell(61, '2026-01-02', 10, 20, { fees: 0 }),
+    buy(62, '2026-01-03', 10, 11, { fees: 0 }),
+    sell(63, '2026-01-04', 2, 25, { fees: 0 }),
+  ];
+  const manualReference = {
+    version: 1, walletId: null, ticker: 'SUZB3', origin: 'MANUAL', asOfDate: '2026-01-01',
+    quantity: 10, totalCost: 200, coverage: 'PARTIAL', incorporatedMovementIds: ['60'],
+  };
+  const allowedMovementIds = ['61', '62', '63'];
+  const replay = replayManualCostBasis({ ticker: 'SUZB3', movements, baseline: manualReference, allowedMovementIds });
+  assert.equal(replay.ok, true);
+  assert.equal(replay.proposed.qty, 8);
+  assert.equal(replay.proposed.cost, 88);
+  assert.equal(replay.proposed.avg_exact, 11);
+  assert.equal(replay.reopenedAfterClose, true);
+
+  const realized = PositionReconciliation.realizedFromHistory({ ticker: 'SUZB3', movements, manualReference, allowedMovementIds });
+  assert.equal(realized.status, 'PARTIAL');
+  assert.equal(realized.scope, 'POST_REFERENCE');
+  assert.equal(realized.historyComplete, false);
+  assert.equal(realized.realizedTotal, 28);
+});
+
 test('venda que excede uma base parcial não atualiza a posição nem inventa saldo', () => {
   const baseline = {
     version: 1, walletId: null, ticker: 'SUZB3', origin: 'IMPORTED', asOfDate: '2026-01-01',

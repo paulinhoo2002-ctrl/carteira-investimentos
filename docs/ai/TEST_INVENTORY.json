@@ -1,6 +1,6 @@
 {
   "generatedFor": "SM189.79A.1",
-  "scripts": 66,
+  "scripts": 67,
   "chainScripts": [
     "build",
     "test",
@@ -275,6 +275,29 @@
       "RECOMMENDED_DESTINATION": "não classificado",
       "EXECUTION_STATUS": "NAO_EXECUTADO",
       "DEPENDENCIES": []
+    },
+    {
+      "PATH": "tests/approval-closure-controls.test.js",
+      "PURPOSE": "SM189.79A.3 S36: controles positivos e negativos do fechamento transitivo de modern/src.",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": false,
+      "EXTERNAL_SIGNALS": [
+        "firebase-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Controles positivos e negativos do fechamento transitivo de modern/src (SM189.79A.3 S36): parser, plano de aprovacao, junction, variacao de caixa, dono fora de tests/. Funcoes puras e leitura em diretorio temporario; sem rede, sem Firebase, sem escrita fora de tmp.",
+      "LINES": 168,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "firebase-texto"
+      ]
     },
     {
       "PATH": "tests/asset-data-review-filter.test.js",
@@ -716,7 +739,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "",
-      "LINES": 345,
+      "LINES": 590,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -1625,7 +1648,7 @@
     {
       "PATH": "tests/dividends-visual-refinement.test.js",
       "PURPOSE": "THIS FILE IS AUTO-GENERATED - DO NOT EDIT MANUALLY",
-      "KIND": "helper",
+      "KIND": "test",
       "SUBKIND": "",
       "BROWSER": false,
       "EXTERNAL_SIGNALS": [],
@@ -1637,7 +1660,7 @@
         "test"
       ],
       "RUN_POLICY": "chain",
-      "JUSTIFICATION": "Script gerado (não editar) executado diretamente pelo npm test; sem test() e com asserções de topo.",
+      "JUSTIFICATION": "O arquivo declara banner auto-generated e é chamado diretamente pelo npm test; a origem geradora não foi localizada no checkout atual. Tem runner e asserts próprios; decisão específica não se estende a helpers.",
       "LINES": 63,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
@@ -1671,6 +1694,25 @@
       "DEPENDENCIES": [
         "firebase-texto"
       ]
+    },
+    {
+      "PATH": "tests/execution-receipt.test.js",
+      "PURPOSE": "Testes: execution receipt binds exact test and transitive local dependency hashes to snapshot and isolation proof",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": false,
+      "EXTERNAL_SIGNALS": [],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "",
+      "LINES": 154,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": []
     },
     {
       "PATH": "tests/executive-reporting.test.js",
@@ -2063,7 +2105,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "",
-      "LINES": 447,
+      "LINES": 479,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -2400,7 +2442,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Certificação de continuidade contextual de Metas (Supermissao 29).",
-      "LINES": 34,
+      "LINES": 39,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -2485,7 +2527,7 @@
       "EXECUTED_BY_TEST_CHAIN": false,
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Resolve o binario Chrome apenas por caminho configurado ou candidatos locais conhecidos; sem rede, subprocesso ou escrita.",
       "LINES": 38,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "E",
@@ -2550,7 +2592,7 @@
       "EXECUTED_BY_TEST_CHAIN": false,
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Gera snapshot visual com Playwright e servidor local a partir de fixtures sintéticas; execução limitada ao guest sem rede externa ou Firebase.",
       "LINES": 148,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "E",
@@ -2590,7 +2632,7 @@
       "EXECUTED_BY_TEST_CHAIN": false,
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Gera fixture de carteira inteiramente sintética em memória; sem persistência, rede ou identificadores pessoais.",
       "LINES": 76,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "E",
@@ -2668,7 +2710,7 @@
       "EXECUTED_BY_TEST_CHAIN": false,
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Cria títulos de Renda Fixa QA sintéticos em memória para cenários de UI; sem persistência ou rede.",
       "LINES": 31,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "E",
@@ -2687,7 +2729,7 @@
       "EXECUTED_BY_TEST_CHAIN": false,
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Cria estados visuais QA sintéticos em memória, sem gravar dados financeiros nem chamar rede.",
       "LINES": 84,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "E",
@@ -4908,7 +4950,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Certificação financeira SM189.79A.3 (Supermissao 29): comparação de IDs de movimentação. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
-      "LINES": 297,
+      "LINES": 299,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -6421,7 +6463,7 @@
         "test:sm189-74"
       ],
       "RUN_POLICY": "chain",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Valida parsing e compatibilidade do contrato de baseline usando objetos sintéticos em memória; sem rede, Firebase ou gravação.",
       "LINES": 82,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
@@ -6444,8 +6486,8 @@
         "test:sm189-72-73"
       ],
       "RUN_POLICY": "chain",
-      "JUSTIFICATION": "",
-      "LINES": 111,
+      "JUSTIFICATION": "Avalia estados de conciliação com registros sintéticos em memória; não altera posição, não usa rede, Firebase ou persistência.",
+      "LINES": 534,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -7982,11 +8024,57 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "Testes unitarios da conciliacao SUZB3 com fixtures sinteticas em memoria; sem rede, Firebase, persistencia ou dados pessoais.",
-      "LINES": 395,
+      "LINES": 511,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
       "EXECUTION_STATUS": "EXECUTADO_PELO_NPM_TEST",
+      "DEPENDENCIES": []
+    },
+    {
+      "PATH": "tests/reconstruction-candidate-projection.test.js",
+      "PURPOSE": "Testes: projection preserves financial domains independently and never aggregates them",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": false,
+      "EXTERNAL_SIGNALS": [],
+      "CURRENT_COMMAND": [
+        "npm run test:sm189-reconstruction"
+      ],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [
+        "test:sm189-reconstruction"
+      ],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "",
+      "LINES": 131,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": []
+    },
+    {
+      "PATH": "tests/reconstruction-preview.test.js",
+      "PURPOSE": "Testes: legacy extraction accepts only recognized asset collections",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": false,
+      "EXTERNAL_SIGNALS": [],
+      "CURRENT_COMMAND": [
+        "npm run test:sm189-reconstruction"
+      ],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [
+        "test:sm189-reconstruction"
+      ],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "",
+      "LINES": 87,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
       "DEPENDENCIES": []
     },
     {
@@ -8128,7 +8216,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "",
-      "LINES": 146,
+      "LINES": 166,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -8618,7 +8706,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "",
-      "LINES": 227,
+      "LINES": 265,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -8712,6 +8800,25 @@
       "DEPENDENCIES": [
         "navegador"
       ]
+    },
+    {
+      "PATH": "tests/sandbox-launch-receipt.test.js",
+      "PURPOSE": "Testes: preflight rejects a snapshot with invalid integrity before opening the Sandbox",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": false,
+      "EXTERNAL_SIGNALS": [],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "",
+      "LINES": 279,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": []
     },
     {
       "PATH": "tests/sandbox-pin-runtime.test.js",
@@ -9725,7 +9832,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "",
-      "LINES": 227,
+      "LINES": 267,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -9750,7 +9857,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "",
-      "LINES": 78,
+      "LINES": 97,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -9847,7 +9954,7 @@
         "test:sm189-77f"
       ],
       "RUN_POLICY": "chain",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Exercita conciliação SUZB3 com fixture sintética, navegador e servidor local; Sandbox bloqueia rede externa, Firebase e dados reais.",
       "LINES": 113,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
@@ -9947,7 +10054,7 @@
         "test:sm189-77f"
       ],
       "RUN_POLICY": "chain",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Exercita reload, vendas e falha de salvamento em storage local sintético; navegador e servidor local dentro do Sandbox sem rede externa ou dados reais.",
       "LINES": 185,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
@@ -10303,7 +10410,7 @@
       ],
       "RUN_POLICY": "chain",
       "JUSTIFICATION": "Regressao P0 SUZB3 somente com carteira sintetica local. O servidor e loopback; o Playwright bloqueia todas as origens externas e verifica que nao houve chamada Firebase nem escrita de rede. Execucao exige Windows Sandbox e runner oficial.",
-      "LINES": 266,
+      "LINES": 460,
       "BASELINE_STATUS": "NAO_MEDIDO_CHAIN",
       "CATEGORY": "A",
       "RECOMMENDED_DESTINATION": "npm test (gate oficial)",
@@ -10332,6 +10439,196 @@
       "RECOMMENDED_DESTINATION": "não classificado",
       "EXECUTION_STATUS": "NAO_EXECUTADO",
       "DEPENDENCIES": []
+    },
+    {
+      "PATH": "tests/sm189-reconstruction-candidate-adapter.test.js",
+      "PURPOSE": "Testes: strict parser rejects NaN, Infinity and non-JSON values",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": false,
+      "EXTERNAL_SIGNALS": [],
+      "CURRENT_COMMAND": [
+        "npm run test:sm189-reconstruction"
+      ],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [
+        "test:sm189-reconstruction"
+      ],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "",
+      "LINES": 235,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": []
+    },
+    {
+      "PATH": "tests/sm189-rf-f01-matriz.browser.test.js",
+      "PURPOSE": "SM189 F-RF-01 — matriz C1–C8 de novo titulo de renda fixa. Permanente. Cada caso em fixture propria.",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "F-RF-01 matriz C1-C8: criacao de posicao conforme motor e mensagens conforme efetivo. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 85,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador"
+      ]
+    },
+    {
+      "PATH": "tests/sm189-rf-fluxos.browser.test.js",
+      "PURPOSE": "SM189 Renda Fixa (bloco A) e F-RF-01. Permanente. Cada cenario abre fixture propria (isolamento).",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [
+        "google-api-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Renda Fixa G04-G08. G05 apenas invariantes (magnitude NOT_PROVEN). G08 apenas dados do titulo (edicao de lancamento individual nao existe na UI). BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 160,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador",
+        "google-api-texto"
+      ]
+    },
+    {
+      "PATH": "tests/sm189-rf-idempotencia.browser.test.js",
+      "PURPOSE": "SM189 fluxo L: idempotencia. Permanente (promovido da sonda fluxo-L-idempotencia).",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [
+        "google-api-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Fluxo L (idempotencia por navegacao e recarregamento). Confirmacao repetida de conciliacao e coberta pelo SUZB3, nao por este teste. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 56,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador",
+        "google-api-texto"
+      ]
+    },
+    {
+      "PATH": "tests/sm189-rf-patrimonio.browser.test.js",
+      "PURPOSE": "SM189 fluxo I: consistencia de patrimonio entre telas. Permanente (promovido da sonda fluxo-I-patrimonio).",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [
+        "google-api-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Fluxo I (patrimonio): consistencia Resumo/Ativos/Relatorios contra calculo independente. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 64,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador",
+        "google-api-texto"
+      ]
+    },
+    {
+      "PATH": "tests/sm189-rf-provento.browser.test.js",
+      "PURPOSE": "SM189 fluxo E: cadastro de provento pela interface. Permanente (promovido da sonda fluxo-E-provento).",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [
+        "google-api-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Fluxo E (provento): cadastro pela interface, reflexo em Dividendos, persistencia isolada. Promovido da sonda fluxo-E-provento. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 64,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador",
+        "google-api-texto"
+      ]
+    },
+    {
+      "PATH": "tests/sm189-rf-rentabilidade-export.browser.test.js",
+      "PURPOSE": "SM189 fluxos H (rentabilidade) e J (relatorios e exportacao CSV). Permanente.",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [
+        "google-api-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Fluxos H (rentabilidade: nao realizado independente; realizado Indisponivel) e J (CSV de Ativos conferido linha a linha). BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 87,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador",
+        "google-api-texto"
+      ]
+    },
+    {
+      "PATH": "tests/sm189-rf-total-redemption.browser.test.js",
+      "PURPOSE": "SM189 F-RF-03: resgate total de renda fixa pela interface. Regressao permanente.",
+      "KIND": "test",
+      "SUBKIND": "",
+      "BROWSER": true,
+      "EXTERNAL_SIGNALS": [
+        "firebase-texto",
+        "google-api-texto"
+      ],
+      "CURRENT_COMMAND": [],
+      "EXECUTED_BY_TEST_CHAIN": false,
+      "EXECUTED_BY": [],
+      "RUN_POLICY": "run",
+      "JUSTIFICATION": "Regressao permanente F-RF-03 (resgate total de renda fixa): confirm nativo tratado, revisao com principal, editor sem IDs duplicados. Falha comprovada antes da correcao (db4cd07). BLOQUEADO para execucao no runner ate revisao individual e aprovacao explicita; NAO conta como aprovado nem como PASS de certificacao.",
+      "LINES": 154,
+      "BASELINE_STATUS": "NAO_MEDIDO",
+      "CATEGORY": "G",
+      "RECOMMENDED_DESTINATION": "não classificado",
+      "EXECUTION_STATUS": "NAO_EXECUTADO",
+      "DEPENDENCIES": [
+        "navegador",
+        "firebase-texto",
+        "google-api-texto"
+      ]
     },
     {
       "PATH": "tests/snapshot-browser-asset.test.js",
@@ -10364,7 +10661,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Testes de caracterizacao do snapshot-sanitizer.js sobre fixtures sinteticas temporarias; leitura de arquivos locais, computo de SHA-256, escrita em diretorio temporario sob .qa-state/sandbox-executor/ro/, sem rede, sem subprocessos, sem Firebase, sem escrita financeira.",
-      "LINES": 797,
+      "LINES": 932,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -10436,7 +10733,7 @@
     },
     {
       "PATH": "tests/test-execution-approve.test.js",
-      "PURPOSE": "Testes: approval generator: gravacao sem arquivo explicitamente selecionado e negada",
+      "PURPOSE": "SHA-256 literal de sourceA, conferido por hashlib e crypto (nao reusa sha256 do modulo testado).",
       "KIND": "test",
       "SUBKIND": "",
       "BROWSER": false,
@@ -10446,7 +10743,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Teste do gerador de aprovacoes, revisado em SM189.79A.3 (Supermissao 18): funcoes puras (parseArgs, parseExisting, createApprovalPlan) sobre fixtures em memoria; nao executa o script, nao grava arquivo oficial, nao usa rede nem Firebase.",
-      "LINES": 93,
+      "LINES": 121,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -10467,7 +10764,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "",
-      "LINES": 116,
+      "LINES": 189,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -10490,7 +10787,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Regressoes positivas e negativas do runner guest: valida integridade e vinculo da prova, identidade real do Sandbox, isolamento de workdir e rejeicao de execucao no host. Fixtures temporarias; sem Firebase ou dados reais.",
-      "LINES": 260,
+      "LINES": 437,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -10502,7 +10799,7 @@
     },
     {
       "PATH": "tests/test-runner-policy.test.js",
-      "PURPOSE": "Testes: runner requires complete TAP and rejects skips as PASS",
+      "PURPOSE": "Moldes de dado (fixtures .txt, nunca executados): o especificador entra apenas como texto.",
       "KIND": "test",
       "SUBKIND": "",
       "BROWSER": false,
@@ -10514,7 +10811,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Testes do runner endurecido: nenhuma execucao de processo no host (BLOCKED_ISOLATION sem executor isolado); fixtures em os.tmpdir removidas ao final; sem rede, sem Firebase, sem escrita financeira.",
-      "LINES": 341,
+      "LINES": 408,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -11057,7 +11354,7 @@
     },
     {
       "PATH": "tests/v215-fixed-income-ui.test.js",
-      "PURPOSE": "Testes: V262 Renda Fixa layout and trust controls remain usable at ${viewport.width}px",
+      "PURPOSE": "Sem espera fixa: a próxima ação do Playwright aguarda o controle ficar acionável.",
       "KIND": "test",
       "SUBKIND": "",
       "BROWSER": true,
@@ -11067,7 +11364,7 @@
       "EXECUTED_BY": [],
       "RUN_POLICY": "run",
       "JUSTIFICATION": "Certificação V215 (Supermissao 29): UI de renda fixa no navegador do guest; playwright-core fixado no runtime verificado.",
-      "LINES": 201,
+      "LINES": 202,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
       "RECOMMENDED_DESTINATION": "não classificado",
@@ -11631,7 +11928,7 @@
         "test:modern"
       ],
       "RUN_POLICY": "run",
-      "JUSTIFICATION": "",
+      "JUSTIFICATION": "Legado V262 (diagnosticos IPCA somente leitura). Fecho transitivo declarado de modern/src (DEPENDENCY_CLOSURE); importacao dinamica substituida por especificador literal (SM189.79A.3 S36, autorizacao do proprietario). Sem rede, sem Firebase, sem escrita.",
       "LINES": 63,
       "BASELINE_STATUS": "NAO_MEDIDO",
       "CATEGORY": "G",
@@ -12708,9 +13005,9 @@
   ],
   "resultsFrom": null,
   "summary": {
-    "TOTAL_FILES": 569,
+    "TOTAL_FILES": 582,
     "HELPERS_NON_CHAIN": 62,
-    "EXECUTABLE_TEST_FILES": 506,
+    "EXECUTABLE_TEST_FILES": 520,
     "PROBES": 46,
     "GUARD_FILES_KIND_TEST": 10,
     "OFFICIAL_CHAIN_FILES": 190,
@@ -12719,7 +13016,7 @@
     "EXTERNAL_FILES": 8,
     "FAILING_ACTIVE_FILES": 0,
     "HELPERS_E_PROBES": 66,
-    "UNCLASSIFIED_FILES": 305,
+    "UNCLASSIFIED_FILES": 318,
     "CATEGORY_SUM_EQUALS_TOTAL": true,
     "UNIQUE_PATHS": true
   }

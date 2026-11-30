@@ -16093,7 +16093,7 @@ function applyB3ImportedPositions(items, importDate){
       // SM189.77J: renda variável só recebe cotação de valor de mercado validado; sem ele preserva a cotação anterior válida.
       const importedMarket=Number(it.marketValue)>0 && qty>0 ? Number(it.marketValue)/qty : 0;
       const oldManualQty=old.qty===null||old.qty===undefined||String(old.qty).trim()===''?null:Number(old.qty);
-      const preservedManualCostBasis=old.avg_manual&&old.manualCostBasis?.mode==='MANUAL'
+      const preservedManualCostBasis=hasManualCostReference(old)
         ? (oldManualQty===null||!Number.isFinite(oldManualQty)||Math.abs(oldManualQty-qty)>1e-6
           ? ManualCostBasis.markProjectionPending(old.manualCostBasis,'IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED')
           : old.manualCostBasis)
@@ -20038,16 +20038,26 @@ function confirmOpeningPositionIfNeeded(reg,editingMovementId=null){
   if(hasPosition||hasPriorMovement) return false;
   return typeof window.confirm==='function'&&window.confirm('Esta é a abertura da posição? Confirme somente se você não tinha unidades deste ativo antes desta compra. Se já tinha, escolha Cancelar; a posição será mantida como parcial para conciliação.');
 }
+function hasManualCostReference(asset){
+  return asset?.manualCostBasis?.version===1&&asset.manualCostBasis.mode==='MANUAL'&&!!asset.manualCostBasis.reference;
+}
+function hasImportedManualQuantityConflict(asset){
+  return asset?.manualCostBasis?.current?.reason==='IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED';
+}
+function saleReconciliationMessage(reason){
+  return reason==='IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED'
+    ? 'Venda pendente: a quantidade importada diverge da base manual. Revise a importação e a conciliação; posição e custo foram preservados.'
+    : 'Venda registrada como PENDENTE DE RECONCILIAÇÃO. Quantidade, custo médio e patrimônio foram preservados.';
+}
 function assessSaleMovementCoverage({ticker,movement,movements,currentAsset,editing=false}){
   const id=String(movement?.id??'');
   const code=cleanAssetCode(ticker||movement?.ticker||'');
   const rows=(movements||[]).map(item=>String(item?.id)===id?(()=>{const clean={...item};delete clean.reconciliationStatus;return clean;})():item);
-  const parsed=currentAsset&&window.PositionBaseline?.parseBaseline?.(currentAsset.reconciliationBaseline);
   const change={type:editing?'EDIT':'RESOLVE_SALE',id};
-  // F-R1: base manual vigente tem precedencia sobre a reconciliacao automatica (evita duas fontes de verdade
-  // para o mesmo preco medio; a automatica pode estar desatualizada apos a referencia manual).
-  if(currentAsset?.avg_manual===true&&currentAsset?.manualCostBasis?.mode==='MANUAL'
-    &&currentAsset.manualCostBasis.current?.status==='CURRENT'){
+  // A baseline COMPLETE anterior pode pertencer ao ciclo encerrado; a referência manual
+  // continua sendo a origem rastreável dos ciclos posteriores, inclusive após recompra.
+  if(hasManualCostReference(currentAsset)){
+    if(hasImportedManualQuantityConflict(currentAsset)) return {covered:false,reason:'IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED'};
     const manual=currentAsset.manualCostBasis;
     const reviewed=[...(manual.current?.movementIds||[]),id];
     const result=window.PositionReconciliation?.replayManualCostBasis?.({
@@ -20056,6 +20066,7 @@ function assessSaleMovementCoverage({ticker,movement,movements,currentAsset,edit
     });
     return {covered:!!result?.ok,reason:result?.reason||null};
   }
+  const parsed=currentAsset&&window.PositionBaseline?.parseBaseline?.(currentAsset.reconciliationBaseline);
   if(parsed?.ok&&parsed.baseline?.historyProof?.complete===true){
     const result=window.PositionReconciliation?.recalculateCompleteHistory?.({ticker:code,walletId:parsed.baseline.walletId,movements:rows,baseline:parsed.baseline,change});
     return {covered:!!result?.ok,reason:result?.reason||null};
@@ -20106,6 +20117,7 @@ function saveQuickMovement(opts){
   if(qmAttempt.key!==attemptKey){ qmAttempt.key=attemptKey; qmAttempt.id=reg.id; }
   reg.id=editId||qmAttempt.id;
   let pendingSale=false;
+  let pendingSaleReason=null;
   let positionChangeType=editId?'EDIT':'ADD';
   if(editId&&previousMovement&&cleanAssetCode(previousMovement.ticker||'')!==cleanAssetCode(reg.ticker||'')){
     const sourceAsset=(S.assets||[]).find(asset=>cleanAssetCode(asset?.ticker||'')===cleanAssetCode(previousMovement.ticker||''));
@@ -20127,6 +20139,7 @@ function saveQuickMovement(opts){
     const candidateMovements=[...(S.aportes||[]).filter(item=>String(item.id)!==String(reg.id)),reg];
     const currentAsset=(S.assets||[]).find(asset=>cleanAssetCode(asset?.ticker||'')===cleanAssetCode(reg.ticker||''));
     const coverage=assessSaleMovementCoverage({ticker:reg.ticker,movement:reg,movements:candidateMovements,currentAsset,editing:!!editId});
+    pendingSaleReason=coverage.reason;
     if(coverage.covered){
       delete reg.reconciliationStatus;
       pendingSale=false;
@@ -20197,7 +20210,7 @@ function saveQuickMovement(opts){
       return;
     }
     if(!persistFinancialImportState(financialSnapshot)) throw new Error('QUICK_MOVEMENT_PERSIST_FAILED');
-    toast(isReconciliationPendingMovement(reg) ? 'Venda registrada como PENDENTE DE RECONCILIAÇÃO. Quantidade, custo médio e patrimônio foram preservados.'
+    toast(isReconciliationPendingMovement(reg) ? saleReconciliationMessage(pendingSaleReason)
       : !financialSyncUpdatedAllTickers(syncResult,[reg.ticker]) ? 'Movimentação salva no histórico; posição e custo médio preservados porque a cobertura não foi comprovada.' : quickMovementSuccessText(reg,kind));
     fetchQuotes(false);
     scheduleAutoProventosGratis('aporte');
@@ -20337,7 +20350,7 @@ function reconstructionCenterHtml(){
   const actions = r?.kind==='candidate-envelope' ? `<div class="rc-actions"><button type="button" class="btn bgh" onclick="reconstructionCancel()">Cancelar</button></div><p class="err" role="status">Confirmação bloqueada: mapeamento de posições não definido no contrato.</p>` : r ? `<div class="rc-actions"><button type="button" class="btn bgh" onclick="reconstructionCancel()">Cancelar</button><button type="button" class="btn bp" onclick="reconstructionConfirmSimulated()"${blocked?' disabled aria-describedby="rc-warn"':''}>Confirmar (simulado)</button></div>${blocked?`<p id="rc-warn" class="err" role="alert">${esc(blockedText)}</p>`:''}` : '';
   return `<section class="reconstruction-center" aria-label="Central de reconstrução"><details${st.status!=='idle'?' open':''}><summary><strong>Central de reconstrução (pré-visualização)</strong></summary>
     <p class="muted">Selecione um arquivo JSON de carteira já exportado. A pré-visualização não altera a carteira atual.</p>
-    <label class="rc-file"><span>Arquivo candidato</span><input type="file" accept="application/json,.json" onchange="reconstructionPickFile(this)"></label>
+    <label class="rc-file"><span>Arquivo candidato</span><input type="file" accept="application/json,.json" aria-label="Selecionar arquivo candidato de reconstrução em JSON" onchange="reconstructionPickFile(this)"></label>
     ${fileLine}${reading}
     ${st.error?`<p class="err" role="alert">${esc(st.error)}</p>`:''}
     ${envelope}${summary}${conflitos}${pend}${comp}${actions}
@@ -26599,8 +26612,7 @@ function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker=
     const ticker=cleanAssetCode(asset?.ticker||'');
     if(ticker) assetCountsByTicker.set(ticker,(assetCountsByTicker.get(ticker)||0)+1);
   });
-  (S.assets||[]).filter(asset=>asset?.manualCostBasis?.version===1&&asset?.manualCostBasis?.mode==='MANUAL'
-    &&(asset?.avg_manual===true||asset?.manualCostBasis?.current?.status==='CURRENT')).forEach(asset=>{
+  (S.assets||[]).filter(hasManualCostReference).forEach(asset=>{
     const ticker=cleanAssetCode(asset.ticker||'');
     if(!ticker) return;
     if(!manualAssetGroups.has(ticker)) manualAssetGroups.set(ticker,[]);
@@ -26908,7 +26920,9 @@ function syncAssetsFromAportes(showMsg=false,persistState=true,coverageByTicker=
   const changedTickers=new Set([movementChange?.previous?.ticker,movementChange?.next?.ticker].map(cleanAssetCode).filter(Boolean));
   manualCostAssets.forEach((asset,ticker)=>{
     let next=asset;
-    if(movementChange&&changedTickers.has(ticker)){
+    if(movementChange&&changedTickers.has(ticker)&&hasImportedManualQuantityConflict(asset)){
+      markIncomplete(ticker,'IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED');
+    }else if(movementChange&&changedTickers.has(ticker)){
       const replay=window.PositionReconciliation?.replayManualCostBasis?.({
         ticker:asset.ticker,
         walletId:asset.manualCostBasis.reference?.walletId||asset.walletId||S.activeWalletId||null,
@@ -35587,8 +35601,8 @@ function frmA(){
                  <label style="font-size:11px">Quantidade na referência<input id="f-ap-qty" type="number" min="0.000001" step="0.000001" value="${esc(manualBasis.quantity??f.qty??'')}" aria-label="Quantidade na data de referência" style="display:block;width:100%;margin-top:4px"></label>
                  <label style="font-size:11px">Origem da base<select id="f-ap-origin" aria-label="Origem da base de custo" style="display:block;width:100%;margin-top:4px"><option value="MANUAL" ${manualBasis.origin!=='IMPORTED'?'selected':''}>Informada pelo proprietário</option><option value="IMPORTED" ${manualBasis.origin==='IMPORTED'?'selected':''}>Importada (fonte confirmada por você)</option></select></label>
                  <label style="font-size:11px">Fonte de referência<input id="f-ap-source" type="text" maxlength="160" value="${esc(f.manualCostBasis?.source||(manualBasis.origin==='IMPORTED'?'Fonte importada informada pelo proprietário':'Informado pelo proprietário'))}" aria-label="Fonte da base de custo" style="display:block;width:100%;margin-top:4px"></label>
-                 <div class="mu" style="font-size:11px">${f.manualCostBasis?.current?.status&&f.manualCostBasis.current.status!=='CURRENT'?'Base aguardando revisão das movimentações ou da quantidade atual. ':''}Custo total registrado: ${manualBasis.totalCost!=null?fmt(manualBasis.totalCost):'calculado na confirmação'} · base válida ao fim do dia indicado.</div>
-                 
+                 <div class="mu" style="font-size:11px">${f.manualCostBasis?.current?.reason==='IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED'?'A quantidade importada diverge da projeção manual. Revise a importação antes de novas operações. ':f.manualCostBasis?.current?.status&&f.manualCostBasis.current.status!=='CURRENT'?'Base aguardando revisão das movimentações ou da quantidade atual. ':''}Custo total registrado: ${manualBasis.totalCost!=null?fmt(manualBasis.totalCost):'calculado na confirmação'} · base válida ao fim do dia indicado.</div>
+                 ${f.avg_manual&&f.manualCostBasis?.mode==='MANUAL'?`<button class="btn bgh" type="button" onclick="returnAssetCostToAutomatic()">Voltar ao cálculo automático</button>`:''}
                </div>
              </details>
            </div>
@@ -40319,11 +40333,13 @@ function rentRealizedAnalysis(){
   const perTicker = codes.map(code => {
     const asset = (S.assets || []).find(a => cleanAssetCode(a.ticker || '') === code) || null;
     const coverage = asset && asset.reconciliationBaseline && asset.reconciliationBaseline.coverage ? asset.reconciliationBaseline.coverage : null;
-    const manualBasis=asset?.manualCostBasis?.mode==='MANUAL'&&asset?.manualCostBasis?.current?.status==='CURRENT'
+    const manualBasis=hasManualCostReference(asset)
       ? asset.manualCostBasis : null;
-    const r = eng.realizedFromHistory({ ticker: code, movements: reconMovementsOf(code), coverage,
-      baseline: manualBasis?null:(asset?.reconciliationBaseline||null),
-      manualReference:manualBasis?.reference||null,allowedMovementIds:manualBasis?.current?.movementIds||null });
+    const r = hasImportedManualQuantityConflict(asset)
+      ? {ticker:code,status:'INCOMPLETE',scope:'POST_REFERENCE',historyComplete:false,reason:'IMPORTED_QUANTITY_CHANGED_REVIEW_REQUIRED',sales:[],realizedTotal:null}
+      : eng.realizedFromHistory({ ticker: code, movements: reconMovementsOf(code), coverage,
+        baseline: manualBasis?null:(asset?.reconciliationBaseline||null),
+        manualReference:manualBasis?.reference||null,allowedMovementIds:manualBasis?.current?.movementIds||null });
     return { code, asset, r };
   });
   // Resultado realizado: soma apenas de históricos confirmados. Nenhum ticker é contado duas vezes.
@@ -40341,7 +40357,7 @@ function rentRealizedAnalysis(){
   const canonicalModel = empty ? null : v252CanonicalModel();
   const unrealized = empty ? 0 : (canonicalModel ? canonicalModel.portfolio.unrealizedResult : null);
   const unpriced = empty ? 0 : (canonicalModel ? canonicalModel.unrealized.rows.filter(r => r.status !== 'PASS').length : perTicker.length);
-  return { perTicker, realizedTotal, realizedKnownSubtotal, unknownRealized, sales, feesUnknown, unrealized, unpriced, empty, total: (realizedTotal !== null && unrealized !== null) ? realizedTotal + unrealized : null };
+  return { perTicker, realizedTotal, realizedKnownSubtotal, unknownRealized, sales, feesUnknown, unrealized, unpriced, empty, total: (realizedTotal !== null && unrealized !== null && !feesUnknown) ? realizedTotal + unrealized : null };
 }
 function rentRealizedSectionHtml(){
   const a = rentRealizedAnalysis();
@@ -40349,23 +40365,22 @@ function rentRealizedSectionHtml(){
   const reasons = a.perTicker.length === 0 ? ['sem histórico de operações carregado'] : a.unknownRealized.map(x => `${x.code}: ${RENT_REALIZED_REASON[x.r.reason] || 'indisponível'}`);
   const unavailableRows=a.unknownRealized.map(x=>`<li><strong>${esc(x.code)}</strong>: ${esc(RENT_REALIZED_REASON[x.r.reason]||'resultado indisponível')}${x.r.unresolvedIds?.length?` (${x.r.unresolvedIds.length} operação${x.r.unresolvedIds.length===1?'':'s'} pendente${x.r.unresolvedIds.length===1?'':'s'})`:''}</li>`).join('');
   const hasPartialRealized=a.realizedTotal===null&&a.realizedKnownSubtotal!==null;
-  // F-R1: a legenda descreve o que esta incluido no valor: taxa de venda ja descontada quando conhecida;
-  // taxa de compra ou de venda desconhecida e sinalizada explicitamente (nunca "antes de taxas" por engano).
   const unknownAcquisitionFee=a.sales.some(s=>s.acquisitionFeesKnown===false);
   const unknownSaleFee=a.sales.some(s=>s.saleFeesKnown===false);
-  const feeTag=[unknownAcquisitionFee?'taxa de compra não informada':'',unknownSaleFee?'taxa de venda não informada':''].filter(Boolean).join(' · ');
-  const realizedValue = a.realizedTotal !== null ? `${reconMoney(a.realizedTotal)} · ${feeTag||'líquido de taxas'}`
-    : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · parcial · ${feeTag||'líquido de taxas'}` : 'Indisponível';
+  const feeTag=[unknownAcquisitionFee?'taxa de aquisição não informada':'',unknownSaleFee?'taxa de venda não informada':''].filter(Boolean).join(' · ');
+  const feeStatus=a.feesUnknown ? `antes de taxas${feeTag?` (${feeTag})`:''}` : 'taxas conhecidas aplicadas';
+  const realizedValue = a.realizedTotal !== null ? `${reconMoney(a.realizedTotal)} · ${feeStatus}`
+    : hasPartialRealized ? `${reconMoney(a.realizedKnownSubtotal)} · parcial · ${feeStatus}` : 'Indisponível';
   const realizedNote = a.empty ? 'Sem posições' : hasPartialRealized
-    ? `${a.sales.length} venda${a.sales.length===1?'':'s'} comprovada${a.sales.length===1?'':'s'}${a.unknownRealized.length?` · ${a.unknownRealized.length} ativo${a.unknownRealized.length===1?'':'s'} sem histórico comprovado`:''}`
+    ? `${a.sales.length} venda${a.sales.length===1?'':'s'} após base comprovada; histórico anterior não certificado${a.unknownRealized.length?` · ${a.unknownRealized.length} ativo${a.unknownRealized.length===1?'':'s'} indisponível`:''}`
     : a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;
   const unrealizedValue = a.unrealized === null ? 'Indisponível' : reconMoney(a.unrealized);
   const unrealizedNote = a.empty ? 'Sem posições' : a.unpriced ? `${a.unpriced} ${a.unpriced === 1 ? 'posição' : 'posições'} sem cotação ou valor válido; não somada` : 'Todas as posições com procedência válida';
   const totalValue = a.total === null ? 'Indisponível' : reconMoney(a.total);
-  const totalNote = a.empty ? 'Sem posições' : a.total === null ? 'Cobertura incompleta: realizado ou cotação ausente' : 'Realizado + não realizado, com cobertura completa';
+  const totalNote = a.empty ? 'Sem posições' : a.feesUnknown ? 'Taxas não informadas: total líquido indisponível' : a.total === null ? 'Cobertura incompleta: realizado ou cotação ausente' : 'Realizado + não realizado, com cobertura completa';
   const rows = a.sales.slice(0, 5).map(s => {
     const feeNote=s.feesKnown?'':s.saleFeesKnown===false?' · taxa de venda não informada':' · taxas de aquisição incompletas';
-    return `<li><span>${esc(String(s.date || '—'))} · ${esc(s.code)} · ${esc(String(s.qty))} un.</span><strong>${reconMoney(s.realized)}${s.feesKnown ? '' : ` (${esc(feeNote.replace(/^ · /,''))})`}</strong></li>`;
+    return `<li><span>${esc(String(s.date || '—'))} · ${esc(s.code)} · ${esc(String(s.qty))} un.</span><strong>${reconMoney(s.realized)}${s.feesKnown ? '' : ` (antes de taxas${feeNote})`}</strong></li>`;
   }).join('');
   return `<section class="rent-realized" aria-labelledby="rent-realized-title"><h2 id="rent-realized-title">Resultado por venda</h2>`
     + `<dl class="rent-realized-grid">`
@@ -41620,7 +41635,15 @@ function returnAssetCostToAutomatic(){
   const baseline=asset?.reconciliationBaseline;
   const parsed=window.PositionBaseline?.parseBaseline?.(baseline);
   if(!asset?.avg_manual||!parsed?.ok||parsed.baseline?.coverage!=='COMPLETE'||parsed.baseline?.historyProof?.complete!==true){
-    toast('Não dá para voltar ao automático agora: o histórico de compras e vendas deste ativo ainda não está completo. Sua base manual continua valendo.','#fbbf24');
+    toast('Histórico completo e conciliado ainda não está disponível. A base manual foi preservada.','#fbbf24');
+    return;
+  }
+  const hasUnknownAcquisitionFees=parsed.baseline.historyProof.events.some(event=>
+    ['compra','buy','purchase','aporte'].includes(String(event.operation||'').toLowerCase())
+      &&(event.fees===null||!Number.isFinite(Number(event.fees))||Number(event.fees)<0));
+  if(hasUnknownAcquisitionFees){
+    setManualCostBasisFormError('ACQUISITION_FEES_UNKNOWN');
+    toast('Retorno ao automático bloqueado: existe taxa de aquisição desconhecida. A base manual foi preservada.','#fbbf24');
     return;
   }
   const checked=window.PositionReconciliation?.reconcileTicker?.({ticker:asset.ticker,walletId:parsed.baseline.walletId,movements:S.aportes||[],position:null,baseline:parsed.baseline});
@@ -41669,6 +41692,7 @@ function setManualCostBasisFormError(reason){
     POST_REFERENCE_MOVEMENT_NOT_REVIEWED:'Há movimentação posterior ainda não revisada. Revise a conciliação antes de salvar a base manual.',
     POST_REFERENCE_SALE_EXCEEDS_POSITION:'A venda posterior excede a quantidade coberta pela base manual. Revise a quantidade e concilie o lançamento.',
     POST_REFERENCE_MOVEMENT_DATE_UNKNOWN:'Uma movimentação posterior não tem data válida. Corrija a data antes de salvar a base manual.',
+    ACQUISITION_FEES_UNKNOWN:'Há compra com taxa não informada. Informe a taxa (inclusive R$ 0,00, se confirmada) antes de retornar ao automático. A base manual foi preservada.',
   };
   const element=document.getElementById('f-ap-error');
   if(!element) return;
@@ -41719,7 +41743,7 @@ function svA(){
     const priorReference=editedAsset?.manualCostBasis?.reference||null;
     const changed=!editedAsset?.avg_manual||!priorReference||priorReference.asOfDate!==referenceDate||Math.abs(Number(priorReference.quantity)-referenceQuantity)>1e-6||Math.round(Number(priorReference.totalCost)*100)!==totalCostCents||priorReference.origin!==referenceOrigin||editedAsset?.manualCostBasis?.source!==source;
     const requiresManualReviewConfirmation=changed||manualCostBasis?.current?.status!=='CURRENT';
-    if(requiresManualReviewConfirmation&&!confirm(`Usar ${fmt(totalCostCents/100/referenceQuantity)} como preço médio de ${editedAsset.ticker}? Base: ${referenceQuantity} unidades a partir de ${referenceDate}, custo total ${fmt(totalCostCents/100)}. Quantidade, cotação e proventos não mudam.`)) return;
+    if(requiresManualReviewConfirmation&&!confirm(`Confirmar base manual de ${editedAsset.ticker}: ${referenceQuantity} unidades, custo total ${fmt(totalCostCents/100)} na data ${referenceDate}, origem “${source}”? Movimentações posteriores revisadas serão reaplicadas. Quantidade, cotação, patrimônio de mercado e proventos não serão alterados.`)) return;
     try{
       if(changed) manualCostBasis=ManualCostBasis.createManualCostBasis({
         ticker:editedAsset.ticker,
@@ -41981,6 +42005,7 @@ function svP(){
     reg.sector=reserveTarget==='pessoal'?'Pessoal':'Bolsa';
   }
   let pendingSale=!isReserve&&op==='venda';
+  let pendingSaleReason=null;
   let positionChangeType=wasEdit?'EDIT':'ADD';
   if(pendingSale){
     const blocker=pendingSaleIdentityBlocker(ti,S.editPId||'');
@@ -41988,6 +42013,7 @@ function svP(){
     const currentAsset=(S.assets||[]).find(asset=>cleanAssetCode(asset?.ticker||'')===ti);
     const candidateMovements=[...(S.aportes||[]).filter(item=>String(item.id)!==String(reg.id)),reg];
     const coverage=assessSaleMovementCoverage({ticker:ti,movement:reg,movements:candidateMovements,currentAsset,editing:wasEdit});
+    pendingSaleReason=coverage.reason;
     if(coverage.covered){
       pendingSale=false;
       positionChangeType=wasEdit?'EDIT':'RESOLVE_SALE';
@@ -42013,7 +42039,7 @@ function svP(){
     return;
   }
   if(!persistFinancialImportState(ledgerSnapshot)){ render(); toast('A gravação não foi confirmada; operação e posição foram restauradas.','#f87171'); return; }
-  if(pendingSale) toast('Venda registrada como PENDENTE DE RECONCILIAÇÃO. Quantidade, custo médio e patrimônio foram preservados.','#fbbf24');
+  if(pendingSale) toast(saleReconciliationMessage(pendingSaleReason),'#fbbf24');
   else if(!financialSyncUpdatedAllTickers(syncResult,[ti])&&!isReserve) toast('Lançamento salvo no histórico; posição e custo médio preservados porque a cobertura não foi comprovada.','#fbbf24');
   else toast(`✅ ${isReserve? (reserveMode==='saida'?'Saída':'Reserva') : (op==='venda'?'Venda':'Compra')} de ${ti} registrada!`);
   fetchQuotes(false);

@@ -134,14 +134,15 @@ async function main() {
   const outFile = path.join(PROOF_DIR, `guest-results-${Date.now()}.json`);
   let snapshotMeta = {};
   let snapshotObject = null;
+  let runtimeManifest = null;
   let runtimeManifestSha256 = '';
 
   // 1. Integridade do runtime e do snapshot antes de qualquer prova.
   try {
-    const manifest = JSON.parse(fs.readFileSync(path.join(RUNTIME_DIR, 'runtime-manifest.json'), 'utf8'));
+    runtimeManifest = JSON.parse(fs.readFileSync(path.join(RUNTIME_DIR, 'runtime-manifest.json'), 'utf8'));
     runtimeManifestSha256 = sha256File(path.join(RUNTIME_DIR, 'runtime-manifest.json'));
-    const bad = Object.entries(manifest.files).filter(([rel, h]) => sha256File(path.join(RUNTIME_DIR, rel)) !== h).map(([rel]) => rel);
-    record(results, 'runtime-hash', bad.length ? 'FAIL' : 'PASS', bad.length ? `divergentes: ${bad.join(', ')}` : `${Object.keys(manifest.files).length} arquivos conferidos`);
+    const bad = Object.entries(runtimeManifest.files).filter(([rel, h]) => sha256File(path.join(RUNTIME_DIR, rel)) !== h).map(([rel]) => rel);
+    record(results, 'runtime-hash', bad.length ? 'FAIL' : 'PASS', bad.length ? `divergentes: ${bad.join(', ')}` : `${Object.keys(runtimeManifest.files).length} arquivos conferidos`);
   } catch (error) { record(results, 'runtime-hash', 'BLOCKED', error.message); }
 
   try {
@@ -202,6 +203,32 @@ async function main() {
     const dom = execFileSync(path.join(RUNTIME_DIR, 'chromium', 'chrome.exe'), ['--headless=new', '--no-sandbox', '--disable-gpu', '--dump-dom', 'data:text/html,<p>ok</p>'], { encoding: 'utf8', timeout: 60000 });
     record(results, 'chromium-runs', /<p>ok<\/p>/.test(dom) ? 'PASS' : 'FAIL', 'chrome headless --dump-dom');
   } catch (error) { record(results, 'chromium-runs', 'FAIL', String(error.message).slice(0, 200)); }
+  try {
+    const java = runtimeManifest?.java;
+    const javaExe = java?.executable && path.resolve(RUNTIME_DIR, ...String(java.executable).split(/[\\/]/));
+    if (!java || !javaExe || !javaExe.toLowerCase().startsWith(path.resolve(RUNTIME_DIR).toLowerCase() + path.sep)) throw new Error('JAVA_RUNTIME_PATH_INVALID');
+    const run = spawnSync(javaExe, ['-version'], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+    const output = String(run.stderr || '') + String(run.stdout || '');
+    record(results, 'java-runs', run.status === 0 && !run.error && output.includes(java.version) ? 'PASS' : 'FAIL', output.trim().slice(0, 240));
+  } catch (error) { record(results, 'java-runs', 'FAIL', String(error.message).slice(0, 200)); }
+  try {
+    const cli = runtimeManifest?.firebaseCli;
+    const cliFile = cli?.executable && path.resolve(RUNTIME_DIR, ...String(cli.executable).split(/[\\/]/));
+    if (!cli || !cliFile || !cliFile.toLowerCase().startsWith(path.resolve(RUNTIME_DIR).toLowerCase() + path.sep)) throw new Error('FIREBASE_CLI_PATH_INVALID');
+    const run = spawnSync(path.join(RUNTIME_DIR, 'node.exe'), [cliFile, '--version'], { encoding: 'utf8', timeout: 30000, windowsHide: true, env: { ...process.env, CI: '1', FIREBASE_CLI_DISABLE_UPDATE_CHECK: '1' } });
+    const version = String(run.stdout || '').trim();
+    record(results, 'firebase-cli-runs', run.status === 0 && !run.error && version === cli.version ? 'PASS' : 'FAIL', version || String(run.stderr || run.error?.message || 'sem versão').slice(0, 240));
+  } catch (error) { record(results, 'firebase-cli-runs', 'FAIL', String(error.message).slice(0, 200)); }
+  try {
+    const emulator = runtimeManifest?.firebaseCli?.firestoreEmulator;
+    const emulatorFile = emulator?.file && path.resolve(RUNTIME_DIR, ...String(emulator.file).split(/[\\/]/));
+    if (!emulator || !emulatorFile || !emulatorFile.toLowerCase().startsWith(path.resolve(RUNTIME_DIR).toLowerCase() + path.sep)) throw new Error('FIRESTORE_EMULATOR_PATH_INVALID');
+    const stat = fs.statSync(emulatorFile);
+    const actual = sha256File(emulatorFile);
+    const manifestHash = runtimeManifest.files?.[String(emulator.file).replaceAll('\\', '/')];
+    const ok = stat.isFile() && stat.size === emulator.bytes && actual === emulator.sha256 && actual === manifestHash;
+    record(results, 'firestore-emulator-hash', ok ? 'PASS' : 'FAIL', JSON.stringify({ version: emulator.version, bytes: stat.size, sha256: actual }));
+  } catch (error) { record(results, 'firestore-emulator-hash', 'FAIL', String(error.message).slice(0, 200)); }
 
   // 9. Diretório temporário exclusivo do suite (gravável; o snapshot segue somente leitura).
   const suiteDir = path.join(EVIDENCE_DIR, 'suite-' + Date.now());

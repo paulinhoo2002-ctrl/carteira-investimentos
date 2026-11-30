@@ -6,6 +6,7 @@
 - `realizedFromHistory` deve distinguir histórico completo de resultado comprovado após referência manual. O segundo pode ser mostrado como subtotal pós-base, com resultado pré-base e total histórico explicitamente desconhecidos.
 - Após venda total e recompra, o custo da nova posição deve partir de zero e refletir apenas a recompra. `avg_manual` deixa de marcar a nova posição, enquanto a referência e os movimentos continuam preservados para replay e histórico.
 - Implementação local em andamento no HEAD `a882e548967a84d43ecea55fdf1c793a15412369`; regressões sintéticas foram adicionadas, mas testes protegidos não foram executados no host. A verificação funcional depende do guest A02 e das decisões A03 individuais.
+- SM189 Overnight V2: inventário agora classifica `tests/dividends-visual-refinement.test.js` somente quando decisão `generated-chain`, alcance pela cadeia npm e assinatura de runner/asserts gerados coincidem. Plano e inventário estáticos alinharam em 31 invocações/190 arquivos únicos; isso não aprova execução. A cobertura de venda prioriza replay da referência manual vigente sobre baseline `COMPLETE` possivelmente anterior ao ciclo encerrado. Retorno ao automático bloqueia custo quando alguma taxa de aquisição do histórico completo é desconhecida, preservando a base manual. Regressão de recompra e nome acessível da Central foram adicionados; sem execução protegida no host, esses comportamentos seguem NOT_PROVEN até guest aprovado.
 
 ## SM189.79A.3 / P0 SUZB3 — contrato de conciliação (2026-11-27)
 

@@ -142,6 +142,18 @@ test('divergência: todo teste fora da cadeia tem aprovação atual ou bloqueio 
   assert.deepEqual(orphans, [], 'testes sem aprovação atual: rode node scripts/qa/test-execution-approve.js após revisão');
 });
 
+test('inventário inclui somente o generated-chain declarado e chamado pela cadeia npm test', () => {
+  const inv = build();
+  const generated = inv.items.find(item => item.PATH === 'tests/dividends-visual-refinement.test.js');
+  const helper = inv.items.find(item => item.PATH === 'tests/dividend-review-queue.test.js');
+  assert.equal(DECISIONS[generated.PATH]?.RUN_POLICY, 'generated-chain');
+  assert.equal(generated.KIND, 'test');
+  assert.equal(generated.EXECUTED_BY_TEST_CHAIN, true);
+  assert.equal(helper.KIND, 'helper');
+  assert.equal(helper.EXECUTED_BY_TEST_CHAIN, false);
+  assert.equal(inv.items.filter(item => item.EXECUTED_BY_TEST_CHAIN).length, 190);
+});
+
 test('divergência: arquivos referenciados pelo package.json existem em disco', () => {
   const scripts = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts;
   const missing = [];

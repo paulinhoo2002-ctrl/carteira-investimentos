@@ -80,11 +80,19 @@ function build() {
   const items = all.map(file => {
     const abs = path.join(ROOT, file);
     const src = fs.readFileSync(abs, 'utf8');
-    const isHelper = /\/helpers\//.test(file) || /\/fixtures\//.test(file) || !isExecutableTest(src);
+    const d = decisions[file] || {};
     const subKind = /\/qa-probes\//.test(file) || /\/_probe/.test(file) ? 'probe' : (/\.guard\.js$/.test(file) ? 'guard' : '');
     const scriptsHit = direct.get(file) || [];
     const viaTest = scriptsHit.some(s => reach.has(s));
-    const d = decisions[file] || {};
+    // Um arquivo declarado generated-chain pode executar asserts no topo sem node:test.
+    // Exigir decisão explícita, alcance por npm test e runner/asserts reais evita
+    // promover helpers apenas por extensão ou nome.
+    const generatedChainTest = d.RUN_POLICY === 'generated-chain' && viaTest
+      && /^#!\/usr\/bin\/env node\r?\n\/\/ THIS FILE IS AUTO-GENERATED/m.test(src)
+      && /\bconst\s+assert\s*=\s*require\(['"]node:assert\/strict['"]\)/.test(src)
+      && /\bfunction\s+runTests\s*\(/.test(src)
+      && /\brunTests\s*\(\s*\)\s*;\s*$/.test(src);
+    const isHelper = /\/helpers\//.test(file) || /\/fixtures\//.test(file) || (!isExecutableTest(src) && !generatedChainTest);
     return {
       PATH: file,
       PURPOSE: purposeOf(src),

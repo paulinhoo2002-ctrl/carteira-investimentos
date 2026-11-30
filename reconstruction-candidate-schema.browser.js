@@ -4730,7 +4730,7 @@ var ReconstructionCandidateSchema = (function() {
         return errors === 0;
       }
       validate20.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-      const metadata = { "schemaId": "https://carteira-investimentos.local/schemas/sm189-reconstruction-candidate-v1.schema.json", "schemaSha256": "6e6455fb3cd34650632dd1f860ab4d103fa06c2028054bc5f2cd740429b3d3bb", "ajvVersion": "8.20.0", "formatsVersion": "3.0.1" };
+      const metadata = { "schemaId": "https://carteira-investimentos.local/schemas/sm189-reconstruction-candidate-v1.schema.json", "schemaSha256": "8f93be472d26e0ec7ac2871d69a63ab0c6664710116884238ae089fa1338238e", "ajvVersion": "8.20.0", "formatsVersion": "3.0.1" };
       if (module.exports) {
         module.exports = { validate: validate20, metadata };
       } else if (typeof globalThis !== "undefined") {

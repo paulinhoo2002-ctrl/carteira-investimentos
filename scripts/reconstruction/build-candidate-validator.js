@@ -47,8 +47,13 @@ function buildNodeValidator() {
   return `${body}\nconst metadata=${JSON.stringify(metadata)};\nif(typeof module==='object'&&module.exports){module.exports={validate:${validatorName},metadata};}else if(typeof globalThis!=='undefined'){globalThis.ReconstructionCandidateSchema={validate:${validatorName},metadata};}\n`;
 }
 
-async function buildBrowserValidator() {
+async function buildBrowserValidator(nodeSource = fs.readFileSync(outputPath, 'utf8')) {
+  const tempDir = fs.mkdtempSync(path.join(ROOT, '.candidate-validator-'));
+  const tempEntryPath = path.join(tempDir, path.basename(outputPath));
+  fs.writeFileSync(tempEntryPath, nodeSource, 'utf8');
+  try {
   const result = await viteBuild({
+    root: ROOT,
     configFile: false,
     logLevel: 'silent',
     build: {
@@ -57,7 +62,7 @@ async function buildBrowserValidator() {
       minify: false,
       commonjsOptions: { include: [/reconstruction-candidate-schema\.js$/, /node_modules/] },
       lib: {
-        entry: outputPath,
+        entry: tempEntryPath,
         name: 'ReconstructionCandidateSchema',
         formats: ['iife'],
         fileName: () => path.basename(browserOutputPath),
@@ -77,11 +82,14 @@ async function buildBrowserValidator() {
     throw new Error('AJV_BROWSER_BUNDLE_SYNTHETIC_VALIDATION_FAILED');
   }
   return outputs[0].code;
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 }
 
 async function build() {
   const node = buildNodeValidator();
-  const browser = await buildBrowserValidator();
+  const browser = await buildBrowserValidator(node);
   return { node, browser };
 }
 
