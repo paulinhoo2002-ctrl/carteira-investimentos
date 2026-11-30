@@ -35028,7 +35028,7 @@ function dashboardV3AllocationPanel(){
     <div class="dashboard-v3-section-head"><h2>Alocação</h2><button type="button" onclick="go('ativos')">Ver ativos</button></div>
     <p class="dashboard-v3-context">Participação por classe · base: valor atual conhecido.</p>
     <div class="fp-alloc-body"${hidden||!rows.length?' style="grid-template-columns:minmax(0,1fr)"':''}>
-    ${hidden||!rows.length?'':`<div class="dashboard-donut-wrap"><div class="dashboard-donut" role="img" aria-label="Rosca com a participação de cada classe" style="background:conic-gradient(${donutStops})"><div class="dashboard-donut-hole"><span>Total</span><strong>${fmt(allocation.totalKnownValue)}</strong></div></div></div>`}
+    ${hidden||!rows.length?'':`<div class="dashboard-donut-wrap"><div class="dashboard-donut" role="img" aria-label="Rosca com a participação de cada classe" style="background:conic-gradient(${donutStops})"><div class="dashboard-donut-hole"><span>Subtotal conhecido</span><strong>${fmt(allocation.totalKnownValue)}</strong></div></div></div>`}
     <div class="dashboard-v3-allocation-list">${list}</div>
     </div>
     ${hidden?'<p class="dashboard-v3-allocation-hidden">Composição oculta</p>':`<div class="dashboard-v3-allocation-bar" role="img" aria-label="Participação das classes com valor conhecido">${segments}</div>`}
@@ -36569,7 +36569,7 @@ function aporteViewModeTabs(){
 }
 function aporteFilterTabs(){
   const filters=[['todos','Todos'],['compra','Compra'],['venda','Venda'],['provento','Provento'],['renda-fixa','Renda Fixa'],['aporte','Aporte'],['reserva','Reserva'],['outro','Outro'],['desconhecido','Não classificado']];
-  return `<div class="aporte-filter-row"><span class="aporte-filter-label">Filtrar</span>${filters.map(([id,label])=>`<button class="aporte-filter-chip ${S.aportesFilter===id?'on':''}" onclick="setAportesFilter('${id}')">${label}</button>`).join('')}</div>`;
+  return `<div class="aporte-filter-row" role="group" aria-label="Filtrar lançamentos"><span class="aporte-filter-label">Filtrar</span>${filters.map(([id,label])=>`<button type="button" class="aporte-filter-chip ${S.aportesFilter===id?'on':''}" aria-pressed="${S.aportesFilter===id?'true':'false'}" onclick="setAportesFilter('${id}')">${label}</button>`).join('')}</div>`;
 }
 function aporteSortControl(){
   const options=[['date-desc','Mais recentes'],['date-asc','Mais antigas'],['asset-asc','Ativo A–Z'],['value-desc','Maior valor'],['value-asc','Menor valor']];
@@ -36842,23 +36842,40 @@ function apTab(){
   const recentRows=[...allRows].sort((a,b)=>(parseAnyDate(b.date)?.getTime()||0)-(parseAnyDate(a.date)?.getTime()||0) || String(a.ticker||'').localeCompare(String(b.ticker||''),'pt-BR',{sensitivity:'base'})).slice(0,5);
   const reconstructionHtml=reconstructionCenterHtml();
   const recentHtml=allRows.length ? `<section class="aporte-recent" aria-label="Lançamentos recentes"><div class="aporte-recent-head"><h2>Últimos lançamentos</h2><button type="button" class="btn bgh" onclick="setAportesViewMode('extrato')">Ver todos</button></div><div class="aporte-recent-groups">${aporteRecentGroupsHtml(recentRows)}</div></section>` : '';
+  const compactMobile=typeof window!=='undefined' && window.matchMedia?.('(max-width: 640px)').matches===true;
+  const openOnWide=compactMobile?'':' open';
+  const activeFilterLabel=([['todos','Todos'],['compra','Compra'],['venda','Venda'],['provento','Provento'],['renda-fixa','Renda Fixa'],['aporte','Aporte'],['reserva','Reserva'],['outro','Outro'],['desconhecido','Não classificado']].find(([id])=>id===S.aportesFilter)||['todos','Todos'])[1];
+  const activeSortLabel=([['date-desc','Mais recentes'],['date-asc','Mais antigas'],['asset-asc','Ativo A–Z'],['value-desc','Maior valor'],['value-asc','Menor valor']].find(([id])=>id===(S.aportesSort||'date-desc'))||['date-desc','Mais recentes'])[1];
+  const smartMovementButton=globalThis.PortfolioMovementPreview?.isEnabled?.()
+    ? `<button type="button" class="btn bgh aporte-smart-action-desktop" onclick="globalThis.PortfolioMovementPreview.open()">Nova movimentação inteligente</button><details class="aporte-smart-action-mobile"><summary>Mais opções</summary><button type="button" class="btn bgh" onclick="globalThis.PortfolioMovementPreview.open()">Nova movimentação inteligente</button></details>`
+    : '';
   const aporteActions=`<div class="ap-toolbar aporte-primary-toolbar">
         <button class="btn bp" onclick="openQuickMovement()">+ Nova movimentação</button>
-        ${globalThis.PortfolioMovementPreview?.isEnabled?.() ? `<button class="btn bgh" onclick="globalThis.PortfolioMovementPreview.open()">Nova movimentação inteligente</button>` : ''}
+        ${smartMovementButton}
       </div>`;
+  const countDetails=`<details class="aporte-count-disclosure"${openOnWide}>
+        <summary>Resumo do filtro <span>${extractRows.length} movimentações</span></summary>
+        <div class="aporte-count-disclosure-body">
+          ${movementSummary?`<div class="aporte-count-cards" aria-label="Quantidade de movimentações por tipo no filtro atual">
+            <article class="aporte-count-card c-buy"><span>Compras</span><strong>${movementSummary.buys}</strong><small>no filtro atual</small></article>
+            <article class="aporte-count-card c-sell"><span>Vendas</span><strong>${movementSummary.sells}</strong><small>no filtro atual</small></article>
+            <article class="aporte-count-card c-div"><span>Proventos</span><strong>${movementSummary.dividends}</strong><small>no filtro atual</small></article>
+            <article class="aporte-count-card c-rf"><span>Renda fixa</span><strong>${movementSummary.fixedIncomeApplications}</strong><small>aplicações</small></article>
+          </div>`:''}
+          <div class="aporte-trust-summary" aria-label="Resumo das movimentações filtradas">${esc(aporteMovementSummaryText(movementSummary,extractRows.length))}</div>
+        </div>
+      </details>`;
+  const filterDetails=mode==='resumo'?'':`<details class="aporte-filter-disclosure"${openOnWide}>
+        <summary>Filtros e ordenação <span>${esc(activeFilterLabel)} · ${esc(activeSortLabel)}</span></summary>
+        ${aporteFilterTabs()}${aporteSortControl()}
+      </details>`;
   const aporteControls=`<div class="ap-toolbar aporte-control-toolbar">
         <div class="aporte-search">
           <svg class="aporte-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false" style="color:var(--muted);flex:0 0 auto"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg>
           <input id="aporte-premium-search" value="${esc(S.apSearch||'')}" oninput="setAporteSearch(this.value)" placeholder="Buscar ticker, nome ou valor" aria-label="Buscar aportes por ticker, nome, tipo, setor, data, observação ou valor" spellcheck="false" autocomplete="off">
           ${q?`<button class="btn bgh" style="padding:4px 8px;font-size:12px" onclick="clearAporteSearch()">Limpar</button>`:''}
         </div>
-        ${movementSummary?`<div class="aporte-count-cards" aria-label="Quantidade de movimentações por tipo no filtro atual">
-          <article class="aporte-count-card c-buy"><span>Compras</span><strong>${movementSummary.buys}</strong><small>no filtro atual</small></article>
-          <article class="aporte-count-card c-sell"><span>Vendas</span><strong>${movementSummary.sells}</strong><small>no filtro atual</small></article>
-          <article class="aporte-count-card c-div"><span>Proventos</span><strong>${movementSummary.dividends}</strong><small>no filtro atual</small></article>
-          <article class="aporte-count-card c-rf"><span>Renda fixa</span><strong>${movementSummary.fixedIncomeApplications}</strong><small>aplicações</small></article>
-        </div>`:''}
-        <div class="aporte-trust-summary" aria-label="Resumo das movimentações filtradas">${esc(aporteMovementSummaryText(movementSummary,extractRows.length))}</div>
+        ${countDetails}
       </div>`;
   const importsPanel=`<details class="card aportes-imports-panel">
           <summary>Importar movimentações</summary>
@@ -36884,10 +36901,10 @@ function apTab(){
     ${frmP()}
     ${aporteViewModeTabs()}
     ${aporteControls}
-    ${mode!=='resumo'?`${aporteFilterTabs()}${aporteSortControl()}`:''}
+    ${filterDetails}
     ${reconstructionHtml}
     ${recentHtml}
-    ${viewContent}
+    <div class="aporte-view-content">${viewContent}</div>
     ${importsPanel}
     ${secondarySummary}
   </div>`;
@@ -37901,6 +37918,17 @@ function filteredDividendRows(rows=dividendPremiumRows()){
       if(!hay.includes(search)) return false;
     }
     return true;
+  });
+}
+function dividendRowsForSelectedYear(rows){
+  const year=String(S.dividendYearFilter||'all');
+  if(year==='all') return rows;
+  return rows.filter(row=>{
+    const monthYear=String(row.monthKey||'').slice(0,4);
+    const dateYear=row.dt instanceof Date && Number.isFinite(row.dt.getTime())
+      ? String(row.dt.getFullYear())
+      : String(parseAnyDate(row.date)?.getFullYear()||'');
+    return monthYear===year || (!/^\d{4}$/.test(monthYear) && dateYear===year);
   });
 }
 function dividendTypeTone(type, origin=''){
@@ -39360,7 +39388,7 @@ function v253DividendIntelligencePanel(rows){
     </div>
   </section>`;
 }
-function canonDividendOverview(rows, kpisHtml){
+function canonDividendOverview(rows, kpisHtml, analyticsRows=rows){
   const incomeEngine=globalThis.DividendIntelligence;
   const receivedRows=incomeEngine?.classifyIncomeState
     ? rows.filter(row=>incomeEngine.classifyIncomeState(row)==='PAID')
@@ -39392,7 +39420,7 @@ function canonDividendOverview(rows, kpisHtml){
       <details class="dividend-secondary-disclosure">
         <summary>Resumo de renda e cobertura</summary>
         <div class="dividend-secondary-disclosure-body">
-          ${v253DividendIntelligencePanel(rows)}
+          ${v253DividendIntelligencePanel(analyticsRows)}
           <div class="corporate-events-readonly-panel">${corporateEventsAnnouncementSection()}</div>
         </div>
       </details>
@@ -39402,6 +39430,7 @@ function dividendsTabPremium(showGoal=false,pageTitle='Dividendos e Proventos'){
   const mode=['overview','received','asset','monthly','timeline','review'].includes(S.dividendViewMode)?S.dividendViewMode:'overview';
   S.dividendViewMode=mode;
   const rows=filteredDividendRows();
+  const overviewRows=dividendRowsForSelectedYear(rows);
   const tabs=[['overview','Calendário'],['timeline','Evolução'],['monthly','Histórico']];
   const extraViews=[['received','Recebimentos'],['asset','Por ativo'],['review','Revisão']];
   const extraViewsOpen=['received','asset','review'].includes(mode);
@@ -39429,7 +39458,7 @@ const topAssetsSection=dividendCompactSectionHeader('asset','Top ativos',dividen
   const secondaryBlocks=`<div class="dividend-secondary-grid"><div>${dividendUpcomingSection(rows,false)}</div><div>${corporateEventsAnnouncementSection()}</div></div>`;
   const historyBlock=`<div class="dividend-history-block"><div class="dividend-history-heading"><strong>Histórico de Proventos</strong><span>Consulta mensal com filtros oficiais e leitura detalhada sob demanda.</span></div>${monthlySection}</div>`;
   // Mantem a referencia do contrato visual legado sem renderizar KPIs duplicados: ${dividendSummaryCards()}
-  const overviewBody=canonDividendOverview(rows, '');
+  const overviewBody=canonDividendOverview(overviewRows, '', rows);
   // Contratos estruturais legados preservados para os guardrails: ${dividendSummaryCards()} ${dividendDistributionPanel()} ${monthlySection} div-exec-overview div-exec-kpis
   // const lowerBlocks=`<div class="dividend-lower-grid">`; ordem antiga: </div></div>${monthlySection}${lowerBlocks}`
   const body=mode==='asset'?assetSection
@@ -45105,6 +45134,47 @@ html[data-theme="light"] .passive-goal-card .passive-goal-value{color:#0f172a}
 html[data-theme="light"] .passive-goal-card.ok .passive-goal-value{color:#047857}
 html[data-theme="light"] .passive-goal-card.info .passive-goal-value{color:#1d4ed8}
 html[data-theme="light"] .passive-goal-badge.muted{background:#eef2f7;color:#334155}
+/* SM189 Master V5.1: controles secundários recolhidos no mobile; conteúdo e ações permanecem disponíveis. */
+@media (min-width:641px){
+  html body .aporte-primary-toolbar .aporte-smart-action-mobile{display:none}
+  .aporte-count-disclosure>summary,.aporte-filter-disclosure>summary{display:none}
+}
+@media (max-width:640px){
+  html body .aporte-premium .aporte-primary-toolbar>.aporte-smart-action-desktop{display:none}
+  html body .aporte-primary-toolbar .aporte-smart-action-mobile{display:block;position:relative}
+  html body .aporte-smart-action-mobile>summary{min-height:44px;padding-inline:12px}
+  .aporte-smart-action-mobile>summary,.aporte-count-disclosure>summary,.aporte-filter-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--fp-border);border-radius:10px;color:var(--fp-text-2);font-size:12px;cursor:pointer;list-style:none}
+  .aporte-smart-action-mobile>summary::-webkit-details-marker,.aporte-count-disclosure>summary::-webkit-details-marker,.aporte-filter-disclosure>summary::-webkit-details-marker{display:none}
+  .aporte-smart-action-mobile>button{min-height:44px;margin-top:6px}
+  .aporte-count-disclosure{flex:1 0 100%;width:100%}
+  .aporte-count-disclosure>summary span,.aporte-filter-disclosure>summary span{color:var(--fp-text);font-weight:600;text-align:right}
+  .aporte-count-disclosure-body{padding-top:7px}
+  .aporte-count-disclosure .aporte-count-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 6px}
+  .aporte-count-disclosure .aporte-count-card{padding:6px 5px;text-align:center}
+  .aporte-count-disclosure .aporte-count-card>span{font-size:10px;line-height:1.2}
+  .aporte-count-disclosure .aporte-count-card>strong{font-size:16px}
+  .aporte-count-disclosure .aporte-count-card>small{display:none}
+  .aporte-count-disclosure .aporte-trust-summary{font-size:12px;line-height:1.35}
+  .aporte-filter-disclosure{display:grid;gap:7px}
+  .aporte-filter-disclosure[open]{padding-bottom:2px}
+  .aporte-filter-disclosure .aporte-filter-row{flex-wrap:wrap;overflow:visible;gap:5px}
+  .aporte-filter-disclosure .aporte-filter-row>button{min-height:44px;padding-inline:10px}
+  .aporte-filter-disclosure .aporte-sort-control{justify-content:space-between;min-height:44px}
+  .aporte-filter-disclosure .aporte-sort-control select{min-height:40px;max-width:68%}
+  .aporte-premium>.aporte-recent{order:10}
+  .aporte-premium>.aporte-view-content{order:11}
+  .aporte-premium>.reconstruction-center{order:12}
+  .aporte-premium>.aportes-imports-panel{order:13}
+  .aporte-premium>.aporte-secondary-summary{order:14}
+}
+/* SM189 Master V5.1: liberar largura do editor RF dentro do histórico sem mudar fluxo ou cálculos. */
+@media (max-width:640px){
+  html body .rf-page .ds-panel.ds-panel--readonly{padding-inline:8px}
+  html body .rf-page .ds-panel.ds-panel--readonly>.sec-body{padding-inline:6px}
+  html body .rf-page .rf-event-card{padding:8px}
+  html body .rf-page .rf-event-editor{width:100%;box-sizing:border-box;padding:8px}
+  html body .rf-page .rf-event-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
 </style>
 </body>
 </html>
