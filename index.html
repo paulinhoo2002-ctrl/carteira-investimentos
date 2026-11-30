@@ -39066,7 +39066,8 @@ function dividendExecutiveKpis(rows=dividendPremiumRows()){
   ];
   const strip=[
     ['Recebido este mês',stats.currentMonthTotal==null?'—':fmt(stats.currentMonthTotal),currentSub],
-    ['Recebido nos últimos 12 meses',stats.total12==null?'—':fmt(stats.total12),total12Sub]
+    ['Recebido nos últimos 12 meses',stats.total12==null?'—':fmt(stats.total12),total12Sub],
+    ['Rendimentos não recorrentes (12 meses)',fmt(stats.nonRecurring12||0),'Rendimento realizado em resgates de renda fixa. Fora da média mensal e da meta.']
   ];
   return `<section class="dividend-executive-kpis div-exec-kpis div-kpis-canon" aria-label="Resumo financeiro de dividendos"><div class="dividend-kpis-canon-grid">${cards.map(([label,value,sub,tone,flag])=>`<article class="dividend-executive-kpi div-premium-metric canon-kpi-card${value==='—'?' is-unknown':''}"><div class="dividend-executive-kpi-label div-premium-metric-label">${esc(label)}</div><div class="dividend-executive-kpi-value div-premium-metric-value ${tone}" aria-label="${esc(`${label}: ${value}`)}">${value}</div><details class="dividend-executive-kpi-info"><summary aria-label="Mais informações sobre ${esc(label)}">ⓘ</summary><span class="dividend-executive-kpi-sub div-premium-metric-sub">${esc(sub)}</span></details>${flag?`<span class="fp-badge fp-kpi-flag" data-tone="info">${esc(flag)}</span>`:''}<div class="fp-kpi-note">${esc(sub)}</div></article>`).join('')}</div><div class="fp-kpi-strip">${strip.map(([label,value,sub])=>`<span class="fp-kpi-strip-item" title="${esc(sub)}">${esc(label)} <strong>${value}</strong><span class="fp-kpi-note">${esc(sub)}</span></span>`).join('')}</div></section>`;
 }
