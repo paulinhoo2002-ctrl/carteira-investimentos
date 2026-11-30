@@ -18852,9 +18852,14 @@ function quickMovementSuccessText(reg,kind){
   const amount=kind==='provento' ? Number(reg?.value)||0 : Number(reg?.qty||0)*Number(reg?.price||0);
   return `✅ Lançamento registrado · ${label} · ${asset} · ${fmt(amount)} · ${date}`;
 }
+// Data de hoje no fuso local (toISOString usa UTC e pulava para o dia seguinte apos 21h em Brasilia).
+function todayLocalIso(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
 function quickMovementDefaultDraft(kind='compra'){
   const next=normalizeQuickMovementKind(kind);
-  const today=new Date().toISOString().slice(0,10);
+  const today=todayLocalIso();
   return {
     kind:next,
     date:today,
@@ -19058,7 +19063,7 @@ function quickMovementSaleRealizedPnl(asset, preview, fees){
     qty:preview.quantityToSell,
     price:preview.unitPrice,
     fees:fees??null,
-    date:saleDate||new Date().toISOString().slice(0,10),
+    date:saleDate||todayLocalIso(),
     source:'manual-transaction'
   };
   const result=engine.buildCostBasis([...priorTransactions, candidate]);
@@ -19525,7 +19530,7 @@ function quickMovementModal(){
   const buySellFields = `
     <datalist id="qm-asset-options">${quickMovementAssetPickerOptionsHtml()}</datalist>
     <div class="fg">
-      <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
+      <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:todayLocalIso())}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
       <div><div class="fl">Ticker</div><input id="qm-ti" list="qm-asset-options" placeholder="ex: BBAS3" value="${esc(draft.ticker||'')}" aria-label="Ticker"${qmErrOn('qm-ti')} oninput="this.value=this.value.toUpperCase();setQuickMovementField('ticker', this.value)"></div>
     </div>
     <div id="quick-movement-asset-summary">${kind==='compra'?quickMovementAssetSummaryHtml():''}</div>
@@ -19551,7 +19556,7 @@ function quickMovementModal(){
     <datalist id="qm-asset-options">${quickMovementAssetPickerOptionsHtml()}</datalist>
     <div id="quick-movement-asset-summary">${quickMovementAssetSummaryHtml()}</div>
     <div class="fg">
-      <div><div class="fl">Data do pagamento</div><input id="qm-dt" type="date" aria-label="Data do pagamento" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
+      <div><div class="fl">Data do pagamento</div><input id="qm-dt" type="date" aria-label="Data do pagamento" value="${esc(draft.date!==undefined?draft.date:todayLocalIso())}"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
       <div><div class="fl">Ticker</div><input id="qm-ti" list="qm-asset-options" placeholder="ex: MXRF11" aria-label="Ticker do ativo" value="${esc(draft.ticker||'')}"${qmErrOn('qm-ti')} oninput="this.value=this.value.toUpperCase();setQuickMovementField('ticker', this.value)"></div>
       <div><div class="fl">Valor recebido (R$)</div><input id="qm-value" type="text" inputmode="decimal" aria-label="Valor recebido" placeholder="ex: 35,80" value="${esc(draft.value||'')}"${qmErrOn('qm-value')} oninput="setQuickMovementField('value', this.value)"></div>
       <div><div class="fl">Tipo</div><select id="qm-event" aria-label="Tipo do provento" onchange="setQuickMovementField('eventType', this.value)">${eventTypes}</select></div>
@@ -19563,7 +19568,7 @@ function quickMovementModal(){
     <div class="fg">
       <div><div class="fl">Nome do ativo</div><input id="qm-rf-name" placeholder="ex: CDB Banco X 2028" value="${esc(draft.rfName||draft.ticker||'')}"${qmErrOn('qm-rf-name')} oninput="setQuickMovementField('rfName', this.value)" aria-label="Nome do ativo de renda fixa"></div>
             <div><div class="fl">Subtipo</div><select id="qm-rf-subtype" onchange="setQuickMovementField('rfSubtype', this.value)" aria-label="Subtipo de renda fixa">${rfSubtypes}</select></div>
-      <div><div class="fl">Aplicação</div><input id="qm-rf-app-date" type="date" value="${esc(draft.rfAppDate!==undefined?draft.rfAppDate:new Date().toISOString().slice(0,10))}"${qmErrOn('qm-rf-app-date')} oninput="setQuickMovementField('rfAppDate', this.value)" aria-label="Data de aplicação"></div>
+      <div><div class="fl">Aplicação</div><input id="qm-rf-app-date" type="date" value="${esc(draft.rfAppDate!==undefined?draft.rfAppDate:todayLocalIso())}"${qmErrOn('qm-rf-app-date')} oninput="setQuickMovementField('rfAppDate', this.value)" aria-label="Data de aplicação"></div>
       <div><div class="fl">Vencimento</div><input id="qm-rf-due" type="date" value="${esc(draft.rfDue||'')}" oninput="setQuickMovementField('rfDue', this.value)" aria-label="Data de vencimento"></div>
             <div><div class="fl">Taxa contratada</div><input id="qm-rf-rate" placeholder="ex: CDI + 1,10%" value="${esc(draft.rfRate||'')}" oninput="setQuickMovementField('rfRate', this.value)" aria-label="Taxa contratada"></div>
             <div><div class="fl">Valor aplicado</div><input id="qm-rf-applied" type="text" inputmode="decimal" placeholder="ex: 1000,00" value="${esc(draft.rfApplied||'')}"${qmErrOn('qm-rf-applied')} oninput="setQuickMovementField('rfApplied', this.value)" aria-label="Valor aplicado"></div>
@@ -19580,7 +19585,7 @@ function quickMovementModal(){
               </div></details>`;
   const outroFields = `
       <div class="fg">
-        <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
+        <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:todayLocalIso())}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
       <div><div class="fl">Título</div><input id="qm-outro-title" placeholder="ex: ajuste interno, transferência, nota..." value="${esc(draft.outroTitle||draft.ticker||'')}"${qmErrOn('qm-outro-title')} oninput="setQuickMovementField('outroTitle', this.value)" aria-label="Título do registro"></div>
       <div><div class="fl">Valor</div><input id="qm-outro-value" type="text" inputmode="decimal" placeholder="ex: 150,00" value="${esc(draft.value||'')}"${qmErrOn('qm-outro-value')} oninput="setQuickMovementField('value', this.value)" aria-label="Valor"></div>
       <div><div class="fl">Categoria</div><input id="qm-outro-category" placeholder="ex: interno, ajuste, observação" value="${esc(draft.outroCategory||'Geral')}" oninput="setQuickMovementField('outroCategory', this.value)" aria-label="Categoria"></div>
@@ -19590,7 +19595,7 @@ function quickMovementModal(){
   const saleFields = `
     <div class="cl" style="margin-bottom:8px">Ativo</div>
     <div class="fg">
-      <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:new Date().toISOString().slice(0,10))}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
+      <div><div class="fl">Data</div><input id="qm-dt" type="date" value="${esc(draft.date!==undefined?draft.date:todayLocalIso())}" aria-label="Data"${qmErrOn('qm-dt')} oninput="setQuickMovementField('date', this.value)"></div>
       <div style="grid-column:span 2"><div class="fl">Ativo (somente posições com saldo)</div><select id="qm-sale-asset" aria-label="Ativo para venda"${qmErrOn('qm-sale-asset')} onchange="selectQuickMovementSaleAsset(this.value)"><option value="">${quickMovementSellableAssets().length?'Selecione um ativo...':'Nenhum ativo vendável'}</option>${quickMovementSaleOptionsHtml()}</select></div>
     </div>
     <div id="qm-sale-info">${quickMovementSaleInfoHtml()}</div>
@@ -33243,7 +33248,7 @@ function rfMovementDraftForAsset(asset, mode){
     assetId:rfAssetEventId(asset),
     ticker:rfAssetEventTicker(asset),
     mode:m,
-    date:new Date().toISOString().slice(0,10),
+    date:todayLocalIso(),
     principalDelta:m==='resgate_total' ? moneyInput(saldo) : '',
     grossValue:'',
     netValue:'',
@@ -36831,7 +36836,7 @@ function frmD(){
   return`<div class="fc">
     <div style="font-size:14px;font-weight:700;margin-bottom:14px;color:#c4b5fd">${editing?'✏️ Editar provento recebido':'💵 Registrar provento recebido'}</div>
     <div class="fg">
-          <div><div class="fl">Data do pagamento</div><input id="d-dt" type="date" value="${esc(inputDateValue(draft.date||new Date().toISOString().slice(0,10)))}" aria-label="Data do pagamento"></div>
+          <div><div class="fl">Data do pagamento</div><input id="d-dt" type="date" value="${esc(inputDateValue(draft.date||todayLocalIso()))}" aria-label="Data do pagamento"></div>
           <div><div class="fl">Ticker</div><input id="d-ti" placeholder="ex: MXRF11" oninput="this.value=this.value.toUpperCase()" value="${esc(String(draft.ticker||''))}" aria-label="Ticker"></div>
           <div><div class="fl">Valor recebido (R$)</div><input id="d-va" type="text" placeholder="ex: 35,80" value="${esc(draft.value!=null?String(draft.value):'')}" aria-label="Valor recebido"></div>
           <div><div class="fl">Tipo</div><select id="d-ty" aria-label="Tipo de provento">${['Rendimento','Dividendo','JCP','Amortização','Outro'].map(type=>`<option ${String(draft.type||'Rendimento')===type?'selected':''}>${type}</option>`).join('')}</select></div>
