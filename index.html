@@ -33297,6 +33297,7 @@ function rfMovementDraftForAsset(asset, mode){
 function openRfMovementEditor(assetId, mode){
   const asset=getRfAssetByEventId(assetId);
   if(!asset) return;
+  S._rfTrigger=document.activeElement?.getAttribute?.('aria-label')||'';
   S.rfMovementEditor={assetId:rfAssetEventId(asset), draft:rfMovementDraftForAsset(asset, mode)};
   render();
   const domId=rfMovementEditorDomId(asset);
@@ -33309,8 +33310,11 @@ function openRfMovementEditor(assetId, mode){
   });
 }
 function closeRfMovementEditor(){
+  const tl=S._rfTrigger||'';
   S.rfMovementEditor=null;
   render();
+  // Retorno do foco ao gatilho que abriu o editor (WCAG 2.4.3), quando ele estiver visível.
+  setTimeout(()=>{ const cand=tl?[...document.querySelectorAll('button[aria-label]')].find(x=>x.getAttribute('aria-label')===tl&&x.getClientRects().length):null; if(cand) cand.focus(); S._rfTrigger=null; },80);
 }
 function setRfMovementEditorField(field, value){
   if(!S.rfMovementEditor?.draft) return;
