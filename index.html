@@ -26146,7 +26146,7 @@ function v258MonitoringCenter(result,model){
   const groups=engine.groupAlerts ? engine.groupAlerts(alerts).slice(0,8) : [];
   const option=(value,label,selected)=>`<option value="${esc(value)}"${selected===value?' selected':''}>${esc(label)}</option>`;
   const cards=[['Novos',result.summary.new,'new'],['Alterados',result.summary.changed,'changed'],['Em acompanhamento',result.summary.ongoing,''],['Resolvidos',result.summary.resolved,'resolved'],['Informativos',result.summary.informational,'']].map(([label,value,tone])=>`<article class="${tone}"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></article>`).join('');
-  const rows=alerts.slice(0,80).map(item=>`<article class="v258-monitoring-alert"><div><span class="v258-monitoring-badge ${String(item.status||'').toLowerCase()}">${esc(v258MonitoringStatusLabel(item.status))}</span><span class="v258-monitoring-badge ${v258MonitoringSeverityClass(item.severity)}">${esc(item.severity)}</span></div><div><strong>${esc(item.entityLabel)}</strong><small>${esc(item.domain)} · ${esc(item.rootCause)}</small></div><div><strong>${esc(item.message)}</strong><small>${esc(item.status==='CHANGED' ? `Mudança factual: ${(item.changeTypes||[]).join(', ')}` : item.impact)} · cobertura ${esc(item.coverage)} · freshness ${esc(item.freshness)}</small></div><div><strong>${esc(item.status==='RESOLVED'?'Ausente na carga atual':'Evidência e contexto')}</strong><small>${esc(item.source)}${item.route?` · <button type="button" class="v258-monitoring-button" onclick="v258OpenMonitoringContext('${esc(item.route)}')">Abrir contexto</button>`:''}</small></div></article>`).join('');
+  const rows=alerts.slice(0,80).map(item=>`<article class="v258-monitoring-alert"><div><span class="v258-monitoring-badge ${String(item.status||'').toLowerCase()}">${esc(v258MonitoringStatusLabel(item.status))}</span><span class="v258-monitoring-badge ${v258MonitoringSeverityClass(item.severity)}">${esc(item.severity)}</span></div><div><strong>${esc(item.entityLabel)}</strong><small>${esc(item.domain)} · ${esc(item.rootCause)}</small></div><div><strong>${esc(item.message)}</strong><small>${esc(item.status==='CHANGED' ? `Mudança factual: ${(item.changeTypes||[]).join(', ')}` : item.impact)} · cobertura ${esc(item.coverage)} · freshness ${esc(item.freshness)}</small></div><div><strong>${esc(item.status==='RESOLVED'?'Ausente na carga atual':'Evidência e contexto')}</strong><small>${esc(item.source)}${item.route?` · <button type="button" class="v258-monitoring-button" aria-label="Abrir contexto de ${esc(item.source||item.route)}" onclick="v258OpenMonitoringContext('${esc(item.route)}')">Abrir contexto</button>`:''}</small></div></article>`).join('');
   const modeNote=result.mode==='CURRENT_ONLY'?'Baseline inicializado: os achados atuais não foram tratados como novos. As mudanças começam na próxima análise.':result.comparisonState==='PARTIAL'?'Carga parcial: nenhuma ausência foi marcada como resolvida.':'Comparação com baseline local legítimo; alertas representam mudanças factuais desde a última análise.';
   const groupSummary=groups.length?`<div class="v258-monitoring-note" aria-label="Resumo por causa-raiz">Causas-raiz em evidência: ${groups.map(group=>`${esc(group.rootCause)} (${group.count})`).join(' · ')}</div>`:'';
   return `<section class="v258-monitoring-center" id="v258-alert-center" aria-labelledby="v258-monitoring-title"><div class="v258-monitoring-head"><div><div class="v258-monitoring-kicker">Monitoramento factual</div><h2 id="v258-monitoring-title">Alert Center</h2><p>Observa mudanças do Centro de qualidade sem aconselhamento de investimento, sem corrigir dados e sem criar autoridade financeira.</p></div><span class="v258-monitoring-readonly">Somente leitura · sem remediação automática</span></div><div class="v258-monitoring-summary">${cards}</div><div class="v258-monitoring-filters"><label class="sr-only" for="v258-monitoring-search">Buscar alerta</label><input id="v258-monitoring-search" type="search" placeholder="Buscar ativo, causa ou alerta" value="${esc(filters.search||'')}" oninput="S.v258MonitoringFilters={...(S.v258MonitoringFilters||{}),search:this.value};render()"><label class="sr-only" for="v258-monitoring-status">Status</label><select id="v258-monitoring-status" onchange="S.v258MonitoringFilters={...(S.v258MonitoringFilters||{}),status:this.value};render()">${option('ALL','Todos os status',filters.status||'ALL')}${engine.STATUSES.map(value=>option(value,v258MonitoringStatusLabel(value),filters.status||'ALL')).join('')}</select><label class="sr-only" for="v258-monitoring-domain">Domínio</label><select id="v258-monitoring-domain" onchange="S.v258MonitoringFilters={...(S.v258MonitoringFilters||{}),domain:this.value};render()">${option('ALL','Todos os domínios',filters.domain||'ALL')}${engine.DOMAINS.map(value=>option(value,value,filters.domain||'ALL')).join('')}</select><label class="sr-only" for="v258-monitoring-severity">Severidade</label><select id="v258-monitoring-severity" onchange="S.v258MonitoringFilters={...(S.v258MonitoringFilters||{}),severity:this.value};render()"><option value="ALL">Todas as severidades</option><option value="CRITICAL"${filters.severity==='CRITICAL'?' selected':''}>CRITICAL</option><option value="WARNING"${filters.severity==='WARNING'?' selected':''}>WARNING</option><option value="INFO"${filters.severity==='INFO'?' selected':''}>INFO</option></select><button type="button" class="v258-monitoring-button" onclick="v258CommitMonitoringBaseline()">Marcar análise atual</button></div><div class="v258-monitoring-note" role="status">${esc(modeNote)} · ${alerts.length} alerta(s) visível(is) de ${result.currentIssueCount} achado(s) atuais. Acknowledged não significa resolvido.</div>${groupSummary}<details class="audit-fold"${(alerts.length<=12||filters.search||["status","severity","domain"].some(k=>filters[k]&&filters[k]!=="ALL"))?" open":""}><summary>Alertas listados (${Math.min(alerts.length,80)} de ${alerts.length})</summary><div class="v258-monitoring-list">${rows||'<div class="v258-monitoring-empty" role="status">Nenhum alerta corresponde aos filtros. Ausência de mudança não significa dado completo.</div>'}</div></details></section>`;
@@ -33633,9 +33633,9 @@ function rendaFixaTab(){
       </div>
       ${assetId ? `
       <div class="premium-rf-row-actions">
-        <button type="button" class="premium-rf-act premium-rf-act--link" onclick='openAssetDetail(${JSON.stringify(assetId)})'>Detalhes</button>
-        <button type="button" class="premium-rf-act premium-rf-act--primary asset-action" onclick='openRfMovementEditor(${JSON.stringify(assetId)}, "aporte")'>Movimentar</button>
-        <button type="button" class="premium-rf-act asset-action" onclick='openRfMovementEditor(${JSON.stringify(assetId)}, "resgate_parcial")'>Resgatar</button>
+        <button type="button" class="premium-rf-act premium-rf-act--link" aria-label="Detalhes de ${esc(row.ticker)}" onclick='openAssetDetail(${JSON.stringify(assetId)})'>Detalhes</button>
+        <button type="button" class="premium-rf-act premium-rf-act--primary asset-action" aria-label="Movimentar ${esc(row.ticker)}" onclick='openRfMovementEditor(${JSON.stringify(assetId)}, "aporte")'>Movimentar</button>
+        <button type="button" class="premium-rf-act asset-action" aria-label="Resgatar ${esc(row.ticker)}" onclick='openRfMovementEditor(${JSON.stringify(assetId)}, "resgate_parcial")'>Resgatar</button>
         <button type="button" class="premium-rf-act asset-action" aria-label="Editar ${esc(row.ticker)}" onclick='edA(${JSON.stringify(assetId)})'>✎ Editar</button>
       </div>` : ''}
     </div>`}).join('') : '<div class="premium-rf-empty ds-empty-state">Nenhum título de renda fixa cadastrado.</div>';
@@ -34488,7 +34488,7 @@ function reconReviewButtonHtml(asset){
   const s = reconAssetState(asset);
   if (!s || s.status === 'UNKNOWN') return '<span>—</span>';
   const t = esc(cleanAssetCode(asset.ticker || ''));
-  return `<button type="button" class="btn bgh recon-review-btn" data-ticker="${t}" onclick="openReconciliationDialog(this.dataset.ticker)">Revisar conciliação</button>`;
+  return `<button type="button" class="btn bgh recon-review-btn" data-ticker="${t}" aria-label="Revisar conciliação de ${t}" onclick="openReconciliationDialog(this.dataset.ticker)">Revisar conciliação</button>`;
 }
 function reconSortMovements(list){
   return [...list].sort((a, b) => {
@@ -36444,12 +36444,12 @@ function aporteHistoryCard(row){
   const name=row.name && row.name.toUpperCase()!==row.ticker.toUpperCase() ? row.name : '';
   const actions=[];
   if(row.sourceType==='aporte'&&!row.reconciliationStatus){
-    actions.push(`<button class="bi" onclick='edP(${JSON.stringify(row.id)})' title="Editar movimentação" aria-label="Editar movimentação">✏️</button>`);
+    actions.push(`<button class="bi" onclick='edP(${JSON.stringify(row.id)})' title="Editar movimentação" aria-label="Editar movimentação de ${esc(row.ticker||'ativo')} em ${esc(row.date||'')}">✏️</button>`);
     if(row.kind==='compra') actions.push(`<button class="bi repeat-contribution-action" onclick='repeatContribution(${JSON.stringify(row.id)})' title="Repetir aporte como rascunho" aria-label="Repetir aporte como rascunho para ${esc(row.ticker||'este ativo')}">↻</button>`);
   }else if(row.sourceType==='provento'){
     actions.push(`<button class="bi" onclick="go('dividendos')" title="Abrir Dividendos" aria-label="Abrir Dividendos">↗</button>`);
   }
-  if(!row.reconciliationStatus) actions.push(`<button class="bdi" onclick='deleteMovementLaunch(${JSON.stringify(row.id)}, ${JSON.stringify(row.sourceType)})' title="Excluir lançamento" aria-label="Excluir lançamento">🗑️</button>`);
+  if(!row.reconciliationStatus) actions.push(`<button class="bdi" onclick='deleteMovementLaunch(${JSON.stringify(row.id)}, ${JSON.stringify(row.sourceType)})' title="Excluir lançamento" aria-label="Excluir lançamento de ${esc(row.ticker||'ativo')} em ${esc(row.date||'')}">🗑️</button>`);
   return `<article class="aporte-history-card">
     <div class="aporte-history-date">${esc(row.date?brDate(row.date):'Sem data')}</div>
     <div class="aporte-history-main">
@@ -38072,8 +38072,8 @@ function dividendRecentList(rows,limit=0){
     <div class="div-receipt-foot">
       <div class="div-receipt-source" title="${esc([row.source, row.note].filter(Boolean).join(' · '))}">${esc(row.source)}${row.note?` · ${esc(row.note)}`:''}</div>
       <div class="div-receipt-actions">
-        <button class="bdi div-receipt-edit" onclick="${editAction}" title="Editar provento" aria-label="Editar provento">✏️</button>
-        <button class="bdi div-receipt-trash" onclick="${deleteAction}" title="Remover provento" aria-label="Remover provento">🗑️</button>
+        <button class="bdi div-receipt-edit" onclick="${editAction}" title="Editar provento" aria-label="${esc(`Editar provento de ${row.ticker} em ${row.date}`)}">✏️</button>
+        <button class="bdi div-receipt-trash" onclick="${deleteAction}" title="Remover provento" aria-label="${esc(`Remover provento de ${row.ticker} em ${row.date}`)}">🗑️</button>
       </div>
     </div>
   </article>`;}).join('')}${footer}</div>`;
