@@ -21135,16 +21135,22 @@ function removeRfEvent(eventId){
         else if(liquidFields.has(field)) updatedAsset[field]=event.netValue>0?event.netValue:null;
       }
     }else if(event.type==='resgate_parcial'){
+      // E5: a exclusao devolve ao bruto/liquido o mesmo valor efetivo que a gravacao baixou.
+      const grossBack=event.grossValue>0 ? event.grossValue : 0;
+      const netBack=event.netValue>0 ? event.netValue : 0;
       for(const field of currentFields){
         if(!Object.prototype.hasOwnProperty.call(asset,field)) continue;
         const value=asset[field];
         if(value==null||String(value).trim()==='') continue;
+        const isLiquido=liquidFields.has(field);
+        const back=isLiquido ? netBack : grossBack;
+        if(back<=0){ updatedAsset[field]=null; continue; }
         const numeric=Number(value);
-        if(!Number.isFinite(numeric)||numeric<0||numeric<principalAmount-0.005){
+        if(!Number.isFinite(numeric)||numeric<0){
           toast('Valor de mercado atual não permite reconstituir o resgate com segurança. Exclusão bloqueada.','#fbbf24');
           return;
         }
-        updatedAsset[field]=Number((numeric+principalAmount).toFixed(2));
+        updatedAsset[field]=Number((numeric+back).toFixed(2));
       }
     }else if(event.type!=='aporte'){
       toast('Tipo de evento com efeito patrimonial não suportado para exclusão automática. Concilie-o primeiro.','#fbbf24');
@@ -21326,8 +21332,17 @@ function saveRfMovimentacao(){
     const base={...a, rf_applied_value:novoSaldo, rfPrincipalBaseline:principalBaseline||a.rfPrincipalBaseline||null};
     if(!zeraBase && valorResgatado<=0) return base;
     const ajuste={};
+    // E5: resgate parcial baixa o bruto e o liquido pelo valor efetivamente resgatado (nao pelo principal).
+    // Sem valor informado, o saldo fica desconhecido (null), nunca zero.
     ['rf_gross_value','fixed_gross_value','marketValue','currentValue','rf_liquid_value','fixed_current_value','liquidValue','current_price'].forEach(campo=>{
-      if(a[campo]!==undefined) ajuste[campo]=zeraBase?0:Math.max(0, Number(a[campo]||0)-valorResgatado);
+      if(a[campo]===undefined) return;
+      if(zeraBase){ ajuste[campo]=0; return; }
+      const isLiquido=['rf_liquid_value','fixed_current_value','liquidValue'].includes(campo);
+      const efetivo=isLiquido ? next.netValue : next.grossValue;
+      const atual=a[campo];
+      const conhecido=atual!==null && atual!=='' && Number.isFinite(Number(atual));
+      if(!conhecido) { ajuste[campo]=atual; return; }
+      ajuste[campo]=(efetivo>0) ? Number((Number(atual)-efetivo).toFixed(2)) : null;
     });
     return {...base, ...ajuste};
   });
