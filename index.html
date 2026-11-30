@@ -33304,6 +33304,8 @@ function openRfMovementEditor(assetId, mode){
     const targetId=mode==='resgate_parcial' ? domId+'-principal' : domId+'-date';
     const el=document.getElementById(targetId);
     if(el && el.focus) el.focus();
+    // Mobile: traz a barra de ação (Salvar/Confirmar) para a área visível sem tirar o foco do campo.
+    el?.closest('.rf-event-editor')?.querySelector('.rf-event-editor-actions')?.scrollIntoView({block:'nearest'});
   });
 }
 function closeRfMovementEditor(){
