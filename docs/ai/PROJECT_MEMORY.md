@@ -2,6 +2,14 @@
 
 ## SM189 MASTER V7 — E6 e escopo de reconciliação (2026-11-30)
 
+### Estado após commit V7 (2026-11-30)
+
+- Candidata local limpa em `codex/sm189-master-v4-candidate`, HEAD `82914c9b31ab2c36bd9f94f56dcace102a87c77b`, árvore `bc21bd059b3e2d0ec1ea35e81e75bf3d729df375`. Commit `fix(dividends): reconcile income safely` contém E6, contratos e regressões focadas; worktree original e Claude foram preservadas.
+- `npm.cmd run build` passou no conteúdo da candidata após o commit, com Node 26.7.0, npm 11.19.0 e Ajv 8.20.0. Parse dos seis scripts inline, sintaxe dos arquivos alterados e `git diff --check` passaram. Testes protegidos ficaram NOT_RUN no host.
+- Prova sintética E6: juro RF comprovado R$ 30 + provento manual coincidente R$ 30 sem vínculo = R$ 30 confirmado e R$ 30 pendente; total definitivo continua pendente. Valor manual vazio permanece indisponível. Resgate sintético: recebido R$ 430 menos principal R$ 400 = rendimento R$ 30 não recorrente.
+- Persistência integrada sintética em Chromium 153.0.8010.12 comprovou gravação via app e reabertura do navegador com perfil isolado, com rede externa bloqueada. Evidência externa: `C:\Projetos_mission-logs\sm189-79a3\reports\CODEX-MASTER-V7-APP-PERSISTENCE-EVIDENCE.json`, SHA-256 `8bf33862e033d4d76942865047acdcaa49816f0b95e92d60325b0af9477b1329`. Interrupção abrupta, falha durante gravação, rollback parcial e backup/restore integrado seguem NOT_PROVEN.
+- A03 guest-only permanece bloqueado no mecanismo ativo. Proposta isolada segue PROPOSAL_ONLY; nenhuma aprovação ou política foi alterada. A02/pin não foi atualizado. F-R1/F-RF2 e homologação oficial continuam NOT_PROVEN; produção NO_GO.
+
 - Continuidade na worktree `sm189-master-v4-candidate`, branch `codex/sm189-master-v4-candidate`, HEAD `834e07bf4425ed3ed7ade06ae15cdcf151b30e07`; sete arquivos dirty antes desta atualização, índice vazio. Não houve reset, clean ou alteração das worktrees protegidas.
 - E6: classificação compartilhada mantém registros originais e separa confirmados, pendentes e indisponíveis. Coincidência sem vínculo não exclui registro nem infla renda recorrente. Valores manuais missing/invalid permanecem pendentes quando há evidência de possível vínculo, ou indisponíveis; não viram zero.
 - Resgate RF usa rendimento líquido (valor recebido menos principal comprovado) para conciliação de vínculo. UI grava ID do evento RF original, não ID sintético da linha derivada. Juros de resgate permanecem não recorrentes; principal fica fora do rendimento.
