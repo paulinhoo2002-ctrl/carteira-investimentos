@@ -20816,6 +20816,10 @@ function normalizeRfEventEntry(event){
     positionEffect:['APPLIED','LEDGER_ONLY'].includes(String(raw.positionEffect||'').toUpperCase())?String(raw.positionEffect).toUpperCase():'UNVERIFIED',
     autoKey:String(raw.autoKey||'').trim()
   };
+  // Saldo anterior comprovado (bruto/liquido) guardado no resgate parcial para exclusao exata.
+  if(raw.priorBalance && typeof raw.priorBalance==='object'){
+    normalized.priorBalance={gross:raw.priorBalance.gross ?? null, liquid:raw.priorBalance.liquid ?? null};
+  }
   if(!normalized.autoKey) normalized.autoKey=rfEventDuplicateKey(normalized);
   if(!normalized.id) normalized.id=`rf_${normalized.autoKey}`;
   return normalized;
@@ -21137,20 +21141,25 @@ function removeRfEvent(eventId){
     }else if(event.type==='resgate_parcial'){
       // E5: a exclusao devolve ao bruto/liquido o mesmo valor efetivo que a gravacao baixou.
       const grossBack=event.grossValue>0 ? event.grossValue : 0;
-      const netBack=event.netValue>0 ? event.netValue : 0;
+      const laterEvent=oldEvents.some(item=>item.id!==event.id
+        &&(String(item.date||'')>String(event.date||'')||(String(item.date||'')===String(event.date||'')&&String(item.id||'')>String(event.id||''))));
+      const prior=(!laterEvent && event.priorBalance) ? event.priorBalance : null;
       for(const field of currentFields){
         if(!Object.prototype.hasOwnProperty.call(asset,field)) continue;
         const value=asset[field];
+        if(liquidFields.has(field)){
+          // Liquido so volta com o saldo anterior comprovado; senao fica desconhecido (nunca inventado).
+          updatedAsset[field]=(prior && prior.liquid!=null) ? prior.liquid : null;
+          continue;
+        }
         if(value==null||String(value).trim()==='') continue;
-        const isLiquido=liquidFields.has(field);
-        const back=isLiquido ? netBack : grossBack;
-        if(back<=0){ updatedAsset[field]=null; continue; }
+        if(grossBack<=0){ updatedAsset[field]=null; continue; }
         const numeric=Number(value);
         if(!Number.isFinite(numeric)||numeric<0){
           toast('Valor de mercado atual não permite reconstituir o resgate com segurança. Exclusão bloqueada.','#fbbf24');
           return;
         }
-        updatedAsset[field]=Number((numeric+back).toFixed(2));
+        updatedAsset[field]=(prior && prior.gross!=null) ? prior.gross : Number((numeric+grossBack).toFixed(2));
       }
     }else if(event.type!=='aporte'){
       toast('Tipo de evento com efeito patrimonial não suportado para exclusão automática. Concilie-o primeiro.','#fbbf24');
@@ -21306,6 +21315,10 @@ function saveRfMovimentacao(){
     if(!confirm(`Confirmar resgate total de ${fmt(result.saldo)} em ${brDate(result.event.date)}?\n\nO saldo do título passará a zero e a movimentação será registrada no histórico.`)){ toast('Resgate total cancelado. Nenhum registro foi gravado.','#fbbf24'); return; }
   }
   const next=normalizeRfEventEntry(result.event);
+  if(next.type==='resgate_parcial'){
+    const conhecido=(v)=>{ const n=Number(v); return (v!==null && v!==undefined && v!=='' && Number.isFinite(n)) ? n : null; };
+    next.priorBalance={gross:conhecido(asset.rf_gross_value ?? asset.fixed_gross_value), liquid:conhecido(asset.rf_liquid_value ?? asset.fixed_current_value)};
+  }
   const duplicate=(S.rfEvents||[]).map(normalizeRfEventEntry).find(event=>
     (event.autoKey||rfEventDuplicateKey(event))===(next.autoKey||rfEventDuplicateKey(next))
   );
@@ -21338,11 +21351,12 @@ function saveRfMovimentacao(){
       if(a[campo]===undefined) return;
       if(zeraBase){ ajuste[campo]=0; return; }
       const isLiquido=['rf_liquid_value','fixed_current_value','liquidValue'].includes(campo);
-      const efetivo=isLiquido ? next.netValue : next.grossValue;
+      // Liquido restante depende da avaliacao tributaria da posicao restante: nao e deduzido do liquido anterior.
+      if(isLiquido){ ajuste[campo]=null; return; }
       const atual=a[campo];
       const conhecido=atual!==null && atual!=='' && Number.isFinite(Number(atual));
       if(!conhecido) { ajuste[campo]=atual; return; }
-      ajuste[campo]=(efetivo>0) ? Number((Number(atual)-efetivo).toFixed(2)) : null;
+      ajuste[campo]=(next.grossValue>0) ? Number((Number(atual)-next.grossValue).toFixed(2)) : null;
     });
     return {...base, ...ajuste};
   });
