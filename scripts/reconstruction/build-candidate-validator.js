@@ -50,38 +50,38 @@ function buildNodeValidator() {
 async function buildBrowserValidator(nodeSource = fs.readFileSync(outputPath, 'utf8')) {
   const tempDir = fs.mkdtempSync(path.join(ROOT, '.candidate-validator-'));
   const tempEntryPath = path.join(tempDir, path.basename(outputPath));
-  fs.writeFileSync(tempEntryPath, nodeSource, 'utf8');
   try {
-  const result = await viteBuild({
-    root: ROOT,
-    configFile: false,
-    logLevel: 'silent',
-    build: {
-      write: false,
-      emptyOutDir: false,
-      minify: false,
-      commonjsOptions: { include: [/reconstruction-candidate-schema\.js$/, /node_modules/] },
-      lib: {
-        entry: tempEntryPath,
-        name: 'ReconstructionCandidateSchema',
-        formats: ['iife'],
-        fileName: () => path.basename(browserOutputPath),
+    fs.writeFileSync(tempEntryPath, nodeSource, 'utf8');
+    const result = await viteBuild({
+      root: ROOT,
+      configFile: false,
+      logLevel: 'silent',
+      build: {
+        write: false,
+        emptyOutDir: false,
+        minify: false,
+        commonjsOptions: { include: [/reconstruction-candidate-schema\.js$/, /node_modules/] },
+        lib: {
+          entry: tempEntryPath,
+          name: 'ReconstructionCandidateSchema',
+          formats: ['iife'],
+          fileName: () => path.basename(browserOutputPath),
+        },
       },
-    },
-  });
-  const outputs = (Array.isArray(result) ? result.flatMap(item => item.output || []) : result.output || [])
-    .filter(item => item.fileName === path.basename(browserOutputPath));
-  if (outputs.length !== 1 || typeof outputs[0].code !== 'string') throw new Error('AJV_BROWSER_BUNDLE_OUTPUT_INVALID');
+    });
+    const outputs = (Array.isArray(result) ? result.flatMap(item => item.output || []) : result.output || [])
+      .filter(item => item.fileName === path.basename(browserOutputPath));
+    if (outputs.length !== 1 || typeof outputs[0].code !== 'string') throw new Error('AJV_BROWSER_BUNDLE_OUTPUT_INVALID');
 
-  const sandbox = {};
-  sandbox.globalThis = sandbox;
-  vm.runInNewContext(outputs[0].code, sandbox, { timeout: 5000 });
-  const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-  if (typeof sandbox.ReconstructionCandidateSchema?.validate !== 'function' ||
-      !sandbox.ReconstructionCandidateSchema.validate(fixture)) {
-    throw new Error('AJV_BROWSER_BUNDLE_SYNTHETIC_VALIDATION_FAILED');
-  }
-  return outputs[0].code;
+    const sandbox = {};
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(outputs[0].code, sandbox, { timeout: 5000 });
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    if (typeof sandbox.ReconstructionCandidateSchema?.validate !== 'function' ||
+        !sandbox.ReconstructionCandidateSchema.validate(fixture)) {
+      throw new Error('AJV_BROWSER_BUNDLE_SYNTHETIC_VALIDATION_FAILED');
+    }
+    return outputs[0].code;
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
