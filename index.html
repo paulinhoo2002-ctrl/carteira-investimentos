@@ -37401,7 +37401,7 @@ function getGoalsSnapshot(){
     rawAllocation.items.length > 0;
   const generatedAt = new Date().toISOString();
   const snapshot = financialGoalsSnapshot();
-  const portfolioCurrent = snapshot.hasPortfolioData ? Number(snapshot.portfolioCurrent) : null;
+  const portfolioCurrent = snapshot.hasPortfolioData && Number.isFinite(snapshot.portfolioCurrent) ? snapshot.portfolioCurrent : null;
   const hasPortfolioData = snapshot.hasPortfolioData;
   const patriTarget = hasPatrimonyGoal ? (Number(snapshot.goals?.patrimonio?.target) || 0) : 0;
   const incomeTarget = hasIncomeGoal ? snapshot.incomeTarget : 0;

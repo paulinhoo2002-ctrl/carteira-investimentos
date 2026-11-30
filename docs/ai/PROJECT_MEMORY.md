@@ -2,6 +2,11 @@
 
 ## SM189 MASTER V7 — E6 e escopo de reconciliação (2026-11-30)
 
+### F-RF2 — snapshot de metas (2026-11-30)
+
+- `getGoalsSnapshot()` convertia `snapshot.portfolioCurrent=null` em `0` por `Number(null)`, fazendo uma carteira parcial parecer patrimônio zero no consumidor de metas. A conversão agora preserva `null` e aceita somente valor numérico finito; zero numérico explícito continua válido.
+- Self-check sintético sobre a função `goalProgressMetrics` e a expressão atual do snapshot: parcial/vazia → sem leitura atual; carteira completa R$ 2.400/meta R$ 6.000 → 40%, faltam R$ 3.600; zero conhecido continua leitura válida. `npm.cmd run build` passou nesta árvore. Testes protegidos não foram executados; prova integrada/browser ainda pendente.
+
 ### Estado após commit V7 (2026-11-30)
 
 - Candidata local limpa em `codex/sm189-master-v4-candidate`, HEAD `82914c9b31ab2c36bd9f94f56dcace102a87c77b`, árvore `bc21bd059b3e2d0ec1ea35e81e75bf3d729df375`. Commit `fix(dividends): reconcile income safely` contém E6, contratos e regressões focadas; worktree original e Claude foram preservadas.
