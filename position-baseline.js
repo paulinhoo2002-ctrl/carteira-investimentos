@@ -38,7 +38,9 @@
       const date = String(event.date || '');
       const qty = Number(event.qty);
       const price = Number(event.price);
-      const fees = event.fees === null ? null : Number(event.fees);
+      const feesInput = event.fees;
+      const feesMissing = feesInput === undefined || feesInput === null || String(feesInput).trim() === '';
+      const fees = feesMissing ? null : Number(feesInput);
       if (!id || id.length > ID_MAX || seen.has(id) || code !== ticker
         || !['compra', 'buy', 'purchase', 'aporte', 'venda', 'sell'].includes(operation)
         || !DATE_RE.test(date) || !Number.isFinite(qty) || qty <= 0

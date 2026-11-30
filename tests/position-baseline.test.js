@@ -71,6 +71,21 @@ test('ids de movimentação são ordenados, para que a mesma base sempre tenha a
   assert.deepEqual(r.baseline.incorporatedMovementIds, ['7000', '7001']);
 });
 
+test('taxa ausente ou vazia continua desconhecida na prova histórica', () => {
+  const proof = fees => ({
+    version: 1, complete: true,
+    events: [{ id: '7000', ticker: 'SUZB3', walletId: 'principal', operation: 'compra', date: '2026-08-05', qty: 21, price: 42.85, fees, type: 'Ação', kind: 'compra', isRf: false }],
+  });
+  for (const fees of [null, '', '   ']) {
+    const r = parseBaseline({ ...VALID, coverage: 'COMPLETE', historyProof: proof(fees) });
+    assert.equal(r.ok, true);
+    assert.equal(r.baseline.historyProof.events[0].fees, null);
+  }
+  const zero = parseBaseline({ ...VALID, coverage: 'COMPLETE', historyProof: proof(0) });
+  assert.equal(zero.ok, true);
+  assert.equal(zero.baseline.historyProof.events[0].fees, 0);
+});
+
 test('baselinesEqual detecta mudança de conteúdo essencial (alteração concorrente)', () => {
   const a = parseBaseline(VALID).baseline;
   const b = parseBaseline({ ...VALID, quantity: 36, totalCost: 1534.8 }).baseline;
