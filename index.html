@@ -19467,6 +19467,8 @@ function setQuickMovementField(field, value){
       S.quickMovementDraft.manualType=false;
       S.quickMovementDraft.manualSector=false;
       S.quickMovementDraft.manualName=false;
+      // Setor pertence ao ticker anterior: so o cadastro do novo ticker pode preenche-lo.
+      S.quickMovementDraft.sector='';
     }
     if(field==='ticker'){
       const lookup=next!=='renda-fixa' ? findQuickMovementAssetByTicker(normalized) : null;
@@ -19481,6 +19483,12 @@ function setQuickMovementField(field, value){
     if(field==='type') S.quickMovementDraft.manualType=true;
     if(field==='sector') S.quickMovementDraft.manualSector=true;
     if(field==='rfName' || field==='outroTitle') S.quickMovementDraft.manualName=true;
+  }
+  // Ticker preenche tipo/setor no rascunho; mantem os campos visiveis em sincronia com ele.
+  if(field==='ticker'){
+    const secEl=document.getElementById('qm-sector'), typeEl=document.getElementById('qm-type');
+    if(secEl) secEl.value=S.quickMovementDraft.sector||'';
+    if(typeEl) typeEl.value=S.quickMovementDraft.type||typeEl.value;
   }
   refreshQuickMovementPreview();
 }
@@ -21564,7 +21572,7 @@ function inferTickerMetadata(ticker){
   if(isRendaFixaText(t)) return rfMetaFromText(t);
   if(META[t]) return{type:META[t][0],sector:META[t][1]};
   if(/^[A-Z]{4}11$/.test(t)) return{type:'FII',sector:'FII'};
-  if(/^[A-Z]{4}[34]$/.test(t)) return{type:'Ação',sector:'Ação'};
+  if(/^[A-Z]{4}[34]$/.test(t)) return{type:'Ação',sector:''}; // setor desconhecido: nao repetir o tipo como setor
   return{type:'',sector:''};
 }
 function resolveAssetMetadata(ticker, options={}){
