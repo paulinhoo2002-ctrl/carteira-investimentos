@@ -38887,7 +38887,7 @@ function dividendYearSummaryHtml(rows){
     <p class="muted">Média calculada somente sobre meses com recebimento confirmado. Meses sem recebimento não entram como zero.</p>
     <p><strong>Últimos 12 meses:</strong> ${fmt(sum.last12.total)} em ${sum.last12.monthsWithIncome} mês(es) com recebimento</p>
     ${yearSelect}
-    <div class="tablewrap"><table class="div-year-table" aria-label="Total por ano"><thead><tr><th scope="col">Ano</th><th scope="col">Total recebido</th><th scope="col">Meses</th><th scope="col">Média por mês</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+    <div class="tablewrap"><table class="div-year-table" aria-label="Total por ano"><thead><tr><th scope="col">Ano</th><th scope="col">Total recebido</th><th scope="col">Meses</th><th scope="col">Média por mês com recebimento</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
   </section>`;
 }
 function dividendMonthlyTableBlock(rows,startOpen=false){
