@@ -41600,7 +41600,7 @@ if(typeof document!=='undefined' && typeof document.addEventListener==='function
   else if(event.key==='Enter'){event.preventDefault();portfolioSearchSelect(S.portfolioSearchIndex);}
 });
 function clA(){ const tl=S._faTrigger||''; withScrollPreserved(()=>{ S.showA=false; S.editId=null; S._fa=null; render(); }); // Retorno do foco ao botao que abriu a edicao (WCAG 2.4.3).
-  setTimeout(()=>{ const cand=tl?[...document.querySelectorAll('button[aria-label]')].find(x=>x.getAttribute('aria-label')===tl&&x.getClientRects().length):null; if(cand){cand.focus();} else { const h=document.getElementById('ativos-page-title'); if(h){h.setAttribute('tabindex','-1'); h.focus();} } S._faTrigger=null; },80); }
+  setTimeout(()=>{ const cand=tl?[...document.querySelectorAll('button[aria-label]')].find(x=>x.getAttribute('aria-label')===tl&&x.getClientRects().length):null; if(cand) cand.focus(); if(!cand || document.activeElement!==cand){ const h=document.getElementById('ativos-page-title'); if(h){h.setAttribute('tabindex','-1'); h.focus();} } S._faTrigger=null; },80); }
 async function refreshCotacao(){
   await fetchQuotes(false);
   // Atualiza o campo com o novo valor sem fechar o form
@@ -41612,7 +41612,7 @@ async function refreshCotacao(){
   if(info && a.quoteUpdatedAt) info.innerHTML = `⏱ ${new Date(a.quoteUpdatedAt).toLocaleTimeString('pt-BR')} · <a href="javascript:refreshCotacao()" style="color:#60a5fa;text-decoration:none">atualizar agora</a>`;
     toast(`✅ Cotação de ${a.ticker} atualizada: ${fmt(a.current_price)}`);
 }
-function edA(id){ const a=S.assets.find(x=>String(x.id)===String(id)); if(!a)return; const tl=document.activeElement?.getAttribute?.('aria-label')||''; S._faTrigger=tl; S._fa={...a}; S.editId=a.id; S.showA=true; render(); setTimeout(()=>{ const f=document.getElementById('f-ap')||document.getElementById('f-dy'); if(f&&f.focus){ f.focus({preventScroll:false}); f.scrollIntoView({block:'nearest'}); } },80); }
+function edA(id){ const a=S.assets.find(x=>String(x.id)===String(id)); if(!a)return; const act=document.activeElement; let tl=act?.getAttribute?.('aria-label')||''; const menu=act?.closest?.('[id^="asset-action-menu-"]'); if(menu){ const tg=document.querySelector(`[onclick*="${menu.id}"]`); tl=tg?.getAttribute('aria-label')||tl; } S._faTrigger=tl; S._fa={...a}; S.editId=a.id; S.showA=true; render(); setTimeout(()=>{ const f=document.getElementById('f-ap')||document.getElementById('f-dy'); if(f&&f.focus){ f.focus({preventScroll:false}); f.scrollIntoView({block:'nearest'}); } },80); }
 function returnAssetCostToAutomatic(){
   if(!canEditFromThisTab('retornar preço médio ao cálculo automático')) return;
   const index=(S.assets||[]).findIndex(asset=>String(asset.id)===String(S.editId));
