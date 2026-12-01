@@ -38,9 +38,13 @@ function buildNodeValidator() {
   if (!match) throw new Error('AJV_STANDALONE_EXPORT_SHAPE_UNSUPPORTED');
   const validatorName = match[1];
   const body = standalone.replace(exports, '"use strict";');
+  // Hash the LF-normalized schema so the artifact is identical on Windows (CRLF
+  // checkout) and Linux (Vercel). Hashing raw bytes made the committed artifact
+  // look stale on Linux even though the schema was unchanged.
+  const normalizedSchemaBytes = Buffer.from(schemaBytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
   const metadata = {
     schemaId: schema.$id,
-    schemaSha256: crypto.createHash('sha256').update(schemaBytes).digest('hex'),
+    schemaSha256: crypto.createHash('sha256').update(normalizedSchemaBytes).digest('hex'),
     ajvVersion: require('ajv/package.json').version,
     formatsVersion: require('ajv-formats/package.json').version,
   };
@@ -104,8 +108,11 @@ async function main(args = process.argv.slice(2)) {
     console.log(`CANDIDATE_VALIDATORS_WRITTEN nodeBytes=${Buffer.byteLength(generated.node)} browserBytes=${Buffer.byteLength(generated.browser)}`);
     return;
   }
-  if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, 'utf8') !== generated.node ||
-      !fs.existsSync(browserOutputPath) || fs.readFileSync(browserOutputPath, 'utf8') !== generated.browser) {
+  // Compare LF-normalized bytes: Git may check these files out as CRLF on
+  // Windows while Vercel/CI sees LF. Normalizing keeps the check identical.
+  const normalizeEol = value => value.replace(/\r\n/g, '\n');
+  if (!fs.existsSync(outputPath) || normalizeEol(fs.readFileSync(outputPath, 'utf8')) !== normalizeEol(generated.node) ||
+      !fs.existsSync(browserOutputPath) || normalizeEol(fs.readFileSync(browserOutputPath, 'utf8')) !== normalizeEol(generated.browser)) {
     console.error('CANDIDATE_VALIDATOR_STALE; regenerate both Node and browser artifacts with --write.');
     process.exitCode = 1;
     return;
