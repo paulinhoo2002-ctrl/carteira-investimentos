@@ -2370,6 +2370,8 @@ body.modal-open{overflow:hidden}
 .quick-movement-modal button.btn{min-height:44px}
 .quick-movement-modal #qm-total-preview{display:block;font-size:20px;font-weight:800;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2,rgba(255,255,255,.04));font-variant-numeric:tabular-nums}  /* R01: total destacado */
 @media (max-width:520px){.quick-movement-modal .fg{grid-template-columns:1fr 1fr;gap:8px}}  /* R01: campos lado a lado no celular */
+/* P3: edição de ativo usa pares lado a lado no celular; desktop preservado. */
+@media (min-width:360px) and (max-width:640px){.note-overlay[aria-label="Editar ativo"] .note-body>.fc>.fg{grid-template-columns:1fr 1fr;gap:8px}.note-overlay[aria-label="Editar ativo"] .note-body>.fc>.fg>div{min-width:0}}
 /* F-RF-02: telas baixas (paisagem de celular): cabecalho e rodape compactos para a area de formulario caber a acao Confirmar. */
 @media (max-height:520px){.quick-movement-modal .note-head{padding:8px 14px 6px}.quick-movement-modal .note-head p,.quick-movement-modal .note-pill{display:none}.quick-movement-modal>div:last-child{padding-top:6px;padding-bottom:6px}}
 .rf-quick-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}

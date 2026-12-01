@@ -100,6 +100,41 @@ test('limpar deixa campo e draft vazios, nunca zero', async () => {
   }
 });
 
+test('edição de ativo mobile usa pares lado a lado e preserva o desktop', async () => {
+  const { browser, context, page, harness } = await openPurchasePage();
+  try {
+    await page.evaluate(() => closeQuickMovement());
+    await page.evaluate(() => {
+      const asset = S.assets.find(item => !isRendaFixaAsset(item));
+      edA(asset.id);
+    });
+    await page.waitForSelector('.note-overlay[aria-label="Editar ativo"] .note-body > .fc > .fg', { state: 'visible' });
+
+    const mobile = await page.evaluate(() => {
+      const grid = document.querySelector('.note-overlay[aria-label="Editar ativo"] .note-body > .fc > .fg');
+      const details = document.querySelector('.note-overlay[aria-label="Editar ativo"] details');
+      const modal = document.querySelector('.note-overlay[aria-label="Editar ativo"] .note-modal');
+      return {
+        columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        detailsOpen: details ? details.open : null,
+        overflowX: modal.scrollWidth - modal.clientWidth,
+      };
+    });
+    assert.equal(mobile.columns, 2);
+    assert.equal(mobile.detailsOpen, false);
+    assert.equal(mobile.overflowX, 0);
+
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const desktopColumns = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('.note-overlay[aria-label="Editar ativo"] .note-body > .fc > .fg')).gridTemplateColumns.split(' ').length);
+    assert.ok(desktopColumns > 2, `desktop deveria manter múltiplas colunas, recebeu ${desktopColumns}`);
+  } finally {
+    await context.close();
+    await browser.close();
+    harness.server.close();
+  }
+});
+
 test('modal mobile abre o seletor real de tipo de ativo e aplica a escolha', async () => {
   const { browser, context, page, harness } = await openPurchasePage();
   try {
