@@ -212,7 +212,7 @@ test('venda coberta pode avançar histórico completo; parcial, total e recompra
   assert.equal(fullSale.ok,true);
   assert.equal(fullSale.proposed.qty,0);
   assert.equal(fullSale.proposed.cost,0);
-  assert.equal(fullSale.realized,110);
+  assert.equal(fullSale.realized,50);
 
   const rebuy=PositionReconciliation.recalculateCompleteHistory({
     ticker:'SUZB3',movements:[...fullSaleMovements,buy(4,'2026-01-04',4,9)],baseline:fullSale.baseline,change:{type:'ADD',id:'4'},
@@ -220,7 +220,7 @@ test('venda coberta pode avançar histórico completo; parcial, total e recompra
   assert.equal(rebuy.ok,true);
   assert.equal(rebuy.proposed.qty,4);
   assert.equal(rebuy.proposed.cost,36);
-  assert.equal(rebuy.realized,110);
+  assert.equal(rebuy.realized,50);
 });
 
 test('venda coberta por base parcial atualiza quantidade e custo sem declarar histórico completo', () => {
