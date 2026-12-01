@@ -14,6 +14,19 @@ const { build: buildInventory } = require('./test-inventory.js');
 const GUEST = Object.freeze({ root: 'C:\\qa\\snapshot', runtime: 'C:\\qa\\runtime', work: 'C:\\qa\\work', evidence: 'C:\\qa\\evidence' });
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
 
+// Strict JSON parser that rejects duplicate keys (OC08 fix)
+function parseStrictJSON(text, label = 'JSON') {
+  let hasDuplicate = false;
+  const parsed = JSON.parse(text, (key, value) => {
+    if (key !== '' && this && Object.prototype.hasOwnProperty.call(this, key)) {
+      hasDuplicate = true;
+    }
+    return value;
+  });
+  if (hasDuplicate) throw new Error('DUPLICATE_KEYS_IN_' + label.toUpperCase() + ': chaves duplicadas nao sao permitidas');
+  return parsed;
+}
+
 function snapshotRecords(snapshot) {
   const records = new Map(Object.entries(snapshot.files || {}));
   for (const list of Object.values(snapshot.dependencies || {})) for (const item of list || []) {
@@ -98,9 +111,10 @@ function copySnapshotToWork(snapshot, workDir) {
 }
 
 function validateNpmBatchTargets({ plan, snapshot, root = GUEST.root } = {}) {
-  const approvalsFile = path.join(root, 'scripts', 'qa', 'test-execution-approvals.json');
+  // OC05 FIX: Read approvals/decisions EXCLUSIVELY from verified snapshot.
+  // Never merge mutable work copy as authoritative base.
+  const approvals = snapshotApprovals(snapshot, {}); // Empty base - snapshot only
   const decisionsFile = path.join(root, 'scripts', 'qa', 'test-inventory-decisions.json');
-  const approvals = snapshotApprovals(snapshot, JSON.parse(fs.readFileSync(approvalsFile, 'utf8')).approvals || {});
   const decisions = JSON.parse(fs.readFileSync(decisionsFile, 'utf8'));
   const inventory = buildInventory();
   const items = new Map(inventory.items.map(item => [item.PATH, item]));

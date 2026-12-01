@@ -113,7 +113,8 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
     const currentHash = approvalSha256(source);
     const old = existing[file];
     // Mesmo hash, mas exceção declarada na decisão ainda não gravada: atualiza só os campos de exceção (hash inalterado).
-    const exceptionsDiffer = (Array.isArray(decision.DYNAMIC_REASONS_APPROVED) && JSON.stringify(old?.DYNAMIC_REASONS_APPROVED) !== JSON.stringify(decision.DYNAMIC_REASONS_APPROVED))
+    const exceptionsDiffer = old?.EXECUTION_SCOPE !== decision.EXECUTION_SCOPE
+      || (Array.isArray(decision.DYNAMIC_REASONS_APPROVED) && JSON.stringify(old?.DYNAMIC_REASONS_APPROVED) !== JSON.stringify(decision.DYNAMIC_REASONS_APPROVED))
       || (decision.PINNED_DEPENDENCIES && JSON.stringify(old?.PINNED_DEPENDENCIES) !== JSON.stringify(decision.PINNED_DEPENDENCIES));
     if (old?.SHA256 === currentHash && !exceptionsDiffer) {
       preserved.push(file);
@@ -130,12 +131,76 @@ function createApprovalPlan({ items, decisions, existing, readSource, requestedP
       METHOD: 'revisao-com-aprovacao-individual',
     };
     // Exceções declaradas na decisão de inventário (revisada por humano) são vinculadas ao mesmo hash.
+    if (decision.EXECUTION_SCOPE) approvals[file].EXECUTION_SCOPE = decision.EXECUTION_SCOPE;
     if (Array.isArray(decision.DYNAMIC_REASONS_APPROVED)) approvals[file].DYNAMIC_REASONS_APPROVED = decision.DYNAMIC_REASONS_APPROVED;
     if (decision.PINNED_DEPENDENCIES && typeof decision.PINNED_DEPENDENCIES === 'object') approvals[file].PINNED_DEPENDENCIES = decision.PINNED_DEPENDENCIES;
     updated.push(file);
   }
 
   return { approvals, updated, preserved, denied, canWrite: requestedPaths.length > 0 && denied.length === 0 && updated.length > 0 };
-}
+  }
 
-module.exports = { parseArgs, createApprovalPlan };
+  // OC10 FIX: Enumerate transitive dependencies of the six authorized tests and validate scopes.
+  // Returns { ok: boolean, missingScopes: string[], scopeMismatches: string[], details: object[] }
+  function validateGuestOnlyTransitiveClosure({ decisions, snapshot, readSource, authorizedTests } = {}) {
+    const tests = authorizedTests || [
+      'tests/report-asset-row.test.js',
+      'tests/test-execution-approve-chain-optin.test.js',
+      'tests/v215-fixed-income-ui.test.js',
+      'tests/reconstruction-candidate-projection.test.js',
+      'tests/reconstruction-preview.test.js',
+      'tests/sm189-reconstruction-candidate-adapter.test.js',
+    ];
+    const { collectDependencies } = require('./test-runner-policy.js');
+    const results = [];
+    const missingScopes = [];
+    const scopeMismatches = [];
+
+    for (const testPath of tests) {
+      const decision = decisions[testPath];
+      if (!decision || decision.RUN_POLICY !== 'run' || decision.EXECUTION_SCOPE !== 'GUEST_ONLY') {
+        results.push({ test: testPath, ok: false, reason: 'Test not authorized for GUEST_ONLY' });
+        continue;
+      }
+      let source;
+      try { source = readSource({ PATH: testPath }); } catch { source = null; }
+      if (typeof source !== 'string') {
+        results.push({ test: testPath, ok: false, reason: 'Source not readable' });
+        continue;
+      }
+      const deps = collectDependencies(testPath, source, { readFile: (abs) => {
+        const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+        const record = snapshot?.files?.[rel] || (snapshot?.dependencies || {})[rel]?.[0];
+        if (!record?.contentBase64) throw new Error('DEPENDENCY_NOT_IN_SNAPSHOT: ' + rel);
+        return Buffer.from(record.contentBase64, 'base64').toString('utf8');
+      }});
+
+      for (const dep of deps) {
+        if (dep.reason) {
+          results.push({ test: testPath, dependency: dep.path, ok: false, reason: 'UNRESOLVED: ' + dep.reason });
+          continue;
+        }
+        const depDecision = decisions[dep.path];
+        if (!depDecision) {
+          missingScopes.push(dep.path);
+          results.push({ test: testPath, dependency: dep.path, ok: false, reason: 'MISSING_DECISION' });
+          continue;
+        }
+        if (depDecision.EXECUTION_SCOPE !== 'GUEST_ONLY') {
+          scopeMismatches.push(dep.path);
+          results.push({ test: testPath, dependency: dep.path, ok: false, reason: 'SCOPE_MISMATCH: expected GUEST_ONLY, got ' + (depDecision.EXECUTION_SCOPE || 'none') });
+          continue;
+        }
+        results.push({ test: testPath, dependency: dep.path, ok: true });
+      }
+    }
+
+    return {
+      ok: missingScopes.length === 0 && scopeMismatches.length === 0,
+      missingScopes: [...new Set(missingScopes)],
+      scopeMismatches: [...new Set(scopeMismatches)],
+      details: results,
+    };
+  }
+
+  module.exports = { parseArgs, createApprovalPlan, validateGuestOnlyTransitiveClosure };

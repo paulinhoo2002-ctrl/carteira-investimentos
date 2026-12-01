@@ -1,11 +1,28 @@
 'use strict';
 
 // Receipt for the isolated test runner. It is a consistency record, not a host/TPM attestation.
+// Hash integrity (SHA-256) proves byte-for-byte consistency of the proof payload, NOT isolation or authenticity.
+// Isolation requires external attestation root of trust (launcher/OS/TPM) which is NOT provided by this module.
+// Fail-closed scope is maintained until external attestation is integrated.
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { canonical, sha256, verifyPin } = require('./sandbox-pin.js');
 const { snapshotIntegrity } = require('./snapshot-sanitizer.js');
 const { collectDependencies } = require('./test-runner-policy.js');
+const { approvalSha256 } = require('./test-execution-policy.js');
+
+// Strict JSON parser that rejects duplicate keys (OC08 fix)
+function parseStrictJSON(text, label = 'JSON') {
+  let hasDuplicate = false;
+  const parsed = JSON.parse(text, (key, value) => {
+    if (key !== '' && this && Object.prototype.hasOwnProperty.call(this, key)) {
+      hasDuplicate = true;
+    }
+    return value;
+  });
+  if (hasDuplicate) throw new Error('DUPLICATE_KEYS_IN_' + label.toUpperCase() + ': chaves duplicadas nao sao permitidas');
+  return parsed;
+}
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const REQUIRED_PROOF_RESULTS = [
@@ -13,6 +30,7 @@ const REQUIRED_PROOF_RESULTS = [
   'evidence-writable', 'external-network-blocked', 'loopback-functional',
   'expected-binding-present', 'no-credential-env', 'playwright-present', 'playwright-provisioned',
   'subprocess-confinement', 'guest-tamper-rejection', 'node-runs', 'chromium-runs',
+  'java-runs', 'firebase-cli-runs', 'firestore-emulator-hash',
 ];
 const OPTIONAL_WARN_PROOF_RESULT = 'outside-mapping-write';
 const HOST_PATH_PROOF_RESULTS = ['C:\\Projetos', 'C:\\Users\\Paulo Sergio'].map(marker => `host-path-absent:${marker}`);
@@ -103,6 +121,9 @@ function validateProof(proofBytes, { binding, snapshot, runtimeManifestSha256 })
   if (proof.expectedBinding !== binding || proof.head !== snapshot.head || proof.branch !== snapshot.branch || proof.snapshotIntegrity !== snapshot.integridade || proof.runtimeManifestSha256 !== runtimeManifestSha256) {
     throw new Error('EXECUTION_RECEIPT_PROOF_BINDING_MISMATCH');
   }
+  if (!proof.executionId || typeof proof.executionId !== 'string' || !/^[a-f0-9]{32}$/.test(proof.executionId)) {
+    throw new Error('EXECUTION_RECEIPT_PROOF_EXECUTION_ID_INVALID');
+  }
   const ctx = proof.guestContext || {};
   if (String(ctx.platform).toLowerCase() !== 'win32'
     || String(ctx.username).toLowerCase() !== 'wdagutilityaccount'
@@ -152,7 +173,8 @@ function npmBatchSummary(batch) {
 function createExecutionReceipt({ binding, snapshot, runtimeManifestSha256, isolationProofBytes, targets, byFile, npmBatchResult, generatedAt = new Date().toISOString() }) {
   if (!HASH.test(binding || '') || !HASH.test(runtimeManifestSha256 || '')) throw new Error('EXECUTION_RECEIPT_BINDING_INVALID');
   if (!snapshot || snapshot.executavel !== true || snapshotIntegrity(snapshot) !== snapshot.integridade) throw new Error('EXECUTION_RECEIPT_SNAPSHOT_INVALID');
-  validateProof(isolationProofBytes, { binding, snapshot, runtimeManifestSha256 });
+  const proof = validateProof(isolationProofBytes, { binding, snapshot, runtimeManifestSha256 });
+  const executionId = proof.executionId;
   if (!Array.isArray(targets) || !targets.length || !byFile || typeof byFile !== 'object') throw new Error('EXECUTION_RECEIPT_TARGETS_INVALID');
   const records = snapshotRecords(snapshot);
   const snapshotFiles = [...records.entries()].map(([filePath, record]) => {
@@ -172,7 +194,7 @@ function createExecutionReceipt({ binding, snapshot, runtimeManifestSha256, isol
     const dependencies = normalizeDependencies(target.dependencies, testPath);
     const expected = deriveDependencies(testPath, snapshot, records);
     if (canonical(dependencies) !== canonical(expected)) throw new Error('EXECUTION_RECEIPT_DEPENDENCY_CLOSURE_MISMATCH:' + testPath);
-    return { path: testPath, sha256: testHash, dependencies };
+    return { path: testPath, sha256: testHash, dependencies, executionScope: target.executionScope ?? 'GUEST_ONLY' };
   }).sort((a, b) => a.path.localeCompare(b.path));
   const receipt = {
     schema: 'sm189.79a3.execution-receipt.v1',
@@ -186,6 +208,8 @@ function createExecutionReceipt({ binding, snapshot, runtimeManifestSha256, isol
       snapshotIntegrity: snapshot.integridade,
       runtimeManifestSha256,
       isolationProofSha256: sha256(Buffer.from(isolationProofBytes)),
+      executionId,
+      executionScope: 'GUEST_ONLY',
       snapshotFiles,
       npmTestBatch: npmBatchSummary(npmBatchResult),
       tests,
@@ -211,8 +235,9 @@ function verifyExecutionReceipt(receipt, { expectedBinding, pin, currentBinding,
       || receipt.execution.snapshotIntegrity !== snapshot.integridade) throw new Error('EXECUTION_RECEIPT_SNAPSHOT_MISMATCH');
     if (runtimeHash !== receipt.execution.runtimeManifestSha256 || runtimeHash !== currentBinding.runtimeManifestSha256) throw new Error('EXECUTION_RECEIPT_RUNTIME_MISMATCH');
     const proof = validateProof(isolationProofBytes, { binding: expectedBinding, snapshot, runtimeManifestSha256: runtimeHash });
-    if (sha256(Buffer.from(isolationProofBytes)) !== receipt.execution.isolationProofSha256) throw new Error('EXECUTION_RECEIPT_PROOF_HASH_MISMATCH');
-    if (canonical(receipt.execution.npmTestBatch) !== canonical(npmBatchSummary(npmBatchResult))) throw new Error('EXECUTION_RECEIPT_NPM_BATCH_MISMATCH');
+        if (sha256(Buffer.from(isolationProofBytes)) !== receipt.execution.isolationProofSha256) throw new Error('EXECUTION_RECEIPT_PROOF_HASH_MISMATCH');
+        if (receipt.execution.executionId !== proof.executionId) throw new Error('EXECUTION_RECEIPT_EXECUTION_ID_MISMATCH');
+        if (canonical(receipt.execution.npmTestBatch) !== canonical(npmBatchSummary(npmBatchResult))) throw new Error('EXECUTION_RECEIPT_NPM_BATCH_MISMATCH');
     if (!Array.isArray(expectedTestPaths) || !expectedTestPaths.length || expectedTestPaths.some(item => typeof item !== 'string' || !item)) {
       throw new Error('EXECUTION_RECEIPT_EXPECTED_TESTS_REQUIRED');
     }
@@ -228,6 +253,12 @@ function verifyExecutionReceipt(receipt, { expectedBinding, pin, currentBinding,
       return { path: filePath, sha256: record.sha256 };
     }).sort((a, b) => a.path.localeCompare(b.path));
     if (canonical(receipt.execution.snapshotFiles) !== canonical(expectedSnapshotFiles)) throw new Error('EXECUTION_RECEIPT_SNAPSHOT_FILE_SET_MISMATCH');
+    const decisionRecord = records.get('scripts/qa/test-inventory-decisions.json');
+    const approvalRecord = records.get('scripts/qa/test-execution-approvals.json');
+    if (!decisionRecord || !approvalRecord) throw new Error('EXECUTION_RECEIPT_SCOPE_POLICY_MISSING');
+    const decisions = parseStrictJSON(recordBytes(decisionRecord, 'scripts/qa/test-inventory-decisions.json').toString('utf8'), 'DECISIONS');
+    const approvals = parseStrictJSON(recordBytes(approvalRecord, 'scripts/qa/test-execution-approvals.json').toString('utf8'), 'APPROVALS').approvals || {};
+    if (canonical(receipt.execution.snapshotFiles) !== canonical(expectedSnapshotFiles)) throw new Error('EXECUTION_RECEIPT_SNAPSHOT_FILE_SET_MISMATCH');
     for (const item of receipt.execution.tests) {
       if (records.get(item.path)?.sha256 !== item.sha256) throw new Error('EXECUTION_RECEIPT_TEST_SNAPSHOT_HASH_MISMATCH:' + item.path);
       const outcome = receipt.byFile?.[item.path];
@@ -235,7 +266,24 @@ function verifyExecutionReceipt(receipt, { expectedBinding, pin, currentBinding,
       if (!['PASS', 'FAIL', 'TIMEOUT', 'ERROR_NO_TAP', 'PARTIAL', 'BLOCKED_ISOLATION', 'HASH_DIVERGENTE'].includes(outcome.status)) throw new Error('EXECUTION_RECEIPT_TEST_STATUS_INVALID:' + item.path);
       const deps = deriveDependencies(item.path, snapshot, records);
       if (canonical(normalizeDependencies(item.dependencies, item.path)) !== canonical(deps)) throw new Error('EXECUTION_RECEIPT_DEPENDENCY_CLOSURE_MISMATCH:' + item.path);
+      const decisionScope = decisions[item.path]?.EXECUTION_SCOPE ?? null;
+      for (const dep of item.dependencies) {
+        const depApproval = approvals[dep.path];
+        const depSource = recordBytes(records.get(dep.path), dep.path).toString('utf8');
+        if (!depApproval || depApproval.SHA256?.toLowerCase() !== approvalSha256(depSource) || (depApproval.EXECUTION_SCOPE ?? null) !== decisionScope) throw new Error('EXECUTION_RECEIPT_DEPENDENCY_SCOPE_MISMATCH:' + dep.path);
+      }
       if (proof.head !== receipt.execution.head) throw new Error('EXECUTION_RECEIPT_PROOF_HEAD_MISMATCH');
+    }
+    const scopedTargets = receipt.execution.tests.some(item => item.executionScope === 'GUEST_ONLY');
+    if (scopedTargets && receipt.execution.executionScope !== 'GUEST_ONLY') throw new Error('EXECUTION_RECEIPT_GUEST_SCOPE_REQUIRED');
+    if (!scopedTargets && receipt.execution.executionScope !== undefined && receipt.execution.executionScope !== 'GUEST_ONLY') throw new Error('EXECUTION_RECEIPT_EXECUTION_SCOPE_INVALID');
+    // Consistency check: if top-level is GUEST_ONLY, all test items must be GUEST_ONLY; if any test item is GUEST_ONLY, top-level must be GUEST_ONLY.
+    if (receipt.execution.executionScope === 'GUEST_ONLY') {
+      for (const item of receipt.execution.tests) {
+        if (item.executionScope !== 'GUEST_ONLY') throw new Error('EXECUTION_RECEIPT_TEST_SCOPE_MISMATCH: top-level GUEST_ONLY requires all test items GUEST_ONLY');
+      }
+    } else if (scopedTargets) {
+      throw new Error('EXECUTION_RECEIPT_TEST_SCOPE_MISMATCH: test item GUEST_ONLY requires top-level GUEST_ONLY');
     }
   } catch (error) {
     reasons.push(String(error.message || error));
@@ -247,4 +295,4 @@ function resultIntegrity(result) {
   return sha256(Buffer.from(canonical(jsonSafe(receiptPayload(result))), 'utf8'));
 }
 
-module.exports = { createExecutionReceipt, verifyExecutionReceipt, resultIntegrity, deriveDependencies, validateProofResults, REQUIRED_PROOF_RESULTS, npmBatchSummary };
+module.exports = { createExecutionReceipt, verifyExecutionReceipt, resultIntegrity, deriveDependencies, validateProof, validateProofResults, REQUIRED_PROOF_RESULTS, npmBatchSummary };

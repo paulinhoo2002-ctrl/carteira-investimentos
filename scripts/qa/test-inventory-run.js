@@ -279,7 +279,7 @@ function main() {
         if (!batchTarget || batchTarget.sha256 !== SHA256 || batchTarget.status !== 'PASS') throw new Error('NPM_BATCH_PROTECTED_TARGET_MISSING:' + item.PATH);
         result = { status: 'PASS', exit: 0, seconds: null, tests: null, pass: null, fail: 0, cancelled: 0, skipped: 0, todo: 0, source: 'npm-test-batch' };
       } else {
-        result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME, QA_FILTER_EVIDENCE_DIR: 'C:/qa/evidence' } }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
+        result = guestRun ? runInGuest(item.PATH, timeout, pattern, ROOT, SHA256, { workDir: guestWorkDir(), extraEnv: { CHROME_PATH: GUEST_CHROME, QA_FILTER_EVIDENCE_DIR: 'C:/qa/evidence' }, executionScope: 'GUEST_ONLY', executionProof: isolation.proofBytes, binding }) : runOne(item.PATH, timeout, pattern, ROOT, SHA256);
       }
       res.byFile[item.PATH] = { ...result, SHA256 };
       console.log(`${res.byFile[item.PATH].status} ${item.PATH}`);

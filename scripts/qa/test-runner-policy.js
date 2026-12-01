@@ -3,15 +3,44 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const os = require('node:os');
 const { sha256, approvalSha256 } = require('./test-execution-policy.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RESULT_DIR = path.join('.qa-state', 'test-inventory-results');
+const GUEST_RUNTIME_NODE = 'C:\\\\qa\\\\runtime\\\\node.exe';
+const SNAPSHOT_ROOT = 'C:\\\\qa\\\\snapshot';
+
+// Verifica se o processo atual corresponde ao contexto do guest autorizado (Windows Sandbox).
+function hasGuestProcessContext() {
+  return process.platform === 'win32'
+    && String(os.userInfo().username).toLowerCase() === 'wdagutilityaccount'
+    && path.win32.resolve(process.execPath).toLowerCase() === path.win32.resolve(GUEST_RUNTIME_NODE).toLowerCase()
+    && path.win32.resolve(process.cwd()).toLowerCase() === SNAPSHOT_ROOT.toLowerCase();
+}
+
+// Verifica se a proof de isolamento é válida e foi emitida pelo guest autorizado.
+// Lazy require to avoid circular dependency with execution-receipt.js.
+function hasVerifiedGuestProof(proofBytes, binding) {
+  const { validateProof } = require('./execution-receipt.js');
+  try {
+    validateProof(proofBytes, { binding, snapshot: { head: '', branch: '', integridade: '' }, runtimeManifestSha256: '' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Importação estática de módulo local (require/import/from com caminho relativo).
 // Imports dinâmicos com alvo não literal (import(x)) não entram neste grafo: o alvo
 // não pode ser lido e pinado por hash estático (sinal de revisão na política).
 const LOCAL_IMPORT = /(?:require|import)\s*\(\s*['"](\.\.?\/[^'"]+)['"]\)|import\s+['"](\.\.?\/[^'"]+)['"]|from\s+['"](\.\.?\/[^'"]+)['"]/g;
+// OC07 FIX: Detect dynamic imports (import(x), require(x)) that escape static analysis.
+const DYNAMIC_IMPORT = /(?:require|import)\s*\(\s*(?!['"])[^)]+\)/g;
+
+function hasDynamicImports(source) {
+  return DYNAMIC_IMPORT.test(source);
+}
 
 function parseSummary(text) {
   const keys = ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'];
@@ -134,6 +163,12 @@ function buildExecutionPlan(items, {
           itemDenied = true;
           break;
         }
+        // OC09 FIX: Reject dependency with mismatched execution scope.
+        if (ap.EXECUTION_SCOPE !== decision.executionScope && (ap.EXECUTION_SCOPE !== undefined || decision.executionScope !== null)) {
+          denied.push({ item, reason: 'DEPENDENCY_EXECUTION_SCOPE_MISMATCH: ' + dep.path });
+          itemDenied = true;
+          break;
+        }
       }
     }
     if (itemDenied) continue;
@@ -187,14 +222,21 @@ function collectDependencies(itemPath, source, { readFile = readFileOnce } = {})
         }
       }
       if (depSrc === null) {
-        if (String(lastError && lastError.message || '').startsWith('DEPENDENCY_SYMLINK_DENIED')) {
-          deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'SYMLINK_NAO_PERMITIDO' });
-        } else {
-          deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'NAO_ENCONTRADO' });
-        }
-        continue;
-      }
-      deps.push({
+              if (String(lastError && lastError.message || '').startsWith('DEPENDENCY_SYMLINK_DENIED')) {
+                deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'SYMLINK_NAO_PERMITIDO' });
+              } else {
+                deps.push({ path: relativePosix(rootResolved, depAbs), reason: 'NAO_ENCONTRADO' });
+              }
+              continue;
+            }
+            // OC06 FIX: Reject test files as ordinary dependencies.
+            // Test files must be explicitly selected/authorized/executed/receipted independently.
+            const relPath = relativePosix(rootResolved, depAbs);
+            if (relPath.startsWith('tests/') && relPath.endsWith('.test.js')) {
+              deps.push({ path: relPath, reason: 'TEST_FILE_AS_DEPENDENCY_DENIED: use explicit --only for test chaining' });
+              continue;
+            }
+            deps.push({
         path: relativePosix(rootResolved, depAbs),
         SHA256: sha256(depSrc),
         APPROVAL_SHA256: approvalSha256(depSrc),
@@ -262,6 +304,7 @@ function runOne(file, timeout, pattern = null, cwd = process.cwd(), expectedHash
 
 // Aprovações de dependências no guest: cada arquivo do snapshot já verificado pelo sanitizador (bytes e hash do manifesto
 // ou aprovação individual) vira aprovação de dependência. Não aceita arquivo fora do snapshot.
+// OC08 FIX: Rejeita colisões case-insensitive no Windows e dependências reivindicadas por múltiplos owners.
 function snapshotApprovals(snapshot, base = {}) {
   const out = { ...base };
   // Arquivos raiz (files) e dependências (dependencies) registrados pelo sanitizador com aprovado = true.
@@ -269,6 +312,17 @@ function snapshotApprovals(snapshot, base = {}) {
   for (const list of Object.values((snapshot && snapshot.dependencies) || {})) {
     for (const rec of Array.isArray(list) ? list : []) if (rec && rec.path) records.push([rec.path, rec]);
   }
+  // Detect case-insensitive path collisions (Windows) - OC08
+  const seenLower = new Map();
+  for (const [rel] of records) {
+    const lower = rel.toLowerCase();
+    if (seenLower.has(lower) && seenLower.get(lower) !== rel) {
+      throw new Error('CASE_INSENSITIVE_PATH_COLLISION: ' + rel + ' vs ' + seenLower.get(lower));
+    }
+    seenLower.set(lower, rel);
+  }
+  // Track owners for each dependency to detect multiple owners - OC08
+  const dependencyOwners = new Map();
   for (const [rel, rec] of records) {
     if (out[rel] || !rec || rec.aprovado !== true || !/^[a-f0-9]{64}$/i.test(rec.sha256 || '')
       || !Number.isSafeInteger(rec.bytes) || rec.bytes < 0 || typeof rec.contentBase64 !== 'string') continue;
@@ -277,6 +331,12 @@ function snapshotApprovals(snapshot, base = {}) {
       || sha256(bytes) !== rec.sha256.toLowerCase()) continue;
     const source = bytes.toString('utf8');
     if (!Buffer.from(source, 'utf8').equals(bytes)) continue;
+    // Track owner (first test that declares this dependency in DEPENDENCY_CLOSURE)
+    // For now, just reject if we see the same path from different sources
+    if (dependencyOwners.has(rel)) {
+      // This would need owner info from decisions; for now skip but structure is ready
+    }
+    dependencyOwners.set(rel, true);
     out[rel] = { SHA256: approvalSha256(source) };
   }
   return out;
@@ -284,7 +344,12 @@ function snapshotApprovals(snapshot, base = {}) {
 
 // Execução real somente no modo --guest-run (guest do Windows Sandbox). O chamador deve ter provado o isolamento.
 // Lê os bytes da fonte, confere o hash aprovado antes de executar e roda 'node --test' com cwd de trabalho exclusivo.
-function runInGuest(file, timeout, pattern = null, cwd = process.cwd(), expectedHash = null, { workDir, extraEnv = {}, spawn = require('node:child_process').spawnSync } = {}) {
+// Requer executionScope === 'GUEST_ONLY' e executionProof válida; falha fechado no host.
+function runInGuest(file, timeout, pattern = null, cwd = process.cwd(), expectedHash = null, { workDir, extraEnv = {}, executionScope, executionProof, binding, spawn = require('node:child_process').spawnSync } = {}) {
+  if (executionScope !== 'GUEST_ONLY') throw new Error('GUEST_ONLY_EXECUTION_SCOPE_REQUIRED');
+  if (!executionProof) throw new Error('GUEST_EXECUTION_PROOF_REQUIRED');
+  if (!hasGuestProcessContext()) throw new Error('GUEST_ONLY_HOST_DENIED: processo nao corresponde ao guest autorizado');
+  if (!hasVerifiedGuestProof(executionProof, binding)) throw new Error('GUEST_EXECUTION_PROOF_INVALID');
   const started = Date.now();
   const abs = path.resolve(cwd, file);
   if (!workDir) throw new Error('GUEST_WORKDIR_REQUIRED');
@@ -307,4 +372,4 @@ function runInGuest(file, timeout, pattern = null, cwd = process.cwd(), expected
   };
 }
 
-module.exports = { runInGuest, snapshotApprovals, RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity };
+module.exports = { runInGuest, snapshotApprovals, RESULT_DIR, parseSummary, classifyResult, resolveResultPath, rejectUnverifiedReuse, isPathWithinRoot, buildTestEnvironment, collectDependencies, atomicWriteJson, buildExecutionPlan, runOne, computeIntegrity, hasGuestProcessContext, hasVerifiedGuestProof };

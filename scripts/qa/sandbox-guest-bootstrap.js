@@ -283,11 +283,13 @@ async function main() {
   validateProofResults(results);
 
   mark('done');
+  const executionId = crypto.randomBytes(16).toString('hex');
   const payload = {
     generatedAt: new Date().toISOString(), expectedBinding: expected,
     head: snapshotMeta.head || '', branch: snapshotMeta.branch || '',
     snapshotIntegrity: snapshotMeta.integrity || '', runtimeManifestSha256,
     guestContext: context, results,
+    executionId,
   };
   payload.integrity = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   fs.writeFileSync(outFile, JSON.stringify(payload, null, 1));

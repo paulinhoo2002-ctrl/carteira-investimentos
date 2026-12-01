@@ -4,6 +4,8 @@
 // a política de execução, o sanitizador, o bootstrap do guest e o manifesto do runtime. O pin fica FORA do
 // snapshot e do repositório, e só é gravado por ato explícito (--confirm com o vínculo exato calculado).
 // Nunca é regenerado automaticamente: divergência é FAIL e exige nova revisão humana.
+// O vínculo (binding) é hash SHA-256 de consistência de bytes — NÃO prova isolamento nem autenticidade do guest.
+// Autenticidade requer atestação externa (launcher/OS/TPM) fora do escopo deste módulo. Fail-closed mantido.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');

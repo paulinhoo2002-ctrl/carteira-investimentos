@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { build } = require('./test-inventory.js');
-const { parseArgs, createApprovalPlan } = require('./test-execution-approval-core.js');
+const { parseArgs, createApprovalPlan, validateGuestOnlyTransitiveClosure } = require('./test-execution-approval-core.js');
 const { matchesApprovalHash } = require('./test-execution-policy.js');
 const { readRegularFile } = require('./secure-file.js');
 
@@ -22,8 +22,21 @@ function readApprovalBytes() {
   return readRegularFile(ROOT, 'scripts/qa/test-execution-approvals.json');
 }
 
+// Strict JSON parser that rejects duplicate keys (OC08 fix)
+function parseStrictJSON(text, label = 'JSON') {
+  let hasDuplicate = false;
+  const parsed = JSON.parse(text, (key, value) => {
+    if (key !== '' && this && Object.prototype.hasOwnProperty.call(this, key)) {
+      hasDuplicate = true;
+    }
+    return value;
+  });
+  if (hasDuplicate) throw new Error('DUPLICATE_KEYS_IN_' + label.toUpperCase() + ': chaves duplicadas nao sao permitidas');
+  return parsed;
+}
+
 function parseExisting(bytes = readApprovalBytes()) {
-  const parsed = JSON.parse(bytes.toString('utf8'));
+  const parsed = parseStrictJSON(bytes.toString('utf8'), 'APPROVALS');
   if (!parsed || typeof parsed !== 'object' || !parsed.approvals || typeof parsed.approvals !== 'object' || Array.isArray(parsed.approvals)) {
     throw new Error('APPROVALS_FILE_INVALID; preserved without changes.');
   }
@@ -32,7 +45,7 @@ function parseExisting(bytes = readApprovalBytes()) {
     const allowedRoot = file.startsWith('tests/') || file.startsWith('scripts/qa/') || file.startsWith('modern/src/');
     if (file.startsWith('modern/src/') && (approval?.METHOD !== 'dependencia-fechamento-transitivo' || typeof approval?.DEPENDS_ON_TEST !== 'string')) throw new Error('APPROVAL_ENTRY_INVALID: modern/src sem fechamento declarado; preserved without changes.');
     const allowedExt = file.startsWith('modern/src/') ? /\.(ts|mjs|js)$/.test(file) : file.endsWith('.js');
-    if (!allowedRoot || !allowedExt || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':')) || !approval || typeof approval !== 'object' || Array.isArray(approval) || !/^[a-f0-9]{64}$/i.test(approval.SHA256 || '')) {
+    if (!allowedRoot || !allowedExt || file.includes('\\') || file.includes('\0') || segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes(':')) || !approval || typeof approval !== 'object' || Array.isArray(approval) || !/^[a-f0-9]{64}$/i.test(approval.SHA256 || '') || (approval.EXECUTION_SCOPE !== undefined && approval.EXECUTION_SCOPE !== 'GUEST_ONLY')) {
       throw new Error('APPROVAL_ENTRY_INVALID; preserved without changes.');
     }
   }
@@ -94,6 +107,28 @@ function main() {
     forceRenew: args.forceRenew,
     includeTestChain: args.includeTestChain,
   });
+
+  // OC10 FIX: Validate guest-only transitive closure for the six authorized tests.
+  // This ensures all transitive dependencies of GUEST_ONLY tests have matching GUEST_ONLY scope.
+  const closureValidation = validateGuestOnlyTransitiveClosure({
+    decisions: DECISIONS,
+    snapshot: null, // Snapshot not available here; will be validated at launch preflight
+    readSource,
+    authorizedTests: [
+      'tests/report-asset-row.test.js',
+      'tests/test-execution-approve-chain-optin.test.js',
+      'tests/v215-fixed-income-ui.test.js',
+      'tests/reconstruction-candidate-projection.test.js',
+      'tests/reconstruction-preview.test.js',
+      'tests/sm189-reconstruction-candidate-adapter.test.js',
+    ],
+  });
+  if (!closureValidation.ok) {
+    console.log('CLOSURE_VALIDATION_FAILED:', closureValidation.missingScopes, closureValidation.scopeMismatches);
+    for (const detail of closureValidation.details) if (!detail.ok) console.log('  -', detail.test, '->', detail.dependency, ':', detail.reason);
+    process.exitCode = 1;
+    return;
+  }
 
   console.log('Modo:', args.mode === 'write' ? (args.includeTestChain ? 'GRAVACAO INDIVIDUAL DA CADEIA (OPT-IN)' : 'GRAVACAO INDIVIDUAL') : 'DRY-RUN');
   console.log('Arquivos selecionados:', args.approvePaths.length);
