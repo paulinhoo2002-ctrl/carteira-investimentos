@@ -69,6 +69,7 @@ test-results/
 temp-smoke.spec.js
 backups/
 _backups-seguros/
+/*.bundle
 *.bak
 index.backup*.html
 
