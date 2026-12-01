@@ -2265,14 +2265,14 @@ html[data-theme="light"] .asset-insight-sub{color:#4f6175}
 .aporte-sort-control select{min-height:32px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;text-transform:none;letter-spacing:0;padding:4px 8px}
 .aporte-sort-control select:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 @media (pointer:coarse) and (orientation:landscape) and (max-height:480px){.aporte-sort-control select{min-height:44px}}
-.ap-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;flex:1 1 460px}
+.ap-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;flex:1 1 460px;min-width:0}
 .aporte-primary-toolbar{justify-content:flex-start;margin:-2px 0 2px;flex:0 0 auto}
 .aporte-control-toolbar{justify-content:flex-start;margin:0;flex:1 1 auto}
 .aporte-primary-toolbar .btn.bp{order:0}
 .aporte-primary-toolbar .aporte-search{order:2}
 .ap-toolbar .aporte-search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:7px 10px;min-width:min(100%,340px);flex:1 1 320px;max-width:560px;min-height:44px}
 .aporte-search input{border:0;background:transparent;padding:0;min-width:0;flex:1 1 auto;width:100%;color:var(--text);min-height:44px}
-.aporte-trust-summary{display:flex;align-items:center;min-height:32px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aporte-trust-summary{display:flex;align-items:center;min-height:32px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
 @media(min-width:641px) and (max-width:900px){
   .aporte-control-toolbar{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:4px}
   .aporte-control-toolbar .aporte-search{min-width:0;max-width:none;width:100%}
@@ -22983,16 +22983,21 @@ function proventoAuditBuildRows(){
     const monthKey=proventoAuditMonthKey(date);
     const eventType=proventoAuditEntryType(p);
     const ticker=String(p.ticker||'').trim().toUpperCase();
-    const value=Number(p.value)||0;
+    const amount=passiveIncomeFiniteAmount(p.value);
+    const valueKnown=amount!==null&&amount>=0;
+    const value=valueKnown?amount:null;
     const link=manualIncomeRfLinkStatus(p, rfMap);
     const assetMeta=proventoAssetMeta(p);
     const name=String(p.assetName||assetMeta.title||p.note||'—').trim() || '—';
     const source=String(p.source||'—').trim() || '—';
     const autoKey=String(p.autoKey||'—').trim() || '—';
-    const dupKey=[ticker||'—', date||'—', eventType||'—', value.toFixed(2)].join('|');
+    const auditId=proventoAuditEntryId(p, idx);
+    const dupKey=valueKnown
+      ? [ticker||'—', date||'—', eventType||'—', value.toFixed(2)].join('|')
+      : `UNKNOWN_VALUE|${auditId}`;
     return {
       sourceItem:p,
-      auditId:proventoAuditEntryId(p, idx),
+      auditId,
       auditIndex:idx,
       date,
       dateKey:dt ? toISODate(dt) : '',
@@ -23001,6 +23006,7 @@ function proventoAuditBuildRows(){
       name,
       eventType,
       value,
+      valueKnown,
       source,
       autoKey,
       rfLinkValid:link.linked,
@@ -23022,17 +23028,23 @@ function proventoAuditBuildRows(){
     const group=groups.get(row.dupKey)||[];
     row.dupCount=group.length;
     row.dupIndex=group.findIndex(x=>x.auditId===row.auditId);
-    row.isDuplicateGroup=group.length>1;
+    row.isDuplicateGroup=row.valueKnown && group.length>1;
     row.isPrimary=row.dupIndex===0;
     row.canRemove=row.isDuplicateGroup && !row.isPrimary;
     row.status=row.isDuplicateGroup ? (row.isPrimary ? 'OK' : 'Possível duplicado') : 'OK';
     row.statusClass=row.isDuplicateGroup ? (row.isPrimary ? 'ok' : 'warn') : 'ok';
+    if(!row.valueKnown){
+      row.status='Valor indisponível';
+      row.statusClass='warn';
+      row.statusLabel='Duplicidade não comprovada sem valor válido';
+      row.obs='Valor ausente ou inválido; registro preservado para revisão.';
+    }
     row.statusLabel=row.isDuplicateGroup
       ? (row.isPrimary ? `OK · grupo ${group.length}` : `Possível duplicado · ${row.dupIndex+1}/${group.length}`)
-      : 'OK';
+      : (row.valueKnown ? 'OK' : row.statusLabel);
     row.obs=row.isDuplicateGroup
       ? (row.isPrimary ? `Mantido como primeiro lançamento do grupo de ${group.length}.` : `Possível duplicado extra do mesmo grupo.`)
-      : 'Sem duplicidade aparente.';
+      : (row.valueKnown ? 'Sem duplicidade aparente.' : row.obs);
   });
   const tickerFilter=rfPosNorm(state.ticker||'');
   const eventFilter=String(state.eventType||'all').trim();
@@ -23077,15 +23089,19 @@ function proventoAuditBuildRows(){
   const visibleRows=(state.onlyDuplicates ? filteredBase.filter(r=>r.canRemove) : filteredBase)
     .slice()
     .sort((a,b)=> (b.dateKey||'').localeCompare(a.dateKey||'') || a.ticker.localeCompare(b.ticker) || a.eventType.localeCompare(b.eventType));
-  const total=filteredBase.reduce((s,r)=>s+r.value,0);
+  const valueUnknownCount=filteredBase.filter(row=>!row.valueKnown).length;
+  const knownTotal=filteredBase.reduce((sum,row)=>sum+(row.valueKnown?row.value:0),0);
+  const total=valueUnknownCount ? null : knownTotal;
   const dupRows=filteredBase.filter(r=>r.canRemove);
   const dupTotal=dupRows.reduce((s,r)=>s+r.value,0);
   const summary={
     total,
+    knownTotal,
+    valueUnknownCount,
     count:filteredBase.length,
     duplicates:dupRows.length,
     dupTotal,
-    cleanTotal:Math.max(0,total-dupTotal),
+    cleanTotal:total===null?null:Math.max(0,total-dupTotal),
     selected: (state.selectedIds||[]).filter(id=>dupRows.some(r=>r.auditId===id)).length
   };
   return {state, all, filteredBase, rows:visibleRows, summary};
@@ -31706,7 +31722,11 @@ function setDividendChartPeriod(period){
 }
 // Série mensal observada: usa dividendAnnualMatrixData (apenas recebidos) sem preencher lacunas.
 function fpIncomeSeries(rows){
-  const months=dividendAnnualMatrixData(rows).flatMap(year=>year.months).filter(month=>!month.isFuture&&!month.isBeforeFirst);
+  const ledger=passiveIncomeLedgerClassification();
+  const selectedYear=S.dividendYearFilter||'all';
+  const pendingRows=dividendRowsForSelectedYear(filteredDividendRows(ledger.pendingRows),selectedYear);
+  const unavailableRows=dividendRowsForSelectedYear(filteredDividendRows(ledger.unavailableRows),selectedYear);
+  const months=dividendAnnualMatrixData(rows,{},pendingRows,unavailableRows).flatMap(year=>year.months).filter(month=>!month.isFuture&&!month.isBeforeFirst);
   months.sort((a,b)=>a.key.localeCompare(b.key));
   const period=[12,24,0].includes(Number(S.dividendChartPeriod))?Number(S.dividendChartPeriod):12;
   return period?months.slice(-period):months;
@@ -37003,7 +37023,7 @@ function apTab(){
   const reconstructionHtml=reconstructionCenterHtml();
   const recentHtml=allRows.length ? `<section class="aporte-recent" aria-label="Lançamentos recentes"><div class="aporte-recent-head"><h2>Últimos lançamentos</h2><button type="button" class="btn bgh" onclick="setAportesViewMode('extrato')">Ver todos</button></div><div class="aporte-recent-groups">${aporteRecentGroupsHtml(recentRows)}</div></section>` : '';
   const compactMobile=typeof window!=='undefined' && window.matchMedia?.('(max-width: 640px)').matches===true;
-  const openOnWide=compactMobile?'':' open';
+  const openOnWide=' open';
   const activeFilterLabel=([['todos','Todos'],['compra','Compra'],['venda','Venda'],['provento','Provento'],['renda-fixa','Renda Fixa'],['aporte','Aporte'],['reserva','Reserva'],['outro','Outro'],['desconhecido','Não classificado']].find(([id])=>id===S.aportesFilter)||['todos','Todos'])[1];
   const activeSortLabel=([['date-desc','Mais recentes'],['date-asc','Mais antigas'],['asset-asc','Ativo A–Z'],['value-desc','Maior valor'],['value-asc','Menor valor']].find(([id])=>id===(S.aportesSort||'date-desc'))||['date-desc','Mais recentes'])[1];
   const smartMovementButton=globalThis.PortfolioMovementPreview?.isEnabled?.()
@@ -37736,6 +37756,12 @@ function rfEventByIdMap(events=S.rfEvents||[]){
   });
   return map;
 }
+function passiveIncomeFiniteAmount(value){
+  if(typeof value!=='number'&&typeof value!=='string') return null;
+  if(typeof value==='string'&&!value.trim()) return null;
+  const amount=Number(value);
+  return Number.isFinite(amount)?amount:null;
+}
 function rfDividendLinkConflict(provento, rfEvent){
   if(!provento || !rfEvent) return '';
   const manualTicker=String(provento.ticker||'').trim().toUpperCase();
@@ -37744,10 +37770,9 @@ function rfDividendLinkConflict(provento, rfEvent){
   const manualDate=inputDateValue(provento.date||'');
   const rfDate=inputDateValue(rfEvent.date||'');
   if(manualDate && rfDate && manualDate!==rfDate) return 'DATE_MISMATCH';
-  const manualInput=provento.value;
-  const manualValueKnown=manualInput!==undefined&&manualInput!==null&&String(manualInput).trim()!==''&&Number.isFinite(Number(manualInput));
+  const manualValue=passiveIncomeFiniteAmount(provento.value);
+  const manualValueKnown=manualValue!==null&&manualValue>=0;
   if(!manualValueKnown) return 'MANUAL_VALUE_UNKNOWN';
-  const manualValue=Number(manualInput);
   const incomeEvidence=rfEventIncomeValueEvidence(rfEvent);
   if(!incomeEvidence.known) return 'RF_NET_VALUE_UNKNOWN';
   const rfValue=Number(incomeEvidence.value);
@@ -37773,10 +37798,9 @@ function rfDistinctDecisionMatchesCurrentEvents(provento, eventIds, rfEvents=S.r
 function rfIncomePossibleMatches(provento, events){
   const ticker=String(provento?.ticker||'').trim().toUpperCase();
   const date=inputDateValue(provento?.date||'');
-  const manualValue=provento?.value;
-  const manualValueKnown=manualValue!==undefined&&manualValue!==null&&String(manualValue).trim()!==''&&Number.isFinite(Number(manualValue));
-  const value=manualValueKnown?Number(manualValue):null;
-  if(!ticker||!date||(manualValueKnown&&value<0)) return [];
+  const value=passiveIncomeFiniteAmount(provento?.value);
+  const manualValueKnown=value!==null&&value>=0;
+  if(!ticker||!date) return [];
   return (Array.isArray(events)?events:[]).filter(event=>{
     if(!['juros','resgate_parcial','resgate_total'].includes(normalizeRfEventType(event))
       || String(event?.ticker||'').trim().toUpperCase()!==ticker
@@ -37990,9 +38014,9 @@ function dividendManualRows(rfMap=rfEventByIdMap(), proventos=S.proventos||[]){
     const canonical=proventoTipoCanonical(p.eventType||p.type);
     const assetType=normalizeType(meta.asset?.type||metaTicker(p.ticker).type||'Ação','Ação');
     const displayType=canonical==='Rendimento' && assetType==='FII' ? 'Rendimento FII' : canonical;
-    const valueInput=p.value;
-    const incomeValueKnown=valueInput!==undefined&&valueInput!==null&&String(valueInput).trim()!==''&&Number.isFinite(Number(valueInput))&&Number(valueInput)>=0;
-    const value=incomeValueKnown?Number(valueInput):null;
+    const amount=passiveIncomeFiniteAmount(p.value);
+    const incomeValueKnown=amount!==null&&amount>=0;
+    const value=incomeValueKnown?amount:null;
     const sourceEventKind=String(p.sourceEventKind||'').trim();
     const sourceEventId=String(p.sourceEventId||'').trim();
     const dedupeStatus=String(p.dedupeStatus||'').trim();
@@ -38044,7 +38068,7 @@ function dividendManualRows(rfMap=rfEventByIdMap(), proventos=S.proventos||[]){
   }).filter(row=>row.incomeValueKnown ? row.value>0 : true).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.index-a.index);
 }
 function rfIncomeNetEvidence(rawEvent={}){
-  const finiteInput=value=>value!==undefined&&value!==null&&String(value).trim()!==''&&Number.isFinite(Number(value));
+  const finiteInput=value=>passiveIncomeFiniteAmount(value)!==null;
   const netInput=rawEvent.netValue??rawEvent.net;
   const grossInput=rawEvent.grossValue??rawEvent.gross??rawEvent.value;
   const irInput=rawEvent.ir??rawEvent.irValue;
@@ -40073,7 +40097,7 @@ function dividendsLegacyTab(showGoal=false,pageTitle='Dividendos e Proventos'){
           <td class="ticker">${esc(row.ticker || '—')}</td>
           <td class="asset">${esc(row.name || '—')}</td>
           <td>${esc(row.eventType || '—')}</td>
-          <td class="gn num" style="font-weight:800">${fmt(row.value)}</td>
+          <td class="gn num" style="font-weight:800">${row.valueKnown?fmt(row.value):'—'}</td>
           <td class="mu">${esc(row.source || '—')}</td>
           <td class="mu">${esc(row.autoKey || '—')}</td>
           <td class="obs" title="${esc(obs)}">${esc(obs)}${linkText?`<div class="mu" style="font-size:10px;margin-top:4px">${linkText}</div>`:''}</td>
@@ -40460,8 +40484,8 @@ function dividendsLegacyTab(showGoal=false,pageTitle='Dividendos e Proventos'){
       <div class="prov-audit-kpis">
         <div class="prov-audit-kpi warn">
           <div class="cl">Total recebido no mês</div>
-          <div class="cv">${fmt(audit.summary.total)}</div>
-          <div class="cs">${proventoAuditMonthLabel(audit.state.month)}</div>
+          <div class="cv">${audit.summary.total===null?'—':fmt(audit.summary.total)}</div>
+          <div class="cs">${audit.summary.valueUnknownCount?`${fmt(audit.summary.knownTotal)} subtotal conhecido · ${audit.summary.valueUnknownCount} valor(es) indisponível(is)`:proventoAuditMonthLabel(audit.state.month)}</div>
         </div>
         <div class="prov-audit-kpi ok">
           <div class="cl">Lançamentos</div>
@@ -40480,8 +40504,8 @@ function dividendsLegacyTab(showGoal=false,pageTitle='Dividendos e Proventos'){
         </div>
         <div class="prov-audit-kpi info">
           <div class="cl">Total líquido sem duplicados</div>
-          <div class="cv">${fmt(audit.summary.cleanTotal)}</div>
-          <div class="cs">Total - duplicados extras</div>
+          <div class="cv">${audit.summary.cleanTotal===null?'—':fmt(audit.summary.cleanTotal)}</div>
+          <div class="cs">${audit.summary.cleanTotal===null?'Total definitivo indisponível': 'Total - duplicados extras'}</div>
         </div>
       </div>
       <div class="prov-audit-actions">
@@ -40491,7 +40515,7 @@ function dividendsLegacyTab(showGoal=false,pageTitle='Dividendos e Proventos'){
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
           <span class="note-pill">Tipo: ${esc(auditTypeLabel)}</span>
-          <span class="note-pill">Saldo filtrado: ${fmt(audit.summary.cleanTotal)}</span>
+          <span class="note-pill">Saldo filtrado: ${audit.summary.cleanTotal===null?'—':fmt(audit.summary.cleanTotal)}</span>
           <button class="btn bdi" onclick="removeProventoAuditSelected()">Remover selecionados</button>
         </div>
       </div>
@@ -45664,7 +45688,7 @@ html[data-theme="light"] .passive-goal-badge.muted{background:#eef2f7;color:#334
   .aporte-smart-action-mobile>summary,.aporte-count-disclosure>summary,.aporte-filter-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--fp-border);border-radius:10px;color:var(--fp-text-2);font-size:12px;cursor:pointer;list-style:none}
   .aporte-smart-action-mobile>summary::-webkit-details-marker,.aporte-count-disclosure>summary::-webkit-details-marker,.aporte-filter-disclosure>summary::-webkit-details-marker{display:none}
   .aporte-smart-action-mobile>button{min-height:44px;margin-top:6px}
-  .aporte-count-disclosure{flex:1 0 100%;width:100%}
+  .aporte-count-disclosure{flex:1 1 100%;width:100%;min-width:0}
   .aporte-count-disclosure>summary span,.aporte-filter-disclosure>summary span{color:var(--fp-text);font-weight:600;text-align:right}
   .aporte-count-disclosure-body{padding-top:7px}
   .aporte-count-disclosure .aporte-count-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 6px}
