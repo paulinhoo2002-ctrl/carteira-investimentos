@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piloto — Teclado Financeiro (Hermes Master V2)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; background: #f5f7fa; color: #111; }
+  .shell { max-width: 430px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+  h1 { font-size: 16px; margin: 0 0 12px; color: #111827; }
+  .field { margin-bottom: 12px; }
+  .label { font-size: 12px; color: #6b7280; margin-bottom: 6px; display: block; }
+  .input-wrap { position: relative; display: flex; align-items: center; gap: 8px; }
+  .display { flex: 1; min-height: 48px; padding: 10px 12px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 20px; font-weight: 600; color: #111827; background: #f9fafb; text-align: right; }
+  .display.focused { border-color: #2563eb; background: #eff6ff; }
+  .btn-kb { width: 48px; height: 48px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; font-size: 18px; font-weight: 600; color: #111827; cursor: pointer; }
+  .btn-kb:active { background: #e5e7eb; }
+  .btn-kb.wide { flex: 1; }
+  .kb { display: grid; grid-template-columns: repeat(3, 48px); gap: 10px; margin-top: 10px; }
+  .kb-row-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-action { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; font-size: 14px; font-weight: 600; color: #111827; cursor: pointer; }
+  .btn-action.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .btn-action:active { background: #e5e7eb; }
+  .btn-action.primary:active { background: #1d4ed8; }
+  .status { font-size: 12px; color: #6b7280; margin-top: 10px; min-height: 18px; }
+  .variant-select { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .variant-btn { padding: 6px 12px; border-radius: 20px; border: 1px solid #e5e7eb; background: #fff; font-size: 12px; cursor: pointer; }
+  .variant-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  @media (max-width: 480px) { body { padding: 8px; } .shell { border-radius: 0; min-height: 100vh; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <h1>Lançamento — Teclado Financeiro</h1>
+  <div class="variant-select">
+    <button class="variant-btn active" data-variant="MONEY">Dinheiro</button>
+    <button class="variant-btn" data-variant="DECIMAL">Decimal</button>
+    <button class="variant-btn" data-variant="QUANTITY">Quantidade</button>
+    <button class="variant-btn" data-variant="PERCENTAGE">Percentual</button>
+  </div>
+
+  <div class="field">
+    <span class="label">Valor (teclado na tela)</span>
+    <div class="input-wrap">
+      <div class="display" id="display-money" role="status" aria-live="polite">R$0,00</div>
+    </div>
+    <input type="hidden" id="value-money">
+  </div>
+
+  <div class="kb" id="kb"></div>
+
+  <div class="kb-row-actions">
+    <button class="btn-action" id="btn-clear">C</button>
+    <button class="btn-action" id="btn-backspace">⌫</button>
+    <button class="btn-action primary" id="btn-confirm">Confirmar</button>
+  </div>
+
+  <div class="status" id="status">Pronto. Use o teclado na tela ou físico.</div>
+</div>
+
+<script src="./financial-keyboard.js"></script>
+<script>
+  (function(){
+    const { create, VARIANT } = FinancialKeyboard;
+    const variants = ['MONEY','DECIMAL','QUANTITY','PERCENTAGE'];
+    let current = VARIANT.MONEY;
+    let keyboard = create({ variant: current });
+
+    const display = document.getElementById('display-money');
+    const hidden = document.getElementById('value-money');
+    const kb = document.getElementById('kb');
+    const status = document.getElementById('status');
+    const variantBtns = document.querySelectorAll('.variant-btn');
+
+    function render() {
+      const f = keyboard.formatted();
+      display.textContent = f || '—';
+      hidden.value = keyboard.rawValue() != null ? keyboard.rawValue() : '';
+      display.classList.toggle('focused', !keyboard.isEmpty());
+      status.textContent = keyboard.isEmpty() ? 'Campo vazio (não é zero).' : 'Valor: ' + f;
+    }
+
+    function buildKeys() {
+      kb.innerHTML = '';
+      const labels = ['1','2','3','4','5','6','7','8','9','0'];
+      if (current === VARIANT.DECIMAL || current === VARIANT.QUANTITY) labels.push(',');
+      labels.forEach(l => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-kb';
+        b.textContent = l;
+        b.addEventListener('click', () => {
+          if (l === ',' && (current === VARIANT.DECIMAL || current === VARIANT.QUANTITY)) keyboard.pressDecimalSeparator();
+          else keyboard.pressDigit(l);
+          render();
+        });
+        kb.appendChild(b);
+      });
+    }
+
+    document.getElementById('btn-clear').addEventListener('click', () => { keyboard.clear(); render(); });
+    document.getElementById('btn-backspace').addEventListener('click', () => { keyboard.backspace(); render(); });
+    document.getElementById('btn-confirm').addEventListener('click', () => { const v = keyboard.confirm(); status.textContent = 'Confirmado: ' + v; });
+
+    variantBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        variantBtns.forEach(b => b.classList.toggle('active', b === btn));
+        current = btn.dataset.variant;
+        keyboard = create({ variant: current });
+        buildKeys();
+        render();
+      });
+    });
+
+    // Teclado físico
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      keyboard.onKey(e.key);
+      render();
+    });
+
+    buildKeys();
+    render();
+  })();
+</script>
+</body>
+</html>
