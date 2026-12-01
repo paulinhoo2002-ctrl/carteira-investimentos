@@ -42,11 +42,18 @@ test('deduplica apenas identidade repetida e reconcilia por classe/tipo', () => 
   assert.equal(result.byType.find(row => row.name === 'FII_INCOME').paidIncome, 80);
 });
 
-test('sobreposição entre fontes usa identidade econômica quando não há ID canônico', () => {
+test('coincidência econômica sem identidade explícita não deduplica eventos distintos', () => {
   const result = D.buildDividendIntelligence({ rows: [
     { id: 'b3-1', date: '2026-02-10', ticker: 'BBB11', type: 'Rendimento', value: 80, assetClass: 'FII', source: 'B3' },
     { id: 'ref-1', date: '2026-02-10', ticker: 'BBB11', type: 'Rendimento', value: 80, assetClass: 'FII', source: 'reference' },
   ] });
+  assert.equal(result.paidEvents.length, 2);
+  assert.equal(result.monthly.total, 160);
+});
+
+test('identidade explícita repetida continua sendo contabilizada uma única vez', () => {
+  const event = { id: 'canonical-1', sourceEventId: 'rf-1', date: '2026-02-10', ticker: 'BBB11', type: 'Juros', value: 80 };
+  const result = D.buildDividendIntelligence({ rows: [event, { ...event, id: 'duplicate-record' }] });
   assert.equal(result.paidEvents.length, 1);
   assert.equal(result.monthly.total, 80);
 });

@@ -7,7 +7,7 @@ const metasStart = source.indexOf('function metasTab()');
 const metasEnd = source.indexOf('\nfunction rentabilidadeTab()', metasStart);
 const metas = source.slice(metasStart, metasEnd);
 const passiveStart = source.indexOf('function passiveIncomeGoalBlock');
-const passiveEnd = source.indexOf('\nfunction proventoAuditMonthKey', passiveStart);
+const passiveEnd = source.indexOf('\nfunction proventoAuditMonthLabel', passiveStart);
 const passive = source.slice(passiveStart, passiveEnd);
 
 test('goal blocks expose contextual navigation without financial prefill', () => {
@@ -26,6 +26,11 @@ test('contextual actions remain limited to one action per goal block', () => {
   assert.equal((patrimony.match(/Registrar aporte/g) || []).length, 1);
   assert.equal((passive.match(/Ver Dividendos/g) || []).length, 1);
   assert.equal((allocation.match(/Ver Rebalancear/g) || []).length, 1);
+});
+
+test('Metas never labels a partial known subtotal as total portfolio value', () => {
+  assert.match(metas, /goalSnapshot\.portfolioCurrent===null\?'Indisponível':fmt\(goalSnapshot\.portfolioCurrent\)/);
+  assert.doesNotMatch(metas, /goalSnapshot\.hasPortfolioData\?fmt\(tC\)/);
 });
 
 test('feature does not touch protected financial or persistence modules', () => {

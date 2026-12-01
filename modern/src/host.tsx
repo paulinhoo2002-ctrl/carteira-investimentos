@@ -124,14 +124,20 @@ function createHostExperimentalAssets(revision: number) {
 function resolveHostOriginMode({
   hasInjectedAssets,
   isFallbackSnapshot,
+  isSyntheticTest,
   itemCount,
 }: {
   readonly hasInjectedAssets: boolean;
   readonly isFallbackSnapshot: boolean;
+  readonly isSyntheticTest: boolean;
   readonly itemCount: number;
 }): ReportsReadonlyOriginMode {
   if (isFallbackSnapshot) {
     return 'fallback-readonly';
+  }
+
+  if (isSyntheticTest) {
+    return 'demo-source';
   }
 
   if (!hasInjectedAssets) {
@@ -157,13 +163,16 @@ function buildHostOriginLabel(originMode: ReportsReadonlyOriginMode) {
 
 function createHostDiagnosticsFactory({
   hasInjectedAssets,
+  isSyntheticTest,
 }: {
   readonly hasInjectedAssets: boolean;
+  readonly isSyntheticTest: boolean;
 }): ReportsRefreshControllerDiagnosticsFactory {
   return ({ snapshot, isFallbackSnapshot, refreshStatus, previousDiagnostics }) => {
     const originMode = resolveHostOriginMode({
       hasInjectedAssets,
       isFallbackSnapshot,
+      isSyntheticTest,
       itemCount: snapshot.items.length,
     });
 
@@ -327,7 +336,10 @@ export async function bootstrapHost(options: HostBootstrapOptions = {}) {
 
   const reportsRefreshController = createReportsRefreshController({
     source: baseReportsSource,
-    buildDiagnostics: createHostDiagnosticsFactory({ hasInjectedAssets }),
+    buildDiagnostics: createHostDiagnosticsFactory({
+      hasInjectedAssets,
+      isSyntheticTest: typeof window !== 'undefined' && Reflect.get(window, '__LOCAL_TEST_MODE__') === true,
+    }),
     onRefresh: hasInjectedAssets
       ? undefined
       : () => {

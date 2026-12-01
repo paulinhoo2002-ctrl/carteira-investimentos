@@ -188,7 +188,8 @@ test('D4: navegação complementar mobile preserva rótulos e usa SVGs existente
       icon: !!node.querySelector('svg[aria-hidden="true"]'),
       hasEmoji: /\p{Extended_Pictographic}/u.test(node.innerText)
     })));
-    assert.equal(items.length, 14);
+    // SM189.78D: Renda Fixa saiu da barra inferior (Lançamentos entrou na barra) e passou a ser acessível pelo menu Mais.
+    assert.equal(items.length, 15);
     assert.ok(items.every(item => item.icon && !item.hasEmoji));
     assert.ok(items.some(item => item.name === 'Aportes'));
     assert.ok(items.some(item => item.name === 'IRPF'));

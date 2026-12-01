@@ -114,7 +114,7 @@ test('null Package2 aggregates stay unknown and do not suppress dashboard consol
   });
   vm.runInContext(`${source.slice(panelStart, panelEnd)};globalThis.render=data=>dashboardExecutiveKPIs(data)+dashboardPerformancePanel(data);`, panelContext);
   const html = panelContext.render();
-  assert.match(html, /Patrimônio atual/);
+  assert.match(html, /Valor das posições/);
   assert.match(html, /Recebido no mês/);
   assert.match(html, /Resultado da posição/);
   assert.doesNotMatch(html, /Resultado certificado da RV/);

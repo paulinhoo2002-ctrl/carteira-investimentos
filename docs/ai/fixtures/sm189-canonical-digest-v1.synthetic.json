@@ -1,0 +1,48 @@
+{
+  "contract": "SM189-CANONICAL-JSON-V1",
+  "scope": "sha256(UTF-8(canonical({source,content}))); integrity excluded",
+  "vectors": [
+    {
+      "id": "V1-zero-and-integral-floats",
+      "source": {"system": "synthetic", "version": 1.0},
+      "content": {"a": 0.0, "b": 1, "c": null, "negativeZero": -0.0, "10": "ten", "2": "two"},
+      "expectedSha256": "e6a423c5818d7d4a0f38912d920653e18e64e40d61fc7539ef1ea9b7cc6f3006"
+    },
+    {
+      "id": "V2-precision-and-notation-boundaries",
+      "source": {"system": "synthetic"},
+      "content": {"float": 2.5, "lowerFixed": 0.000001, "upperFixed": 100000000000000000000, "lowerExponent": 0.0000001, "upperExponent": 1e21, "roundedInteger": 9007199254740993},
+      "expectedSha256": "71ff6f95e4e4e20b784b908c0d1aa52e5f68eec09b115fd75ae11ae9eddb2399"
+    },
+    {
+      "id": "V3-utf16-key-order-and-unicode",
+      "source": {"system": "síntese", "label": "Ação é ç 😀"},
+      "content": {"": "bmp", "😀": "astral", "nested": {"ç": "cedilha", "á": "acento", "lineSeparator": " ", "paragraphSeparator": " ", "loneSurrogate": "\ud800"}},
+      "expectedSha256": "22db28b32fd6711ce191656dd501bbe50cd769880fd79574683a2de4273e3e35"
+    },
+    {
+      "id": "V4-recursive-order-and-arrays",
+      "source": {"z": 1, "a": {"d": [2.0, 1], "c": true}},
+      "content": {"records": [null, 0.0, "x"]},
+      "expectedSha256": "3b9b8ea8682440163023f6470534b7ad3b7555a77a2abe94ca469c4d091f336b"
+    },
+    {
+      "id": "V5-ecmascript-string-escapes",
+      "source": {"system": "synthetic"},
+      "content": {"text": "quotes \" slash \\ tab\t newline\n carriage\r backspace\b formfeed\f / 😀"},
+      "expectedSha256": "bc97f7ff05db48e6cb2891ae7140c6a9184fb65c76f48ba72d94db6049f5f182"
+    },
+    {
+      "id": "V6-binary64-extremes",
+      "source": {"system": "synthetic"},
+      "content": {"negativeFraction": -0.1, "negativeThreshold": -0.000001, "negativeExponent": -1e21, "smallestSubnormal": 5e-324, "smallestNormal": 2.2250738585072014e-308, "largestFinite": 1.7976931348623157e308},
+      "expectedSha256": "080d3dd558e875ef4bc0c827da8ef7a4b39b8be238477e01dca135a95338b13f"
+    }
+  ],
+  "invalidInputs": [
+    {"id": "duplicate-object-key", "json": "{\"source\":{},\"content\":{\"x\":1,\"x\":2}}"},
+    {"id": "duplicate-decoded-object-key", "json": "{\"source\":{},\"content\":{\"x\":1,\"\\u0078\":2}}"},
+    {"id": "non-finite-number", "json": "{\"source\":{},\"content\":{\"x\":NaN}}"},
+    {"id": "numeric-overflow", "json": "{\"source\":{},\"content\":{\"x\":1e400}}"}
+  ]
+}

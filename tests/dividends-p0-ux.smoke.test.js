@@ -65,7 +65,7 @@ viewports.forEach(vp => {
       assert.ok(await dividendContainer.isVisible(), '.div-premium container not visible');
 
       // 2. Botão Registrar provento utilizável
-      const registerBtn = page.locator('.div-premium .btn.bp');
+      const registerBtn = page.locator('.div-premium .btn.bp:visible'); // desktop e celular têm o botão, cada um visível numa largura
       assert.ok(await registerBtn.isVisible() && await registerBtn.isEnabled(), 'Registrar provento button not visible or disabled');
 
       // 3. Tabs visíveis
@@ -217,7 +217,7 @@ viewports.forEach(vp => {
       // 17. Voltar para outra tela e retornar funciona
       await page.evaluate(() => go('aportes'));
       await page.waitForFunction(() => S.tab === 'aportes');
-      assert.match(await page.locator('h1').first().innerText(), /Aportes/i, 'Aportes route did not render');
+      assert.match(await page.locator('h1').first().innerText(), /Lançamentos|Aportes/i, 'Aportes/Lançamentos route did not render'); // título atual do produto é Lançamentos
       await page.evaluate(() => go('dividendos'));
       await dividendContainer.waitFor({ state: 'visible', timeout: 5000 });
       assert.ok(await dividendContainer.isVisible(), 'Failed to return to Dividendos screen after navigating away');

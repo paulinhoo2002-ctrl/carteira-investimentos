@@ -515,3 +515,7 @@ Repository state and tracked rules outrank chat memory or runtime defaults.
 ## Contrato permanente independente de chat
 
 **Leitura obrigatória em cada missão:** [`docs/ai/PERMANENT_OPERATING_CONTRACT.md`](docs/ai/PERMANENT_OPERATING_CONTRACT.md). Esse contrato versionado consolida decisões de escopo da carteira, invariantes financeiros, autonomia/gates, segurança Firebase, backup e recuperação, seleção real de modelos/Skills, critérios de certificação e checkpoints. O histórico de chat não substitui essas regras; divergências com contratos técnicos específicos devem ser verificadas e resolvidas explicitamente, nunca presumidas.
+
+## Memória técnica permanente
+
+Antes de alterar o sistema, consulte o mapa canônico [`docs/ai/CANONICAL_MAP.md`](docs/ai/CANONICAL_MAP.md). Ele aponta, para arquitetura, regras financeiras, decisões de produto, padrões visuais, equipamentos de referência, política de testes, política de segurança, restrições de produção e procedimentos de homologação, o documento canônico já existente. Quando uma missão alterar um padrão, atualize o documento correspondente no mesmo ciclo de desenvolvimento. Não registre senhas, tokens, credenciais ou dados financeiros pessoais em nenhum documento.

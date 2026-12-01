@@ -13,7 +13,8 @@ test('V274 dark secondary text and AI badge use readable foregrounds', () => {
 test('Reports theme overrides and export action keep readable dark-theme contrast', () => {
   assert.match(html, /html\[data-theme="light"\] \.reports-intelligence-strip small,html\[data-theme="light"\] \.reports-intelligence-label/);
   assert.match(html, /html\[data-theme="light"\] \.reports-executive-summary-head p,html\[data-theme="light"\] \.reports-executive-summary-grid span,html\[data-theme="light"\] \.reports-executive-summary-grid small/);
-  assert.match(html, /background:#047857!important;color:#fff!important/);
+  // SM189.78I (decisão do proprietário): botões primários em azul (--fp-accent / --fp-on-accent). Contrato atualizado; contraste em tokens: claro 7,08:1; escuro 5,2:1.
+  assert.match(html, /\.reports-premium-shell \.btn\.reports-export-cta\{[^}]*background:var\(--fp-accent\)!important;color:var\(--fp-on-accent\)!important/);
 });
 
 test('Reports fiscal summaries use theme-aware readable foregrounds in light mode', () => {

@@ -29,7 +29,7 @@ const viewports = [
 ];
 
 // Contrato V15/V16: primeiro bloco = Patrimônio, Valor investido e Recebido; resultado no painel de rentabilidade.
-const metricLabels = ['Patrimônio atual', 'Valor investido', 'Recebido no mês', 'Resultado da posição'];
+const metricLabels = ['Valor das posições', 'Valor investido', 'Recebido no mês', 'Resultado da posição'];
 // Resumo de aportes atual (6 indicadores): período, total, média, maior entrada e meses com aporte.
 const aporteLabels = ['Este mês', 'Este ano', 'Total investido em compras e aplicações', 'Média mensal', 'Maior entrada', 'Meses com aportes'];
 

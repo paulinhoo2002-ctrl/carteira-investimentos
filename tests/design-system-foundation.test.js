@@ -62,7 +62,11 @@ test('documentos da Sprint 3.1 continuam completos e coerentes', () => {
   assert.match(spec, /Eles nao substituem media queries tradicionais/);
 
   assert.match(decisions, /# Design Decisions/);
-  assert.match(decisions, /## Contexto anterior/);
+  assert.match(decisions, /## Referências Visuais Oficiais/);
+  assert.match(decisions, /### Hierarquia de Referências/);
+  assert.match(decisions, /### Regras Fundamentais/);
+  assert.match(decisions, /### Evitar/);
+  assert.match(decisions, /Cards gigantes/);
   assert.match(decisions, /## Aprendizados/);
   assert.match(decisions, /fundacao visual e funcionalidade seguem escopos separados/);
   assert.match(decisions, /Dividendos V4 mostrou que leitura compacta precisa de menos caixas/);

@@ -120,7 +120,7 @@ test('Wave F: no-data, partial and stale states remain distinct and as-of fields
     assert.match(state.sourceDate, /02\/10\/2026/);
     assert.match(state.financialDate, /01\/10\/2026/);
     assert.notEqual(state.sourceDate, state.financialDate, 'data da fonte e data financeira precisam permanecer independentes');
-    assert.match(state.text, /Parcial|Atual|Desatualizada|Desconhecida/);
+    assert.match(state.text, /Parcial|Atual|Desatualizad[oa]|Desconhecida/);
     assert.ok(state.statuses.every(status => status.trim()), 'estados devem ter rótulos textuais além da cor');
 
     await app.page.evaluate(() => { S.assets[0].quoteUpdatedAt='2026-01-01T10:00:00Z'; render(); });

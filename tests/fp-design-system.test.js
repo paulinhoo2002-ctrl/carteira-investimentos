@@ -40,10 +40,10 @@ test('FP design system - tokens semânticos existem e mudam entre tema escuro e 
   });
 });
 
-test('FP design system - primeiro bloco do Dashboard tem exatamente Patrimônio, Valor investido e Recebido no mês', async () => {
+test('FP design system - primeiro bloco do Dashboard tem exatamente Valor das posições, Valor investido e Recebido no mês', async () => {
   await withApp(async page => {
     const labels = await page.locator('.dashboard-executive-kpis .premium-metric-label').allInnerTexts();
-    assert.deepEqual(labels.map(label => label.trim().toLowerCase()), ['patrimônio atual', 'valor investido', 'recebido no mês']);
+    assert.deepEqual(labels.map(label => label.trim().toLowerCase()), ['valor das posições', 'valor investido', 'recebido no mês']);
     const performance = await page.locator('.fp-performance .premium-metric-label').allInnerTexts();
     assert.ok(performance.some(label => /resultado da posição/i.test(label)), 'resultado fica no painel de rentabilidade');
     assert.ok(performance.some(label => /variação diária/i.test(label)), 'variação diária fica separada do resultado acumulado');

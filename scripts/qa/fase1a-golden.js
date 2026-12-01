@@ -5,18 +5,22 @@
 // (tests/fase1a-golden.test.js) detecta qualquer divergência financeira da árvore atual em relação
 // à produção, sem precisar do Git no CI. Diferenças intencionais ficam listadas no próprio golden.
 //
-// Uso: node scripts/qa/fase1a-golden.js [--baseline origin/main] [--out tests/fixtures/fase1a-golden.json]
+// Uso: node scripts/qa/fase1a-golden.js [--baseline origin/main] [--out tests/fixtures/fase1a-golden.json] [--write]
+// Sem --write é somente leitura: nunca grava. Conteúdo diferente do golden atual sai com código 2.
 const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { collectSnapshot, FROZEN_NOW } = require('../../tests/helpers/fase1-snapshot');
+const { planGoldenWrite, validateGoldenDestination, writeGoldenAtomically } = require('./golden-write-policy');
 
 const repo = path.join(__dirname, '..', '..');
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : fallback; };
 const baseline = option('--baseline', 'origin/main');
-const out = path.resolve(repo, option('--out', 'tests/fixtures/fase1a-golden.json'));
+const requestedOut = option('--out', 'tests/fixtures/fase1a-golden.json');
+if (!validateGoldenDestination({ requestedPath: requestedOut, repoRoot: repo })) throw new Error('GOLDEN_DESTINATION_DENIED: only tests/fixtures/fase1a-golden.json is writable.');
+const out = path.resolve(repo, requestedOut);
 const git = gitArgs => execFileSync('git', ['--no-optional-locks', ...gitArgs], { cwd: repo, maxBuffer: 256 * 1024 * 1024 });
 
 // Diferenças já aprovadas e verificadas por outros testes; o golden não as cobre.
@@ -57,9 +61,14 @@ const INTENTIONAL = [
       intentionalDifferences: INTENTIONAL,
       expected,
     };
-    fs.mkdirSync(path.dirname(out), { recursive: true });
-    fs.writeFileSync(out, JSON.stringify(golden, null, 1) + '\n');
-    console.log(`golden gravado em ${path.relative(repo, out)} (referência ${baseline} @ ${sha.slice(0, 7)})`);
+    const newText = JSON.stringify(golden, null, 1) + '\n';
+    const existingText = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : null;
+    const plan = planGoldenWrite({ args, existingText, newText });
+    console.log(`golden: ${plan.reason} (referência ${baseline} @ ${sha.slice(0, 7)}; destino ${path.relative(repo, out)})`);
+    if (plan.action === 'write') {
+      writeGoldenAtomically({ requestedPath: requestedOut, repoRoot: repo, content: newText });
+    }
+    process.exitCode = plan.exitCode;
   } finally {
     fs.rmSync(tree, { recursive: true, force: true });
   }

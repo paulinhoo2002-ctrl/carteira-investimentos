@@ -4,6 +4,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 const chrome = require('./helpers/chrome-path').resolveChromePath();
 
@@ -27,7 +28,16 @@ async function withPage(viewport, run) {
 }
 
 async function openDesktopRoute(page, label) {
-  await page.locator(`.tabs-desktop button.tab[aria-label="${label}"]`).click();
+  const route = {
+    Ativos: 'ativos',
+    Patrimônio: 'patrimonio',
+    Rentabilidade: 'rentabilidade',
+    'Análise': 'analise',
+    Lançamentos: 'aportes',
+    Resumo: 'dashboard',
+  }[label];
+  assert.ok(route, `unknown desktop route label: ${label}`);
+  await navigateToVisibleRoute(page, route);
 }
 
 test('V289 C1 Ativos owns grouped positions, discoverable filters, and detail access', async () => {
@@ -51,7 +61,12 @@ test('V289 C1 Ativos owns grouped positions, discoverable filters, and detail ac
     if (!(await groups.first().evaluate(element => element.open))) await groups.first().locator(':scope > summary').click();
     const groupDetailsVisible = await groups.first().locator('.ag-body').isVisible();
 
+    // Troca para o layout mobile com estado limpo (recarrega o fixture): o estado de desktop não é reaproveitado.
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await applyV289VisualFixture(page, 'baseline');
+    await page.evaluate(() => go('ativos'));
+    await page.waitForTimeout(250);
     const mobileHeading = page.getByRole('heading', { name: 'Ativos', exact: true });
     const mobileHeadingMetrics = await mobileHeading.evaluate(element => ({
       fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
@@ -61,8 +76,16 @@ test('V289 C1 Ativos owns grouped positions, discoverable filters, and detail ac
     const mobilePositions = page.locator('#ativosAccordion');
     const mobilePositionsVisible = await mobilePositions.isVisible();
     const firstMobileCard = mobilePositions.locator('.asset-mobile-cards details.asset-premium-card').first();
+    // Acordeão: uma categoria aberta por vez; abre Ação (primeiro card) e depois o card.
+    const acaoGroup = page.locator('.ag[data-asset-group="Ação"]');
+    if (!(await acaoGroup.evaluate(element => element.open))) await acaoGroup.locator(':scope > summary').click();
     await firstMobileCard.locator(':scope > summary').click();
-    const detailButton = mobilePositions.getByRole('button', { name: 'Detalhes', exact: true }).first();
+    // Detalhes fica no menu ⋯ do card (abre sob demanda).
+    const menuTrigger = firstMobileCard.locator('.asset-action-trigger').first();
+    await menuTrigger.click();
+    // Itens do menu ⋯ têm papel menuitem (WAI-ARIA para menus).
+    // O painel do menu ⋯ é montado fora do card (portal); localiza-se o item visível no documento.
+    const detailButton = page.getByRole('menuitem', { name: 'Detalhes', exact: true }).filter({ visible: true }).first();
     await detailButton.click();
     const detailHeading = page.locator('#asset-detail-title');
     await detailHeading.waitFor();
@@ -72,6 +95,9 @@ test('V289 C1 Ativos owns grouped positions, discoverable filters, and detail ac
     await page.setViewportSize({ width: 1366, height: 768 });
     await openDesktopRoute(page, 'Ativos');
     await page.setViewportSize({ width: 390, height: 844 });
+    // Acordeão: a categoria volta fechada após re-renderização; abre Ação antes do card (uma categoria por vez).
+    const acaoLong = page.locator('.ag[data-asset-group="Ação"]');
+    if (!(await acaoLong.evaluate(element => element.open))) await acaoLong.locator(':scope > summary').click();
     const longNameCard = page.locator('#ativosAccordion .asset-mobile-cards details.asset-premium-card').first();
     await longNameCard.locator(':scope > summary').click();
     const longName = longNameCard.locator('.asset-ticker');
@@ -199,7 +225,8 @@ test('V291 C2 Análise prioritizes interpretation and keeps secondary detail und
 test('V291 C3 Movimentações opens on Extrato, preserves signed entries, and keeps contributions distinct from patrimony', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     await openDesktopRoute(page, 'Lançamentos');
-    await page.getByRole('heading', { name: 'Aportes', exact: true }).waitFor();
+    // Título da tela de movimentações é "Lançamentos" (rótulo de navegação aprovado no SM189.78I).
+    await page.getByRole('heading', { name: 'Lançamentos', exact: true }).waitFor();
 
     const extract = page.locator('.aporte-premium .aporte-extract');
     const extractOpensFirst = await extract.isVisible();
@@ -240,7 +267,8 @@ test('V291 C3 Movimentações opens on Extrato, preserves signed entries, and ke
     for (const selector of ['.aporte-history-date', '.aporte-kind', '.aporte-history-ticker', '.aporte-history-total', '.aporte-history-unit']) {
       assert.ok((await row.locator(selector).innerText()).trim(), `Extrato precisa exibir ${selector}`);
     }
-    assert.equal((await row.locator('.aporte-history-date').innerText()).trim(), '2026-05-06');
+    // Datas exibidas em pt-BR (dd/mm/aaaa), convenção aprovada na Fase 1 (F-09).
+    assert.equal((await row.locator('.aporte-history-date').innerText()).trim(), '06/05/2026');
     assert.equal((await row.locator('.aporte-kind').innerText()).trim(), 'Compra');
     assert.equal((await row.locator('.aporte-history-ticker').innerText()).trim(), 'QAAA3');
     assert.match((await row.locator('.aporte-history-total').innerText()).trim(), /^\+/u, 'Compra deve manter sinal positivo no extrato');
@@ -262,7 +290,9 @@ test('V291 C3 Movimentações opens on Extrato, preserves signed entries, and ke
 
     await openDesktopRoute(page, 'Resumo');
     const chartTitle = await page.locator('.dashboard-evolution-header .premium-panel-title').innerText();
-    assert.match(chartTitle, /aportes acumulados/i, 'Aportes acumulados devem ser identificados como aportes, não como patrimônio');
+    // Título atual: "Aportes líquidos registrados" (aportes, não patrimônio). Diagnóstico em docs/ai/SM189-79A-SEMANTICA-RESUMO.md.
+    assert.match(chartTitle, /aportes líquidos/i, 'Aportes líquidos devem ser identificados como aportes, não como patrimônio');
+    assert.doesNotMatch(chartTitle, /patrimônio/i, 'título não deve apresentar aportes como patrimônio');
     assert.equal(extractOpensFirst, true, 'Aportes deve abrir no extrato de movimentações');
 
     await openDesktopRoute(page, 'Lançamentos');

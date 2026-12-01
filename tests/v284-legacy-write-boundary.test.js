@@ -85,6 +85,11 @@ function harness(functions, overrides = {}) {
   return { context, metrics };
 }
 
+// SM189.77L: lê a falha recuperável registrada por save() (variável de escopo do script, fora de S).
+function persistenceFailureKind(context) {
+  return vm.runInContext('typeof persistenceFailure !== "undefined" && persistenceFailure ? persistenceFailure.kind : null', context);
+}
+
 function installSyntheticLocalPersistence(context, { failStorage = false, failQueue = false } = {}) {
   // These persistence tests exercise the authorized owner path with synthetic
   // storage; unauthenticated writes now fail closed before reaching this layer.
@@ -142,9 +147,13 @@ function installSyntheticLocalPersistence(context, { failStorage = false, failQu
   context.toast = () => {};
   const saveStart = html.indexOf('function save(){');
   const saveEnd = html.indexOf('async function releaseCloudSyncAfterSuccessfulReconciliation', saveStart);
+  // SM189.77L: helpers de classificação/gravação validada são extraídos do mesmo index.html.
+  const helpersStart = html.indexOf('let persistenceFailure=null;');
   assert.notEqual(saveStart, -1);
   assert.notEqual(saveEnd, -1);
-  vm.runInContext(html.slice(saveStart, saveEnd), context);
+  assert.notEqual(helpersStart, -1);
+  const helpersSource = typeof context.saveFailureKind === 'function' ? '' : html.slice(helpersStart, saveStart);
+  vm.runInContext(helpersSource + html.slice(saveStart, saveEnd), context);
   return {
     getPersisted: () => JSON.parse(persisted.get('civ5')),
     persisted,
@@ -291,7 +300,7 @@ test('B3 positions: repeated confirmation upserts a snapshot without accumulatin
   assert.equal(persistence.getStorageWrites(), 2);
 });
 
-test('B3 positions: failed save quarantines; retry after reload creates one durable snapshot', () => {
+test('B3 positions: failed save records a recoverable failure; retry after storage recovers creates one durable snapshot', () => {
   const { context } = harness([['applyB3ImportedPositions', 'openBrokerNoteImport']], {
     S: { assets: [], learnMeta: {}, wallets: [] },
   });
@@ -299,7 +308,9 @@ test('B3 positions: failed save quarantines; retry after reload creates one dura
   const position = { ticker: 'SYN-RETRY', qty: 2, price: 50, value: 100, type: 'Ação' };
   assert.equal(context.applyB3ImportedPositions([position], '2026-01-01').status, 'SAVE_OUTCOME_UNKNOWN');
   assert.equal(context.S.assets.length, 0);
-  assert.equal(context.S._financialWriteQuarantined, true);
+  // SM189.77L: falha de armazenamento é recuperável; não bloqueia a sessão.
+  assert.equal(persistenceFailureKind(context), 'STORAGE_WRITE');
+  assert.notEqual(context.S._financialWriteQuarantined, true);
   assert.equal(persistence.getPersisted().assets.length, 0);
   context.S._financialWriteQuarantined = false; // synthetic reload after persisted state check
   persistence.setFailures();
@@ -1012,7 +1023,8 @@ test('SAVE-1: a real save false restores live import state and returns an explic
   const result = applySyntheticLegacyNote(context, note);
   assert.equal(result?.status, 'SAVE_OUTCOME_UNKNOWN');
   assert.equal(JSON.stringify({ assets: context.S.assets, aportes: context.S.aportes, learnMeta: context.S.learnMeta, wallets: context.S.wallets }), before);
-  assert.equal(context.S._financialWriteQuarantined, true);
+  assert.equal(persistenceFailureKind(context), 'STORAGE_WRITE');
+  assert.notEqual(context.S._financialWriteQuarantined, true);
   assert.equal(persistence.getStorageWrites(), 0);
 });
 
@@ -1023,9 +1035,12 @@ test('SAVE-2: later unrelated save cannot persist an import after save false', (
   const note = syntheticLegacyNote(context, { fileName: 'fail-then-save.xlsx', broker: 'INTER', trades: [{}] });
   assert.equal(applySyntheticLegacyNote(context, note)?.status, 'SAVE_OUTCOME_UNKNOWN');
   persistence.setFailures();
-  assert.equal(context.save(), false);
+  // SM189.77L: o armazenamento voltou; a nova gravação é validada e regrava apenas o estado restaurado (sem o import).
+  assert.equal(context.save(), true);
   assert.deepEqual(persistence.getPersisted().aportes, []);
-  assert.equal(persistence.getStorageWrites(), 0);
+  assert.ok(!JSON.stringify(persistence.getPersisted()).includes('SYN-NEW'), 'import recusado nunca é persistido');
+  assert.equal(persistence.getStorageWrites(), 1);
+  assert.equal(persistenceFailureKind(context), null);
 });
 
 test('SAVE-3: after reload, failed note can retry once and a renamed replay is a no-op', () => {
@@ -1043,15 +1058,20 @@ test('SAVE-3: after reload, failed note can retry once and a renamed replay is a
   assert.equal(persistence.getStorageWrites(), 1);
 });
 
-test('SAVE-4: failed save does not poison live duplicate identity and blocks apply until reload', () => {
+test('SAVE-4: failed save does not poison live duplicate identity; retry after recovery applies once', () => {
   const { context } = legacyNoteHarness();
   context.syncAssetsFromAportes = () => {};
   const persistence = installSyntheticLocalPersistence(context, { failStorage: true });
   const note = syntheticLegacyNote(context, { fileName: 'dedup-failure.xlsx', broker: 'INTER', trades: [{}] });
   assert.equal(applySyntheticLegacyNote(context, note)?.status, 'SAVE_OUTCOME_UNKNOWN');
   assert.equal(context.S.aportes.length, 0);
-  assert.equal(applySyntheticLegacyNote(context, note)?.status, 'SESSION_QUARANTINED');
+  // SM189.77L: falha recuperável não bloqueia a nova tentativa; enquanto o armazenamento falha, nada é persistido.
+  assert.equal(applySyntheticLegacyNote(context, note)?.status, 'SAVE_OUTCOME_UNKNOWN');
   assert.equal(persistence.getPersisted().aportes.length, 0);
+  persistence.setFailures();
+  assert.equal(applySyntheticLegacyNote(context, note)?.status, 'APPLIED');
+  assert.equal(context.S.aportes.length, 1);
+  assert.equal(persistence.getPersisted().aportes.length, 1);
 });
 
 test('SAVE-5: UI never reports import success when persistence fails', () => {
@@ -1120,20 +1140,20 @@ test('BATCH-SAVE-3: failed mixed manual-RF and new import restores exact manual 
   assert.equal(persistence.getPersisted().assets[0].ticker, 'SYN-MANUAL-RF');
 });
 
-test('SAVE-THROW-AFTER-STORAGE: save false after local storage write quarantines and restores session', () => {
+test('SAVE-THROW-AFTER-STORAGE: cloud queue failure after a validated local write is not a persistence failure', () => {
+  // SM189.77L: a gravação local foi validada e relida. Falha só na fila de nuvem não é falha de persistência:
+  // a importação fica durável localmente, a sincronização fica pendente e o usuário é informado.
   const { context } = legacyNoteHarness();
   context.syncAssetsFromAportes = () => { context.S.assets = [{ ticker: 'SYN-NEW' }]; };
   const persistence = installSyntheticLocalPersistence(context, { failQueue: true });
   const note = syntheticLegacyNote(context, { fileName: 'queue-failure.xlsx', broker: 'INTER', trades: [{}] });
-  assert.equal(applySyntheticLegacyNote(context, note)?.status, 'SAVE_OUTCOME_UNKNOWN');
-  assert.equal(context.S._financialWriteQuarantined, true);
-  assert.equal(context.S.aportes.length, 0);
-  assert.equal(persistence.getPersisted().aportes.length, 1, 'save() false pode ocorrer depois da gravação local; persistência deve ser tratada como incerta');
-  const persistedAfterFailure = JSON.stringify(persistence.getPersisted());
-  const writesAfterFailure = persistence.getStorageWrites();
-  assert.equal(context.save(), false);
-  assert.equal(persistence.getStorageWrites(), writesAfterFailure);
-  assert.equal(JSON.stringify(persistence.getPersisted()), persistedAfterFailure);
+  assert.equal(applySyntheticLegacyNote(context, note)?.status, 'APPLIED');
+  assert.equal(context.S._financialWriteQuarantined, undefined);
+  assert.equal(persistenceFailureKind(context), null);
+  assert.equal(context.S.aportes.length, 1);
+  assert.equal(persistence.getPersisted().aportes.length, 1);
+  assert.equal(persistence.getStorageWrites(), 1);
+  assert.equal(context.save(), true);
 });
 
 test('SESSION-QUARANTINE: shared edit gate rejects writes after persistence uncertainty', () => {
@@ -1320,7 +1340,8 @@ test('B3 movements: failed save quarantines; verified reload permits one retry',
 
   const failed = context.applyB3MovementImported([row], '2026-01-02');
   assert.equal(failed.status, 'SAVE_OUTCOME_UNKNOWN');
-  assert.equal(context.S._financialWriteQuarantined, true);
+  assert.equal(persistenceFailureKind(context), 'STORAGE_WRITE');
+  assert.notEqual(context.S._financialWriteQuarantined, true);
   assert.equal(context.S.aportes.length, 0);
   assert.equal(persistence.getPersisted().aportes.length, 0);
 
@@ -1361,7 +1382,8 @@ test('B3 movement writer restores all state when persistence fails after ledger 
   const result = context.applyB3MovementImported([row], '2026-01-02');
   assert.equal(result.status, 'SAVE_OUTCOME_UNKNOWN');
   assert.equal(JSON.stringify({ assets: context.S.assets, aportes: context.S.aportes, learnMeta: context.S.learnMeta }), before);
-  assert.equal(context.S._financialWriteQuarantined, true);
+  assert.equal(persistenceFailureKind(context), 'STORAGE_WRITE');
+  assert.notEqual(context.S._financialWriteQuarantined, true);
   assert.equal(persistence.getPersisted().aportes.length, 0);
   assert.equal(context.metrics.confirmCalls, 0);
 });

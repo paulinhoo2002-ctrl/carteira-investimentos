@@ -50,16 +50,16 @@ for (const viewport of viewports) {
       const firstGroup = page.locator('.ag').first();
       if (!(await firstGroup.evaluate(element => element.open))) await firstGroup.locator(':scope > summary').click();
       if (viewport.width <= 640) {
-        // Slim UI: categorias colapsadas por padrão — abrir grupos usados pelo teste.
-        const rfGroup = page.locator('.ag[data-asset-group="Renda Fixa"]');
-        if (!(await rfGroup.evaluate(element => element.open))) await rfGroup.locator(':scope > summary').click();
+        // Acordeão: uma categoria aberta por vez (contrato aprovado). Ação primeiro; RF é lida em seguida.
+        const acaoGroup = page.locator('.ag[data-asset-group="Ação"]');
+        if (!(await acaoGroup.evaluate(element => element.open))) await acaoGroup.locator(':scope > summary').click();
         await page.locator('.ag[data-asset-group="Ação"] .asset-mobile-cards details.asset-premium-card').first().locator(':scope > summary').click();
       }
       // Slim UI: ações ficam atrás do menu ⋯ — abrir o menu da primeira linha antes do snapshot.
       await page.locator('.ag[open] .asset-action-trigger:visible').first().click();
       await page.waitForTimeout(150);
 
-      const snapshot = await page.evaluate(() => {
+      const readSnapshot = () => page.evaluate(() => {
         const visible = element => {
           const box = element.getBoundingClientRect();
           const style = getComputedStyle(element);
@@ -93,6 +93,14 @@ for (const viewport of viewports) {
           overflow: document.documentElement.scrollWidth > window.innerWidth,
         };
       });
+      let snapshot = await readSnapshot();
+      if (viewport.width <= 640) {
+        // Em mobile a leitura de RF exige a categoria RF aberta (uma por vez): lê-se RF e mescla-se.
+        await page.locator('.ag[data-asset-group="Renda Fixa"] > summary').click();
+        await page.waitForTimeout(150);
+        const rfSnap = await readSnapshot();
+        snapshot = { ...snapshot, rfRows: rfSnap.rfRows, rfIdentity: rfSnap.rfIdentity, rfId: rfSnap.rfId };
+      }
       assert.ok(snapshot.normalRows > 0, `ativos variaveis nao visiveis em ${viewport.label}`);
       assert.ok(snapshot.rfRows > 0, `ativos RF nao visiveis em ${viewport.label}`);
       assert.ok(snapshot.normalIdentity.length > 0 && snapshot.rfIdentity.length > 0, `identidade do ativo ausente em ${viewport.label}`);
@@ -104,7 +112,9 @@ for (const viewport of viewports) {
       assert.ok(snapshot.categoryIconsVisible > 0, `icone SVG de categoria ausente em ${viewport.label}`);
       assert.ok(snapshot.visibleCategoryMetricCount >= (viewport.width <= 430 ? 4 : 5), `métricas do grupo ausentes em ${viewport.label}`);
       if (viewport.width > 640) assert.equal(snapshot.desktopTableVisible, true, `tabela principal ausente em ${viewport.label}`);
-      for (const action of snapshot.actions) assert.ok(action.width >= 44 && action.height >= 44, `acao menor que 44px: ${action.text} (${action.width}x${action.height}) em ${viewport.label}`);
+      // Alvo de toque: 44px em telas de toque (≤430px). Em desktop com ponteiro, mínimo WCAG 2.2 (2.5.8) de 24px.
+      const minAction = viewport.width <= 430 ? 44 : 24;
+      for (const action of snapshot.actions) assert.ok(action.width >= minAction && action.height >= minAction, `acao menor que ${minAction}px: ${action.text} (${action.width}x${action.height}) em ${viewport.label}`);
 
       const beforeData = { normal: snapshot.normalIdentity, rf: snapshot.rfIdentity };
       const afterData = await page.evaluate(({ isMobile, normalId, rfId }) => {
@@ -115,7 +125,12 @@ for (const viewport of viewports) {
           .find(element => element.dataset.id === id)?.textContent.trim() || '';
         return { normal: textFor(selectors.normal, normalId), rf: textFor(selectors.rf, rfId) };
       }, { isMobile: viewport.width <= 640, normalId: snapshot.normalId, rfId: snapshot.rfId });
-      assert.deepEqual(afterData, beforeData, `dados do ativo mudaram ao abrir/fechar menu em ${viewport.label}`);
+      // Compara os dados do ativo (identificação, valores e percentuais) ignorando rótulos e o glifo ⋯ do gatilho.
+      const dataTokens = value => ({
+        normal: (value.normal.match(/[+\-−]?R\$\s?[\d.,]+|[+\-−]?[\d.,]+%|[A-Z]{4}\d{1,2}/g) || []).join('|'),
+        rf: (value.rf.match(/[+\-−]?R\$\s?[\d.,]+|[+\-−]?[\d.,]+%|[A-Z]{4}\d{1,2}/g) || []).join('|'),
+      });
+      assert.deepEqual(dataTokens(afterData), dataTokens(beforeData), `dados do ativo mudaram ao abrir/fechar menu em ${viewport.label}`);
       await context.close();
     } finally {
       await browser.close();

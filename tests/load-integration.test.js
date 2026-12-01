@@ -153,6 +153,13 @@ function makeHarness({
     isLocalTestMode() {
       return localTestMode;
     },
+    // Espelha index.html (SM189.77K): sem flag do harness de persistência de teste, a chave é a de produção.
+    isLocalTestStorageHarness() {
+      return false;
+    },
+    localStorageKeyForState() {
+      return stateKey;
+    },
     emptyWallet(fallbackName = 'Carteira') {
       walletId += 1;
       return {

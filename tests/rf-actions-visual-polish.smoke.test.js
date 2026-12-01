@@ -80,10 +80,10 @@ for (const viewport of viewports) {
           title: firstAsset?.querySelector('.premium-rf-row-title'),
           institution: firstAsset?.querySelector('.premium-rf-row-issuer'),
           current: firstAsset?.querySelector('.premium-rf-row-financial'),
-          applied: [...(firstAsset?.querySelectorAll('.premium-rf-row-meta') || [])].find(item => item.textContent.includes('Valor aplicado')),
+          applied: [...(firstAsset?.querySelectorAll('.premium-rf-row-meta, .rf-category-metric') || [])].find(item => /Aplicado|Valor aplicado/.test(item.textContent)),
           maturity: [...(firstAsset?.querySelectorAll('.premium-rf-row-meta') || [])].find(item => item.textContent.includes('Vencimento')),
           result: [...(firstAsset?.querySelectorAll('.premium-rf-row-meta') || [])].find(item => item.textContent.includes('Resultado')),
-          rentability: [...(firstAsset?.querySelectorAll('.premium-rf-row-meta') || [])].find(item => item.textContent.includes('Rentab.')),
+          rentability: [...(firstAsset?.querySelectorAll('.premium-rf-row-meta, .rf-category-metric') || [])].find(item => /Rentab/.test(item.textContent)),
         };
         const ticker = firstAsset?.querySelector('.premium-rf-row-title')?.textContent.split('·')[0].trim();
         const asset = S.assets.find(item => String(item.ticker || '').trim().toUpperCase() === String(ticker || '').toUpperCase() && isRendaFixaAsset(item) && Number(rfPrincipalBalance(item).value) > 0);

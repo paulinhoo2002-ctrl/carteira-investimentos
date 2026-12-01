@@ -50,10 +50,11 @@ test('IRPF preserva rota, leitura auxiliar, exportacoes e layout responsivo', as
       yearAccessibleName: document.querySelector('#irpf-year-report')?.getAttribute('aria-label'),
     }));
     assert.equal(snapshot.route, 'irpf');
-    assert.equal(snapshot.title, 'Relatório IRPF 2026');
+    assert.equal(snapshot.title, 'APURAÇÃO DO IR 2026');
     assert.equal(snapshot.csv, true);
     assert.equal(snapshot.pdf, true);
-    assert.equal(snapshot.sections, 6);
+    // 9 seções: 6 originais + 3 de prontidão fiscal (commit 0d3cd45, feat(ir2026)).
+    assert.equal(snapshot.sections, 9);
     assert.equal(snapshot.overflow, false);
     assert.equal(snapshot.backupManager, true);
     assert.equal(snapshot.backupPayload, true);

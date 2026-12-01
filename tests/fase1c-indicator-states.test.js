@@ -107,7 +107,7 @@ test('D5: cotações ausentes preservam o capital conhecido e deixam valor atual
     assert.equal(byLabel['valor atual'].value, '—');
     assert.equal(byLabel['lucro/prejuízo'].value, '—');
     assert.equal(byLabel['rentabilidade'].value, '—');
-    const dash = await dashboardCard(page, 'Patrimônio atual');
+    const dash = await dashboardCard(page, 'Valor das posições');
     assert.equal(dash.value, '—');
     assert.match(dash.note, /indisponível|desconhecida/i);
   });
@@ -187,8 +187,8 @@ test('F-06: estado vazio de Dividendos não mostra R$ 0,00 com cobertura desconh
       return { all: document.querySelector('.wrap').innerText, kpis: document.querySelector('.v253-income-kpis')?.innerText.replace(/\s+/g, ' ') || '' };
     });
     assert.doesNotMatch(empty.all, /R\$\s?0,00/);
-    assert.match(empty.kpis, /YTD pago — sem registros · cobertura desconhecida/);
-    assert.match(empty.kpis, /Últimos 12 meses — sem registros · cobertura desconhecida/);
+    assert.match(empty.kpis, /YTD pago — sem registros · cobertura mensal não confirmada/);
+    assert.match(empty.kpis, /Últimos 12 meses — sem registros · cobertura mensal não confirmada/);
   });
 });
 

@@ -89,6 +89,8 @@ test('editable synthetic save is ephemeral and does not write localStorage', () 
     S: {},
     isLocalTestReadOnlyMode: () => false,
     isLocalTestMode: () => true,
+    isLocalTestStorageHarness: () => false,
+    localStorageKeyForState: () => 'civ5',
     syncWalletFromState: () => { memorySyncs += 1; },
     localStorage: { setItem: () => { writes += 1; } },
     toast: () => {},
@@ -100,6 +102,9 @@ test('editable synthetic save is ephemeral and does not write localStorage', () 
 });
 
 test('strict read-only keeps route navigation ephemeral without persistence or automatic provider refresh', () => {
+  const focusStart = source.indexOf('function focusRouteHeading(){');
+  const focusEnd = source.indexOf('function goInternal(', focusStart);
+  const focusRouteHeading = source.slice(focusStart, focusEnd);
   const start = source.indexOf('function goInternal(t,persistNavigation){');
   const end = source.indexOf('// Busca global somente em memoria', start);
   const goInternal = source.slice(start, end);
@@ -112,7 +117,7 @@ test('strict read-only keeps route navigation ephemeral without persistence or a
     render: () => { calls.render += 1; },
     runAutoProventosGratis: () => { calls.refresh += 1; },
   };
-  vm.runInNewContext(`${goInternal}; goInternal('dividendos',true)`, context);
+  vm.runInNewContext(`${focusRouteHeading}; ${goInternal}; goInternal('dividendos',true)`, context);
   assert.equal(context.S.tab, 'dividendos');
   assert.deepEqual(calls, { save: 0, render: 1, refresh: 0 });
 });

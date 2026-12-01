@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
@@ -13,12 +14,15 @@ async function app(viewport) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(harness.url, { waitUntil: 'networkidle' });
-  await page.evaluate(() => { restoreLocalTestData(); go('aportes'); });
+  await page.evaluate(() => restoreLocalTestData());
+  await navigateToVisibleRoute(page, 'aportes');
   return { browser, page, errors, harness };
 }
 
 async function movement(page, kind) {
-  await page.evaluate(kind => openQuickMovement(kind), kind);
+  await page.getByRole('button', { name: '+ Nova movimentação', exact: true }).click();
+  const label = ({ compra: 'Compra', venda: 'Venda', provento: 'Provento', 'renda-fixa': 'Renda Fixa', outro: 'Outro' })[kind];
+  if (kind !== 'compra') await page.locator('.quick-movement-modal').getByRole('button', { name: new RegExp(`${label}$`) }).click();
   await page.locator('.quick-movement-modal').waitFor({ state: 'visible' });
 }
 
@@ -104,13 +108,13 @@ test('Aportes E2E smoke das telas principais', async () => {
   const { browser, page, errors, harness } = await app({ width: 1366, height: 768 });
   try {
     const screens = {
-      dashboard: ['.canon-dashboard', /Resumo geral da sua carteira/i],
+      dashboard: ['.canon-dashboard', /Visão consolidada/i],
       ativos: ['.assets-kpi-grid', /Investido[\s\S]*Valor atual[\s\S]*Lucro/i],
       dividendos: ['body', /Dividendos[\s\S]*Proventos|Dividendos[\s\S]*Resumo/i],
       rentabilidade: ['body', /Rentabilidade[\s\S]*Desempenho|Rentabilidade[\s\S]*Carteira/i]
     };
     for (const route of Object.keys(screens)) {
-      await page.evaluate(route => go(route), route);
+      await navigateToVisibleRoute(page, route);
       const [selector, heading] = screens[route];
       await page.locator(selector).first().waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await page.locator('body').innerText(), heading);

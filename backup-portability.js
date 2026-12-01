@@ -303,7 +303,13 @@
     try {
       const added = await new Promise((resolve, reject) => {
         const tx = db.transaction(ARCHIVE_STORE, 'readwrite');
-        tx.objectStore(ARCHIVE_STORE).add(entry);
+        const request = tx.objectStore(ARCHIVE_STORE).add(entry);
+        if (request) request.onerror = event => {
+          if (request.error?.name !== 'ConstraintError') return;
+          event.preventDefault();
+          event.stopPropagation();
+          resolve(false);
+        };
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => tx.error?.name === 'ConstraintError' ? resolve(false) : reject(tx.error || new Error('LOCAL_ARCHIVE_WRITE_FAILED'));
         tx.onabort = () => tx.error?.name === 'ConstraintError' ? resolve(false) : reject(tx.error || new Error('LOCAL_ARCHIVE_WRITE_ABORTED'));

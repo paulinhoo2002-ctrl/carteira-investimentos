@@ -36,6 +36,7 @@ function extractSnippet(startMarker, endMarker) {
 function extractRoundtripBundle() {
   return [
     extractSnippet('function normalizeWalletEntry(w, fallbackName=\'Carteira\'){', 'function walletLabel('),
+    extractSnippet('let persistenceFailure=null;', 'function save(){'), // SM189.77L: helpers reais de classificação e gravação validada
     extractSnippet('function save(){', 'const EDIT_LOCK_KEY ='),
     extractSnippet('function backupCorruptedStorageValue(storageKey, rawValue, error){', 'function markProventosDirty(){'),
     extractSnippet('function syncHideValuesPreference(){', 'function load(){'),
@@ -256,6 +257,13 @@ function makeHarness({
     },
     isLocalTestMode() {
       return false;
+    },
+    // Espelha index.html (SM189.77K): sem harness de persistência de teste, a chave é a de produção.
+    isLocalTestStorageHarness() {
+      return false;
+    },
+    localStorageKeyForState() {
+      return stateKey;
     },
     isLocalTestReadOnlyMode() {
       return false;

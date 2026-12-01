@@ -8,7 +8,7 @@ const bridgePath = path.join(__dirname, '..', 'modern', 'src', 'features', 'fixe
 const htmlPath = path.join(__dirname, '..', 'index.html');
 
 test('legacy V262 bridge exposes only factual IPCA diagnostics', async () => {
-  const { buildV262LegacyIpcaDiagnostics } = await import(pathToFileURL(bridgePath).href);
+  const { buildV262LegacyIpcaDiagnostics } = await import('../modern/src/features/fixed-income/v262LegacyDiagnostics.ts');
   const result = buildV262LegacyIpcaDiagnostics([{
     id: 'asset-ipca-1',
     type: 'Renda Fixa',
@@ -35,7 +35,7 @@ test('legacy V262 bridge exposes only factual IPCA diagnostics', async () => {
 });
 
 test('legacy bridge ignores non-IPCA fixed-income positions', async () => {
-  const { buildV262LegacyIpcaDiagnostics } = await import(pathToFileURL(bridgePath).href);
+  const { buildV262LegacyIpcaDiagnostics } = await import('../modern/src/features/fixed-income/v262LegacyDiagnostics.ts');
   const result = buildV262LegacyIpcaDiagnostics([{
     id: 'asset-cdi-1',
     type: 'Renda Fixa',

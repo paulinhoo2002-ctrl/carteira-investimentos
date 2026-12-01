@@ -3,6 +3,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute, tabToControl } = require('./helpers/grouped-navigation');
 
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
@@ -77,12 +78,16 @@ test('E1 Metas: carteira sem dados mantém patrimônio e progresso indisponívei
       text: node.innerText,
       progressBars: node.querySelectorAll('.metas-primary-goal-progress').length,
     }));
-    const secondaryValues = await app.page.locator('.metas-kpi-grid .metas-kpi-card .metas-kpi-value').allInnerTexts();
     assert.match(state.text, /Meta definida/);
     assert.match(state.text, /Patrimônio atual\s+Sem leitura atual/);
     assert.match(state.text, /Distância até a meta\s+Indisponível/);
     assert.doesNotMatch(state.text, /0[,.]0%/);
     assert.equal(state.progressBars, 0, 'sem dados não deve virar progresso zero calculado');
+    const secondaryDisclosure = app.page.locator('.metas-secondary-kpis');
+    assert.equal(await secondaryDisclosure.evaluate(node => node.open), false, 'indicadores secundários devem iniciar recolhidos');
+    await secondaryDisclosure.locator(':scope > summary').click();
+    await app.page.waitForFunction(() => document.querySelector('.metas-secondary-kpis')?.open === true);
+    const secondaryValues = await app.page.locator('.metas-kpi-grid .metas-kpi-card .metas-kpi-value').allInnerTexts();
     assert.deepEqual(secondaryValues, ['Indisponível', 'Indisponível', 'Indisponível', 'Indisponível']);
     assert.deepEqual(app.errors, []);
   } finally {
@@ -271,7 +276,7 @@ test('E3 Importar: seleção, prévia protegida, duplicidade e cancelamento não
       window.__v293StorageBefore = JSON.stringify(Object.keys(localStorage).sort().map(key => [key, localStorage.getItem(key)]));
       window.__v293FinancialStateBefore = JSON.stringify({ assets: S.assets, aportes: S.aportes, proventos: S.proventos, rfEvents: S.rfEvents, goals: S.goals });
     });
-    await app.page.getByRole('button', { name: 'Importar dados', exact: true }).click();
+    await navigateToVisibleRoute(app.page, 'importacao');
     const empty = await app.page.evaluate(() => ({
       step: S.importCenterSession?.step || 1,
       hasEmptyMessage: /Nenhum arquivo selecionado/.test(document.querySelector('.import-center-shell')?.innerText || ''),
@@ -289,7 +294,7 @@ test('E3 Importar: seleção, prévia protegida, duplicidade e cancelamento não
     assert.equal(empty.sourceCatalogOpen, false, 'detalhes das fontes devem iniciar recolhidos');
     assert.equal(empty.sourceCatalogHasEvidence, true, 'detalhes expansíveis devem preservar os dados de suporte');
     const catalogSummary = app.page.locator('.import-center-source-catalog > summary');
-    await catalogSummary.focus();
+    await tabToControl(app.page, catalogSummary, 'import source catalog summary');
     await app.page.keyboard.press('Enter');
     const keyboardDisclosure = await app.page.locator('.import-center-source-catalog').evaluate(node => ({
       open: node.open,
@@ -426,7 +431,7 @@ test('E3 Importar: seleção, prévia protegida, duplicidade e cancelamento não
 test('E3 Importar: seleção é primeira e catálogo secundário em sete larguras e dois temas', async () => {
   const app = await createApp();
   try {
-    await app.page.getByRole('button', { name: 'Importar dados', exact: true }).click();
+    await navigateToVisibleRoute(app.page, 'importacao');
     for (const theme of ['dark', 'light']) {
       await app.page.evaluate(value => {
         if (value === 'light') document.documentElement.setAttribute('data-theme', 'light');

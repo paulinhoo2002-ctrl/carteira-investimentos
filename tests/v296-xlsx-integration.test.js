@@ -57,8 +57,9 @@ async function createApp({ xlsxMode = 'network' } = {}) {
 }
 
 async function openImportCenter(page) {
-  const advanced = page.locator('nav.tabs-desktop summary').filter({ hasText: 'Avançado' });
-  if (await advanced.count()) await advanced.click();
+  // SM189.72: o item fica no grupo Mais, recolhido por padrão; abre o grupo se necessário.
+  const mais = page.locator('nav.tabs-desktop details[data-nav-group="mais"]');
+  if (await mais.count() && !(await mais.evaluate(d => d.open))) await mais.locator('> summary').click();
   await page.getByRole('button', { name: 'Importar dados', exact: true }).click();
 }
 

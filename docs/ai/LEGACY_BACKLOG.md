@@ -58,3 +58,21 @@ Documento que orienta a coleta: [`IR2026_DOCUMENT_REQUEST.md`](IR2026_DOCUMENT_R
 ## P7 — UX opcional
 
 Somente melhorias com problema reproduzível, benefício claro e escopo separado. Feature freeze segue ativo até revisão do backlog.
+
+Itens de acabamento registrados em SM189.79A.3 S36 (origem: revisão do proprietário e capturas `sm36-a5e800f`; não implementados):
+
+- **P7-METAS-B1** — Metas: reduzir informações repetidas (ex.: "Sem meta" em vários cartões do mesmo objetivo). Prioridade P3.
+- **P7-METAS-B2** — Metas: melhorar a ação de configuração de meta (rótulo mais claro). P3.
+- **P7-METAS-B3** — Metas: padronizar acordeões conforme Relatórios. P3.
+- **P7-METAS-B4** — Metas: melhorar aproveitamento vertical em mobile (cartão "Indicadores complementares" ocupa linha inteira). P3.
+- **P7-METAS-B5** — Metas: simplificar explicações técnicas repetidas (ex.: "Cobertura confirmada: 0/12 meses · média indisponível"). P3.
+- **P7-COPY-SEED** [CONCLUIDO: texto de usuario, ver commit de acabamentos P7] — Substituir o texto "Sem seed pré-cadastrado para este título." por linguagem de usuário. Localizar o texto exato no código antes de alterar. P3.
+- **P7-TIPO-MAIS-MODOS** [CONCLUIDO: tamanho uniforme, medido 390 e 1366] — Padronizar a tipografia do botão "Mais modos" em Dividendos mobile ("Mais" e "modos" em tamanhos diferentes; regras `.div-dividend-moreviews-summary` e `.div-dividend-moreviews-meta`). P3.
+- **P7-RENT-MOBILE-VAZIO** [CONCLUIDO a1016da: grade de Resultado por venda sem coluna vazia; cartao 437->344 px em 390, 1366 inalterado] — Rentabilidade mobile: coluna "Resultado não realizado" com espaço vazio grande no layout de duas colunas. P3.
+- **P7-QM-TIPO-DUPLICADO** — Formulário rápido de novo lançamento (mobile): o tipo "Compra" aparece no cabeçalho e de novo no seletor de tipos. Avaliar uma única fonte de tipo. P3. Observado em captura 05 (sm36-a5e800f).
+- **P7-QM-DATA-SOB-ATIVO** [CONCLUIDO: data movida para Dados da operacao; gravacao verificada] — Formulário rápido: o campo Data fica sob o rótulo de seção "ATIVO", embora seja campo da operação. Reagrupar rótulos de seção. P3.
+- **P7-QM-RODAPE-FIXO** — Formulário rápido (mobile, posição inicial): a barra de ações fixa cobre a parte inferior do campo Quantidade; o campo segue acessível por rolagem. Verificar alcance por rolagem antes de alterar. P3.
+- **P7-RF-BRUTO-DECISAO** — Renda Fixa, nova aplicação: sem "Valor bruto" o lançamento vai só para o histórico e o título NÃO aparece como posição (toast: "posição e custo médio preservados porque a cobertura não foi comprovada"), embora o campo esteja marcado como opcional. Decisão do proprietário: tornar o bruto obrigatório, explicitar a regra no formulário, ou aceitar o comportamento. Não alterar regra financeira sem revisão independente. Comprovado em fluxo-G (HOST, variantes A–D).
+- **DECISAO-RF-VALOR-ATUAL (fechada, proprietario)** — Renda Fixa: valor bruto OU liquido valido permite criar posicao, conforme o motor (createManualRfOpeningPosition). Bruto nao e obrigatorio. Sem nenhum valor atual, o registro exige confirmacao explicita de \"somente historico\" e a posicao nao e criada. Distincao entre bruto e liquido preservada. Nao reabrir sem nova evidencia.
+
+Preservar sem alteração: Relatórios (nota 8,5/10 do proprietário) — estrutura, indicadores em duas colunas, filtro de período, exportação no topo e seções recolhidas.

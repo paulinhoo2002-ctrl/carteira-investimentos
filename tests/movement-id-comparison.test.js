@@ -25,6 +25,16 @@ function extractFunctionBlock(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
+// Extrai uma função nomeada do início de linha até a próxima declaração de topo.
+function extractNamedFunction(source, name) {
+  const re = new RegExp(`(^|\\n)function ${name}\\(`);
+  const m = re.exec(source);
+  assert.ok(m, `function ${name} precisa existir`);
+  const start = m.index + m[1].length;
+  const next = source.indexOf('\nfunction ', start + 10);
+  return source.slice(start, next === -1 ? source.length : next);
+}
+
 function inputDateValue(v) {
   if (!v) return '';
   const s = String(v).trim();
@@ -60,6 +70,8 @@ function buildContext(initialState = {}) {
     document: { getElementById: () => null },
     toast: (message, color) => { counters.toasts.push({ message, color }); },
     save: () => { counters.save += 1; },
+    snapshotFinancialImportState: () => ({ valid: true }),
+    persistFinancialImportState: () => true,
     render: () => { counters.render += 1; },
     alert: () => { counters.alert += 1; },
     confirm: () => { counters.confirm += 1; return true; },
@@ -72,15 +84,22 @@ function buildContext(initialState = {}) {
     applyMetaToAporte: () => {},
     setTimeout: () => 1,
     markProventosDirty: () => { counters.dirty += 1; },
-    syncAssetsFromAportes: () => { counters.syncAssets += 1; },
+    syncAssetsFromAportes: () => { counters.syncAssets += 1; return { recalculatedTickers: ['AAAA3'] }; },
     scheduleAutoProventosGratis: () => { counters.schedule += 1; }
   };
 
-  const editBlock = extractFunctionBlock(INDEX_HTML, 'function clP(){', 'function toggleAportesHistory(){');
+  // Dependências chamadas por edP/rmP são extraídas do index.html (funções reais, não stubs).
+  // Sem elas o harness falha antes de testar o ID.
+  for (const dep of ['isReconciliationPendingMovement', 'cleanAssetCode', 'tickerValidoB3', 'financialSyncUpdatedAllTickers']) {
+    vm.runInNewContext(extractNamedFunction(INDEX_HTML, dep), context, { filename: `movement-id-dep-${dep}.js` });
+  }
+  const editBlock = extractFunctionBlock(INDEX_HTML, 'function clP(){', 'function tgD(){');
   vm.runInNewContext(editBlock, context, { filename: 'movement-id-edit-block.js' });
 
   const historyBlock = extractFunctionBlock(INDEX_HTML, 'function deleteMovementLaunch(id,sourceType){', 'function aporteHistoryCard(row){');
   vm.runInNewContext(historyBlock, context, { filename: 'movement-id-history-block.js' });
+  vm.runInNewContext(extractNamedFunction(INDEX_HTML, 'rmD'), context, { filename: 'movement-id-rmD.js' });
+  vm.runInNewContext(extractNamedFunction(INDEX_HTML, 'editDividendReceipt'), context, { filename: 'movement-id-editDividendReceipt.js' });
 
   return { context, counters };
 }
@@ -155,7 +174,7 @@ test('rmP exclui com ID numerico removendo exatamente um item', () => {
   context.rmP(1001);
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, '1002');
-  assert.ok(toastMessages(counters).includes('🗑️ Operação removida.'));
+  assert.ok(toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -164,7 +183,7 @@ test('rmP exclui com ID string removendo exatamente um item', () => {
   context.rmP('1002');
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, 1001);
-  assert.ok(toastMessages(counters).includes('🗑️ Operação removida.'));
+  assert.ok(toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -175,7 +194,7 @@ test('rmP com ID inexistente nao altera arrays, nao grava e nao mostra sucesso',
   assert.deepEqual(context.S.aportes, before);
   assert.equal(counters.syncAssets, 0);
   assert.equal(counters.save, 0);
-  assert.ok(!toastMessages(counters).includes('🗑️ Operação removida.'));
+  assert.ok(!toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_APORTE));
 });
 
@@ -237,7 +256,7 @@ test('deleteMovementLaunch exclui provento com ID numerico', () => {
   context.deleteMovementLaunch(2001, 'provento');
   assert.equal(context.S.proventos.length, 1);
   assert.equal(context.S.proventos[0].id, '2002');
-  assert.ok(toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(toastMessages(counters).includes('🗑️ Provento excluído.'));
   assert.equal(counters.save, 1);
 });
 
@@ -246,7 +265,7 @@ test('deleteMovementLaunch exclui aporte com ID string', () => {
   context.deleteMovementLaunch('1002', 'aporte');
   assert.equal(context.S.aportes.length, 1);
   assert.equal(context.S.aportes[0].id, 1001);
-  assert.ok(toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.equal(counters.syncAssets, 1);
 });
 
@@ -256,12 +275,12 @@ test('deleteMovementLaunch com ID inexistente nao grava e nao mostra sucesso', (
   context.deleteMovementLaunch('9999', 'provento');
   assert.deepEqual(context.S.proventos, before.proventos);
   assert.equal(counters.save, 0);
-  assert.ok(!toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(!toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_PROVENTO));
   context.deleteMovementLaunch('9999', 'aporte');
   assert.deepEqual(context.S.aportes, before.aportes);
   assert.equal(counters.syncAssets, 0);
-  assert.ok(!toastMessages(counters).includes('🗑️ Lançamento excluído.'));
+  assert.ok(!toastMessages(counters).includes('Operação removida e posição recalculada.'));
   assert.ok(toastMessages(counters).includes(WARN_APORTE));
 });
 

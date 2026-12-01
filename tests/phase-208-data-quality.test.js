@@ -221,6 +221,11 @@ function createSandbox(state = {}) {
   };
 
   sandbox.matchMedia = () => ({ matches: false, media: '', addListener() {}, removeListener() {} });
+  sandbox.document = sandbox.document || {};
+  sandbox.document.addEventListener = () => {};
+  sandbox.document.removeEventListener = () => {};
+  sandbox.addEventListener = () => {};
+  sandbox.removeEventListener = () => {};
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   sandbox.self = sandbox;

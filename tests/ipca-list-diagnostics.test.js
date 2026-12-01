@@ -136,7 +136,9 @@ const mockIpcaRows = [
   { date: '2026-08', indexValue: 0.24 },
 ];
 
-test('viewmodel exposes IPCA diagnostics when ipcaRows provided', async () => {
+test('viewmodel exposes IPCA diagnostics when ipcaRows provided', async (context) => {
+  context.mock.timers.enable({ apis: ['Date'], now: new Date('2026-09-15T12:00:00.000Z') });
+  try {
   const { createReadonlyFixedIncomeViewModel } = await loadViewModelWithValuationModule();
   
   const snapshot = createSnapshotWithIPCA();
@@ -161,6 +163,9 @@ test('viewmodel exposes IPCA diagnostics when ipcaRows provided', async () => {
     assert.ok(Array.isArray(diag.missingMonths));
     assert.ok(Array.isArray(diag.duplicateMonths));
     assert.ok(Array.isArray(diag.invalidMonths));
+  }
+  } finally {
+    context.mock.timers.reset();
   }
 });
 

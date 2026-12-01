@@ -12,8 +12,11 @@ const path = require('node:path');
 const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
+const { runGuard } = require('./helpers/financial-scope-guard');
+const { applyTokenChanges } = require('./helpers/golden-token-changes');
 const { applyRichFixture } = require('./helpers/fp-rich-fixture');
 const { applyV17Fixture } = require('./helpers/v17-fin-fixture');
+const { STATES: SNAPSHOT_STATES } = require('./helpers/fase1-snapshot');
 
 const repo = path.join(__dirname, '..');
 const chrome = require('./helpers/chrome-path').resolveChromePath();
@@ -21,11 +24,13 @@ const git = args => execFileSync('git', ['--no-optional-locks', ...args], { cwd:
 
 const STABLE_ROUTES = ['ativos', 'aportes', 'analise', 'patrimonio', 'rentabilidade', 'renda-fixa', 'ajudar', 'relatorios', 'irpf', 'ia', 'confiabilidade'];
 const STATES = {
-  rich: page => applyRichFixture(page),
-  partial: page => applyV17Fixture(page),
-  noquotes: async page => { await applyRichFixture(page); await page.evaluate(() => { S.quotes = {}; render(); }); },
+  rich: page => applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z')),
+  partial: page => applyV17Fixture(page, new Date('2026-11-08T15:00:00.000Z')),
+  // Mesma definição de ausência real usada pelo golden (SM189.77M, tests/helpers/fase1-snapshot.js): remove
+  // também current_price/current_value. Antes só zerava S.quotes, e a referência viva não batia com o golden.
+  noquotes: SNAPSHOT_STATES.noquotes,
   empty: async page => {
-    await applyRichFixture(page);
+    await applyRichFixture(page, new Date('2026-11-08T15:00:00.000Z'));
     await page.evaluate(() => {
       S.assets = []; S.aportes = []; S.proventos = []; S.rfEvents = []; S.quotes = {};
       const w = S.wallets && S.wallets[0];
@@ -42,6 +47,22 @@ const tokens = text => {
   return out.sort();
 };
 // F-09: o separador decimal dos percentuais mudou para vírgula (pt-BR); compara-se o valor numérico.
+// Acréscimos do golden ainda ausentes de origin/main. Só SM189.77B (Resultado por venda) é diferença nova:
+// os demais (F-01, SM189.37) já foram incorporados à referência origin/main.
+const declaredAdditions = (state, route) => {
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fase1a-golden.json'), 'utf8'));
+  return golden.intentionalDifferences
+    .filter(item => item.id === 'SM189.77B' || item.id === 'SM189.79A1-RENT-UNREALIZED')
+    .flatMap(item => item.tokenAdditions || [])
+    .filter(entry => entry.state === state && entry.route === route)
+    .flatMap(entry => entry.tokens);
+};
+// Mudanças declaradas de contagem de tokens (tokenChanges do golden), aplicadas sobre a referência viva.
+const declaredChanges = (state, route) => {
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fase1a-golden.json'), 'utf8'));
+  return golden.intentionalDifferences
+    .flatMap(item => (item.tokenChanges || []).filter(e => e.state === state && e.route === route).map(e => ({ ...e, id: item.id })));
+};
 const pct = text => String(text).replace(/(\d),(\d+)%/g, '$1.$2%');
 const valueAfter = (text, label) => {
   const lines = text.split('\n').map(line => line.trim()).filter(Boolean);
@@ -136,26 +157,42 @@ test.before(async () => {
 
 test.after(() => { if (mainTree) fs.rmSync(mainTree, { recursive: true, force: true }); });
 
-test('Fase 1 - arquivos de produto alterados seguem os lotes A–C já presentes nesta branch', () => {
-  const changed = git(['diff', '--name-only', 'origin/main...HEAD']).toString().split('\n').filter(Boolean)
-    .filter(file => !file.startsWith('tests/') && !file.startsWith('docs/'));
-  assert.deepEqual(changed.sort(), ['api/yahoo-quote.js', 'dashboard-premium.css', 'index.html', 'package.json', 'scripts/qa/fase1a-golden.js', 'scripts/verify.js', 'vercel.json']);
+test('Fase 1 - guard financeiro: escopo de arquivos, linhas financeiras, motores e working tree (SM189.77E)', () => {
+  const approval = JSON.parse(fs.readFileSync(path.join(repo, 'tests/fixtures/financial-scope-approvals.json'), 'utf8'));
+  const { violations } = runGuard(repo, approval);
+  assert.deepEqual(violations.map(v => `${v.code}: ${v.message}`), []);
+  // Zero diff nos arquivos financeiros protegidos, também contra o working tree (não só commits).
   ['finance-core.js', 'persistence-core.js', 'sw.js', 'manifest.json', 'firestore.rules', 'modern/src'].forEach(file => {
-    assert.equal(git(['diff', '--name-only', 'origin/main...HEAD', '--', file]).toString().trim(), '', `${file} não pode mudar`);
+    const changed = git(['diff', '--name-only', 'origin/main', '--', file]).toString().trim().split(/\r?\n/).filter(Boolean);
+    if (file === 'modern/src') {
+      // Caminhos aprovados: allowedFiles (aprovação de arquivo) e approvedProtectedChanges (exceção por hash, verificada por runGuard).
+      const approved = [...Object.keys(approval.allowedFiles), ...Object.keys(approval.approvedProtectedChanges || {})].filter(path => path.startsWith('modern/src/'));
+      assert.deepEqual(changed.filter(path => !approved.includes(path)), [], 'modern/src may differ only at explicitly approved exact paths; runGuard verifies approved hashes');
+    } else {
+      assert.deepEqual(changed, [], `${file} não pode mudar`);
+    }
   });
 });
 
 for (const state of Object.keys(STATES)) {
   test(`Fase 1a - portfólio (cx) idêntico à main sem erros de página (${state})`, () => {
-    assert.deepEqual(v20[state].portfolio, main[state].portfolio);
+    // Referência = origin/main + diferenças declaradas (valueOverrides, SM189.77M), como no golden.
+    const declared = { ...main[state].portfolio };
+    const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fase1a-golden.json'), 'utf8'));
+    golden.intentionalDifferences.forEach(item => (item.valueOverrides || [])
+      .filter(entry => entry.state === state && entry.section === 'portfolio')
+      .forEach(entry => { declared[entry.key] = entry.value; }));
+    assert.deepEqual(v20[state].portfolio, declared);
     assert.deepEqual(v20[state].errors, []);
     assert.deepEqual(main[state].errors, []);
   });
 
   test(`Fase 1a - indicadores comparáveis do Dashboard idênticos (${state})`, () => {
     const byLabel = (set, label) => set.cards.find(card => card.label.toLowerCase() === label.toLowerCase());
-    for (const label of ['Patrimônio atual', 'Recebido no mês', 'Resultado da posição']) {
-      const a = byLabel(main[state], label);
+    // Rótulo renomeado de propósito (SM189.77C): a referência ainda diz "Patrimônio atual".
+    const MAIN_LABEL = { 'Valor das posições': 'Patrimônio atual' };
+    for (const label of ['Valor das posições', 'Recebido no mês', 'Resultado da posição']) {
+      const a = byLabel(main[state], MAIN_LABEL[label] || label);
       const b = byLabel(v20[state], label);
       assert.ok(a && b, `${label} ausente (${state})`);
       assert.equal(pct(b.value), pct(a.value), `${label} (${state})`);
@@ -164,8 +201,9 @@ for (const state of Object.keys(STATES)) {
 
   test(`Fase 1a - telas sem mudança numérica: valores monetários e percentuais idênticos (${state})`, () => {
     for (const route of STABLE_ROUTES) {
-      // F-01 (intencional, Lote C): em Ativos/parcial o Total investido passa a aparecer.
-      const expected = [...tokens(main[state].routes[route]), ...(state === 'partial' && route === 'ativos' ? ['$95.982,00'] : [])].sort();
+      // Acréscimos aprovados ainda não presentes na referência origin/main (golden: tokenAdditions).
+      // F-01 (Ativos/parcial) já está em origin/main desde o Lote C: não é mais diferença e não entra aqui.
+      const expected = applyTokenChanges([...tokens(main[state].routes[route]), ...declaredAdditions(state, route)], declaredChanges(state, route), `${route} (${state})`);
       assert.deepEqual(tokens(v20[state].routes[route]), expected, `${route} (${state})`);
     }
   });
@@ -175,9 +213,9 @@ test('Fase 1a - "Valor investido" do V20 equivale ao capital da main e declara b
   for (const state of Object.keys(STATES)) {
     const invested = v20[state].cards.find(card => card.label === 'Valor investido');
     assert.ok(invested, `Valor investido ausente (${state})`);
-    const patrimonyMain = main[state].cards.find(card => card.label.toLowerCase() === 'patrimônio atual');
+    // Na referência o capital aplicado aparece na rota Patrimônio (o card do Dashboard mostra só o valor atual).
     const money = invested.value.replace(/\s/g, ' ');
-    if (money !== '—') assert.ok(patrimonyMain.text.replace(/\s/g, ' ').includes(money), `${state}: ${money} não aparece no contexto da main`);
+    if (money !== '—') assert.ok(main[state].routes.patrimonio.replace(/\s/g, ' ').includes(money), `${state}: ${money} não aparece no contexto da main`);
   }
 });
 

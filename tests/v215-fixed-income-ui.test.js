@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server.js');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation.js');
+const { attachExternalFontFilter } = require('./helpers/external-font-failures.js');
 
 function browserPath() {
   return [
@@ -32,12 +34,10 @@ for (const viewport of [
     const browser = await chromium.launch({ executablePath, headless: true });
     const context = await browser.newContext({ viewport, isMobile: viewport.width <= 430, hasTouch: viewport.width <= 430 });
     const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    const filter = attachExternalFontFilter(page);
     try {
       await page.goto(harness.url, { waitUntil: 'networkidle' });
-      await page.evaluate(() => go('renda-fixa'));
+      await navigateToVisibleRoute(page, 'renda-fixa');
       await page.waitForSelector('.premium-rf-position-row', { state: 'visible' });
       const filterDetails=page.locator('.premium-rf-filter-details');
       if(viewport.width<768){
@@ -83,8 +83,8 @@ for (const viewport of [
       await productSelect.selectOption('');
       await issuerSelect.selectOption('');
       await page.getByLabel('Buscar título de renda fixa').fill('CDI');
-      await page.waitForTimeout(180);
-      await page.getByLabel('Filtrar status do valuation').selectOption('UNAVAILABLE');
+      // Sem espera fixa: a próxima ação do Playwright aguarda o controle ficar acionável.
+      await page.getByLabel('Filtrar status do avaliação').selectOption('UNAVAILABLE');
       await page.getByLabel('Ordenar posições de renda fixa').selectOption('value-desc');
       const snapshot = await page.evaluate(() => ({
         controls: document.querySelectorAll('.premium-rf-controls input, .premium-rf-controls select').length,
@@ -102,7 +102,8 @@ for (const viewport of [
       assert.equal(snapshot.overflow, false);
       assert.match(snapshot.visiblePositions, /^\d+\/\d+ posições$/);
       assert.ok(snapshot.headings.includes('Renda Fixa'));
-      assert.deepEqual(errors, []);
+      const outcome = filter.finish();
+    assert.deepEqual([...outcome.unexpected, ...outcome.pageErrors], []);
     } finally {
       await context.close();
       await browser.close();
@@ -118,12 +119,10 @@ test('mobile fixed income filters collapse, stay usable, and unknown values stay
   const browser = await chromium.launch({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const filter = attachExternalFontFilter(page);
   try {
     await page.goto(harness.url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => go('renda-fixa'));
+    await navigateToVisibleRoute(page, 'renda-fixa');
     const filters = page.locator('.premium-rf-filter-details');
     assert.equal(await filters.evaluate(node => node.open), false, 'filtros devem iniciar recolhidos no celular');
     assert.equal(await page.getByLabel('Buscar título de renda fixa').isVisible(), true);
@@ -153,7 +152,8 @@ test('mobile fixed income filters collapse, stay usable, and unknown values stay
     assert.equal(result?.value, '—', 'resultado agregado não deve converter valuation ausente em zero');
     assert.ok(result?.note.toLocaleLowerCase('pt-BR').includes('indisponível'));
 
-    assert.deepEqual(errors, []);
+    const outcome = filter.finish();
+    assert.deepEqual([...outcome.unexpected, ...outcome.pageErrors], []);
   } finally {
     await context.close();
     await browser.close();
@@ -168,12 +168,10 @@ test('fixed income result stays unknown when the applied base is missing', async
   const browser = await chromium.launch({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const filter = attachExternalFontFilter(page);
   try {
     await page.goto(harness.url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => go('renda-fixa'));
+    await navigateToVisibleRoute(page, 'renda-fixa');
     await page.waitForSelector('.premium-rf-primary-kpi');
     const kpis = await page.evaluate(() => {
       S.rfIssuerFilter = '';
@@ -183,16 +181,18 @@ test('fixed income result stays unknown when the applied base is missing', async
       asset.rf_liquid_value = 1000;
       for (const key of ['rf_applied_value', 'fixed_initial_value', 'appliedValue', 'initialValue', 'qty', 'avg_price']) delete asset[key];
       render();
-      const explicitTotal=S.assets.filter(isRendaFixaAsset).reduce((sum,item)=>{const values=rfValues(item); return values.hasExplicitCurrent && Number.isFinite(values.current)?sum+values.current:sum;},0);
-      return {explicitTotal:fmt(explicitTotal),kpis:[...document.querySelectorAll('.premium-rf-primary-kpi')].map(node => ({
+      return {kpis:[...document.querySelectorAll('.premium-rf-primary-kpi')].map(node => ({
         label: node.querySelector('.premium-rf-kpi-label')?.textContent.trim(),
         value: node.querySelector('.premium-rf-kpi-value')?.textContent.trim()
       }))};
     });
-    assert.equal(kpis.kpis.find(item => item.label === 'Valor atual informado')?.value, kpis.explicitTotal);
+    // Esperado literal derivado do fixture (rf_liquid_value = 1000), sem reutilizar fmt/rfValues do app.
+    const parseBrl = text => Number(String(text).replace(/[^0-9,-]/g, '').replace(',', '.'));
+    assert.equal(parseBrl(kpis.kpis.find(item => item.label === 'Valor atual informado')?.value), 1000);
     assert.equal(kpis.kpis.find(item => item.label === 'Capital aplicado')?.value, '—');
     assert.equal(kpis.kpis.find(item => item.label === 'Resultado da posição')?.value, '—', 'base aplicada ausente não pode virar zero para calcular resultado');
-    assert.deepEqual(errors, []);
+    const outcome = filter.finish();
+    assert.deepEqual([...outcome.unexpected, ...outcome.pageErrors], []);
   } finally {
     await context.close();
     await browser.close();

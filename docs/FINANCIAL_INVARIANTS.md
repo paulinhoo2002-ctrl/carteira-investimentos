@@ -10,7 +10,9 @@
 ### Normal Assets (Stocks, FIIs, ETFs, BDRs, Crypto)
 ```javascript
 // Applied value (cost basis)
-assetAppliedValue(asset) = asset.quantity * asset.avgPrice
+assetAppliedValue(asset) = asset.quantity * asset.avgPrice, when both are known
+// explicit quantity zero => 0; missing quantity or missing average cost => null
+// fixed income: missing/invalid applied principal => null; explicit zero remains zero
 
 // Current value (market value)
 assetCurrentValue(asset) = asset.quantity * asset.currentPrice
@@ -47,7 +49,8 @@ rfValues(asset, benchmarkSeries, asOfDate)
 
 ### Total Applied (Cost Basis)
 ```javascript
-portfolioApplied = sum(assetAppliedValue(a) for a in assets)
+portfolioApplied = sum(assetAppliedValue(a) for a in assets), only when every required basis is known
+// a known-cost subtotal may be shown separately with PARTIAL status; it is not portfolioApplied
 ```
 
 ### Total Current (Market Value)
@@ -60,6 +63,7 @@ portfolioCurrent = sum(assetCurrentValue(a) for a in assets)
 portfolioRentabPct = portfolioApplied > 0
   ? ((portfolioCurrent - portfolioApplied) / portfolioApplied) * 100
   : null
+// portfolio result/return are unavailable whenever valuation or applied basis is incomplete
 ```
 
 ### Total Income (Received)

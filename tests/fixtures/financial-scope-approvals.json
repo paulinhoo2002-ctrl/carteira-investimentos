@@ -1,0 +1,1072 @@
+{
+  "version": 1,
+  "mission": "SM189.77E + SM189.77M (persistência)",
+  "scopeBaseline": "origin/main (apenas escopo de arquivos)",
+  "note": "Aprovação pinada do estado atual. Cada linha financeira e cada hash de motor exige revisão do owner para mudar.",
+  "allowedFiles": {
+    "index.html": {
+      "purpose": "Aplicação: visual compacto (SM189.60–72), conciliação e venda/criação de posição (SM189.74–76), realizado e rótulo \"Valor das posições\" (SM189.77–77C)."
+    },
+    "package.json": {
+      "financialLines": false,
+      "purpose": "Scripts npm de teste (test:sm189-72-73, test:sm189-74, test:fase1 com fase1a-golden-guard). Sem linhas financeiras."
+    },
+    "position-baseline.js": {
+      "engineHash": true,
+      "purpose": "Schema opcional da base de conciliação por posição (SM189.74B-1). Motor fixado por hash."
+    },
+    "position-reconciliation.js": {
+      "engineHash": true,
+      "purpose": "Motor puro de conciliação e resultado realizado (SM189.74–77B). Motor fixado por hash."
+    },
+    "scripts/qa/complementary-chain.json": {
+      "purpose": "Lista da cadeia complementar test:complementar (SM189.79A.1). Sem linhas financeiras.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/run-complementary.js": {
+      "purpose": "Runner sequencial da cadeia complementar. Não toca cálculo financeiro.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-execution-approvals.json": {
+      "purpose": "Aprovações de execução por SHA-256 do runner fail-closed (SM189.79A.1). Dados de QA, sem linhas financeiras.",
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-execution-approve.js": {
+      "purpose": "Gerador de aprovações de execução (scan comportamental). Ferramenta de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-execution-policy.js": {
+      "purpose": "Política fail-closed de execução de testes. Ferramenta de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-inventory-decisions.json": {
+      "purpose": "Decisões versionadas de execução por arquivo de teste. Dados de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-inventory-run.js": {
+      "purpose": "Runner sequencial de testes fora da cadeia, com política fail-closed. Ferramenta de QA.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-inventory.js": {
+      "purpose": "Inventário e classificação A–G dos testes. Ferramenta de QA, somente leitura do repositório.",
+      "approvedBy": "owner (SM189.79A.1 decisão 1)",
+      "reviewedDiffCommits": [
+        "cccc4ea",
+        "fed6b66",
+        "ab59475"
+      ],
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/fase1a-golden.js": {
+      "financialLines": false,
+      "purpose": "Runner de Golden financeiro com destino de escrita restrito e validação prévia. Apenas QA; sem alteração de fórmula.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/golden-write-policy.js": {
+      "financialLines": false,
+      "purpose": "Política de destino e validação para escrita do Golden. Ferramenta QA; sem alteração do Golden.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/index-html-guard.js": {
+      "financialLines": false,
+      "purpose": "Validação estrutural e proteção do arquivo original no fluxo de QA.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/test-runner-policy.js": {
+      "financialLines": false,
+      "purpose": "Classifica execução TAP completa e impede PASS parcial no runner QA.",
+      "approvedBy": "owner (SM189.79A.3 autorização desta missão)",
+      "scope": "caminho exato; sem wildcard"
+    },
+    "scripts/qa/sandbox-pin.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Pin externo de revisão do executor isolado (vínculo do manifesto, HEAD, política, bootstrap, runtime e snapshot). Sem linhas financeiras."
+    },
+    "scripts/qa/sandbox-runtime.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Montagem e verificação do runtime dedicado somente leitura (node, playwright-core, chromium já instalados). Sem linhas financeiras."
+    },
+    "scripts/qa/sandbox-guest-bootstrap.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Bootstrap executado dentro do Windows Sandbox: provas de isolamento e verificação de bytes. Sem linhas financeiras."
+    },
+    "scripts/qa/sandbox-launch.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Lançador com preflight fail-closed; gera .wsb com LogonCommand e diagnóstico de heartbeat. Sem linhas financeiras."
+    },
+    "scripts/qa/snapshot-sanitizer.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Sanitizador do snapshot do executor (fail-closed; scanner de imports e chaves dinâmicas). Sem linhas financeiras."
+    },
+    "scripts/qa/secure-file.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Leitura de arquivo regular sem links simbólicos, usada pelo sanitizador e pelo gerador de aprovações. Sem linhas financeiras."
+    },
+    "scripts/qa/test-execution-approval-core.js": {
+      "financialLines": false,
+      "approvedBy": "owner (SM189.79A.3 Supermissoes 17-20: executor isolado autorizado)",
+      "purpose": "Núcleo puro do gerador de aprovações SHA (parseArgs, plano de aprovação). Sem linhas financeiras."
+    }
+  },
+  "approvedEngineHashes": {
+    "position-baseline.js": "8e4bb1f8870f8e89fcb58a6548e1d97426f7be1950719b9dcf75a2bfb34414bb",
+    "position-reconciliation.js": "a8ed89a4d089d84976807831f564289e9f5746cd0a1b35e9d8829b8e6441f336"
+  },
+  "approvedFinancialLines": [
+    {
+      "file": "index.html",
+      "text": "if(window.PositionBaseline?.parseBaseline(asset.reconciliationBaseline).baseline) blockedTickers.add(ticker);"
+    },
+    {
+      "file": "index.html",
+      "text": "{ indicador: 'Rentabilidade', valor: reportsPercentValid(portfolio) ? pct(portfolio.tGP) : pdfDash, observacao: 'Retorno sobre o capital aplicado' },"
+    },
+    {
+      "file": "index.html",
+      "text": "// Sem base aplicada (totalPct ausente) a rentabilidade é desconhecida: \"—\", nunca +0,00%."
+    },
+    {
+      "file": "index.html",
+      "text": "const totalPctText=summary.fixed?.totalPct==null||!Number.isFinite(Number(summary.fixed.totalPct))?'—':fmtP(Number(summary.fixed.totalPct));"
+    },
+    {
+      "file": "index.html",
+      "text": "${pdfReportKpi('Resultado',fmt(portfolio.tG),reportsPercentText(portfolio))}"
+    },
+    {
+      "file": "index.html",
+      "text": "const base=Number(portfolio?.tI), pct=Number(portfolio?.tGP);"
+    },
+    {
+      "file": "index.html",
+      "text": "return reportsPercentValid(portfolio)?fmtP(Number(portfolio.tGP)):'—';"
+    },
+    {
+      "file": "index.html",
+      "text": "const resultTone=reportsSignedTone(data.portfolio.tG);"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"reports-kpi\"><div class=\"label\">Valor das posições</div><div class=\"value\">${fmt(data.portfolio.tC)}</div><div class=\"sub\">Caixa não controlado pelo app</div></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"reports-kpi reports-kpi-${resultTone}\"><div class=\"label\">Resultado</div><div class=\"value\">${fmt(data.portfolio.tG)}</div><div class=\"sub\">Rentabilidade ${reportsPercentText(data.portfolio)} sobre o aplicado</div></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "<div><span>Evolução</span><strong class=\"reports-${resultTone}\">${fmt(data.portfolio.tG)}</strong><small>${reportsPercentText(data.portfolio)} sobre o aplicado</small></div>"
+    },
+    {
+      "file": "index.html",
+      "text": ": (explicitValue!==null ? explicitValue : (Number.isFinite(resolvedValue)&&(resolvedValue>0 || explicitAuthoritativeCurrent || Number(asset?.qty)===0) ? resolvedValue : null));"
+    },
+    {
+      "file": "index.html",
+      "text": "const parsed = window.PositionBaseline ? window.PositionBaseline.parseBaseline(asset?.reconciliationBaseline) : null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const parsed = window.PositionBaseline.parseBaseline(asset.reconciliationBaseline);"
+    },
+    {
+      "file": "index.html",
+      "text": "const qty = Number(asset.qty);"
+    },
+    {
+      "file": "index.html",
+      "text": "...eng.reconcileTicker({ ticker, movements, position: Number.isFinite(qty) ? { qty } : null, baseline: parsed.ok ? parsed.baseline : null }),"
+    },
+    {
+      "file": "index.html",
+      "text": "const qtySum = chosen.reduce((s, m) => s + Number(m.qty || 0), 0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const costCents = chosen.reduce((s, m) => s + Math.round(Number(m.qty || 0) * Number(m.price || 0) * 100), 0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const positionQty = Number(asset.qty);"
+    },
+    {
+      "file": "index.html",
+      "text": "const positionCostCents = Math.round(positionQty * Number(asset.avg_price) * 100);"
+    },
+    {
+      "file": "index.html",
+      "text": "return { baseline: { version: 1, walletId: null, ticker, origin, asOfDate, quantity: positionQty, totalCost: costCents / 100, coverage: 'PARTIAL', incorporatedMovementIds: chosen.map(m => String(m.id)) } };"
+    },
+    {
+      "file": "index.html",
+      "text": "const proposed = applied.changed ? applied.proposed : { qty: sel.baseline.quantity, cost: sel.baseline.totalCost, avg_price: sel.baseline.quantity > 0 ? Math.round((reconCents(sel.baseline.totalCost) / sel.baseline.quantity)) / 100 : 0, avg_exact: sel.baseline.quantity > 0 ? sel.baseline.totalCost / sel.baseline.quantity : 0 };"
+    },
+    {
+      "file": "index.html",
+      "text": "const items = sales.map(m => `<li><button type=\"button\" class=\"btn bp recon-sale-review\" data-sale-id=\"${esc(String(m.id))}\" onclick=\"openSaleResolution(this.dataset.saleId)\">Revisar venda de ${esc(String(m.qty))} em ${esc(String(m.date || '—'))}</button></li>`).join('');"
+    },
+    {
+      "file": "index.html",
+      "text": "const total = Math.round(Number(m.qty || 0) * Number(m.price || 0) * 100) / 100;"
+    },
+    {
+      "file": "index.html",
+      "text": "return `<tr><td>${esc(String(m.date || '—'))}</td><td>${esc(String(m.operation || m.op || 'compra'))}</td><td>${esc(String(m.qty ?? '—'))}</td><td>${esc(fmt(total))}</td>`"
+    },
+    {
+      "file": "index.html",
+      "text": "<p>${esc(String(asset.qty))} ações · preço médio ${esc(fmt(Number(asset.avg_price) || 0))} · custo ${esc(fmt((Number(asset.qty) || 0) * (Number(asset.avg_price) || 0)))}</p></section>"
+    },
+    {
+      "file": "index.html",
+      "text": "const diff = Math.round((m.proposed.qty - Number(asset.qty)) * 1e6) / 1e6;"
+    },
+    {
+      "file": "index.html",
+      "text": "return `<dl class=\"recon-kv\"><dt>Posição atual</dt><dd>${esc(String(asset.qty))} ações</dd>`"
+    },
+    {
+      "file": "index.html",
+      "text": "+ `<dt>Posição proposta</dt><dd>${esc(String(m.proposed.qty))} ações · custo ${esc(fmt(m.proposed.cost))} · preço médio ${esc(fmt(m.proposed.avg_price))}</dd>`"
+    },
+    {
+      "file": "index.html",
+      "text": "window.__reconDraft = { ticker: code, assetId: asset.id, expected: { qty: Number(asset.qty), avg: Number(asset.avg_price) }, incorporated: new Set(state.incorporatedIds || []), applied: new Set(), confirmAck: false };"
+    },
+    {
+      "file": "index.html",
+      "text": "if (Math.abs(Number(asset.qty) - d.expected.qty) > 1e-9 || Math.abs(Number(asset.avg_price) - d.expected.avg) > 1e-9) {"
+    },
+    {
+      "file": "index.html",
+      "text": "const nextAsset = { ...asset, qty: m.proposed.qty, avg_price: m.proposed.avg_exact ?? m.proposed.avg_price, reconciliationBaseline: m.baseline };"
+    },
+    {
+      "file": "index.html",
+      "text": "window.__saleDraft = { saleId: String(saleId), assetId: view.asset ? view.asset.id : null, expected: view.asset ? { qty: Number(view.asset.qty), avg: Number(view.asset.avg_price) } : null, ack: false };"
+    },
+    {
+      "file": "index.html",
+      "text": "+ row('Quantidade anterior', esc(String(r.before.qty)))"
+    },
+    {
+      "file": "index.html",
+      "text": "+ row('Quantidade projetada', esc(String(r.after.qty)))"
+    },
+    {
+      "file": "index.html",
+      "text": "+ row('Custo médio anterior', reconMoney(r.before.avg_exact))"
+    },
+    {
+      "file": "index.html",
+      "text": "+ row('Resultado realizado', r.feesKnown ? reconMoney(r.realized) : `${reconMoney(r.realized)} (sem taxas)`)"
+    },
+    {
+      "file": "index.html",
+      "text": "if (!asset || Math.abs(Number(asset.qty) - d.expected.qty) > 1e-9 || Math.abs(Number(asset.avg_price) - d.expected.avg) > 1e-9) {"
+    },
+    {
+      "file": "index.html",
+      "text": "? { ...a, qty: r.after.qty, avg_price: r.after.avg_exact, reconciliationBaseline: r.baseline }"
+    },
+    {
+      "file": "index.html",
+      "text": "const rows = movements.map(m => `<tr><td>${esc(String(m.date || '—'))}</td><td>${esc(String(m.operation || 'compra'))}</td><td>${esc(String(m.qty ?? '—'))}</td><td>${reconMoney(m.price)}</td></tr>`).join('');"
+    },
+    {
+      "file": "index.html",
+      "text": "+ `<dt>Quantidade</dt><dd>${esc(String(r.asset.qty))}</dd><dt>Custo total</dt><dd>${reconMoney(r.asset.reconciliationBaseline.totalCost)}</dd>`"
+    },
+    {
+      "file": "index.html",
+      "text": "+ `<dt>Preço médio</dt><dd>${reconMoney(r.asset.avg_exact)}</dd><dt>Cotação</dt><dd>Indisponível. Sem cotação, o valor de mercado não é mostrado.</dd></dl>` : '';"
+    },
+    {
+      "file": "index.html",
+      "text": "qty: r.asset.qty,"
+    },
+    {
+      "file": "index.html",
+      "text": "avg_price: r.asset.avg_exact,"
+    },
+    {
+      "file": "index.html",
+      "text": "reconciliationBaseline: r.asset.reconciliationBaseline,"
+    },
+    {
+      "file": "index.html",
+      "text": "const coverage = asset && asset.reconciliationBaseline && asset.reconciliationBaseline.coverage ? asset.reconciliationBaseline.coverage : null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedTotal = (unknownRealized.length || perTicker.length === 0) ? null : perTicker.reduce((s, x) => s + x.r.realizedTotal, 0);"
+    },
+    {
+      "file": "index.html",
+      "text": "let unrealized = 0;"
+    },
+    {
+      "file": "index.html",
+      "text": "const qty = Number(a.qty);"
+    },
+    {
+      "file": "index.html",
+      "text": "if (!Number.isFinite(qty)) { unpriced += 1; continue; }"
+    },
+    {
+      "file": "index.html",
+      "text": "if (qty === 0) continue;"
+    },
+    {
+      "file": "index.html",
+      "text": "const avg = Number(a.avg_price);"
+    },
+    {
+      "file": "index.html",
+      "text": "unrealized += qty * cp - qty * avg;"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalKnown = realizedTotal !== null && unrealizedKnown;"
+    },
+    {
+      "file": "index.html",
+      "text": "return { perTicker, realizedTotal, unknownRealized, sales, feesUnknown, unrealized: unrealizedKnown ? unrealized : null, unpriced, total: totalKnown ? realizedTotal + unrealized : null };"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedValue = a.realizedTotal === null ? 'Indisponível' : `${reconMoney(a.realizedTotal)}${a.feesUnknown ? ' · antes de taxas' : ''}`;"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedNote = a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;"
+    },
+    {
+      "file": "index.html",
+      "text": "const unrealizedValue = a.unrealized === null ? 'Indisponível' : reconMoney(a.unrealized);"
+    },
+    {
+      "file": "index.html",
+      "text": "const rows = a.sales.slice(0, 5).map(s => `<li><span>${esc(String(s.date || '—'))} · ${esc(s.code)} · ${esc(String(s.qty))} un.</span><strong>${reconMoney(s.realized)}${s.feesKnown ? '' : ' (antes de taxas)'}</strong></li>`).join('');"
+    },
+    {
+      "file": "index.html",
+      "text": "return `<section class=\"rent-realized\" aria-labelledby=\"rent-realized-title\"><h2 id=\"rent-realized-title\">Resultado por venda</h2>`"
+    },
+    {
+      "file": "index.html",
+      "text": "+ `<dl class=\"rent-realized-grid\">`"
+    },
+    {
+      "file": "index.html",
+      "text": "+ (rows ? `<ul class=\"rent-realized-list\">${rows}</ul>` : '')"
+    },
+    {
+      "file": "index.html",
+      "text": "+ `<p class=\"rent-realized-note\">Resultado realizado é da venda, não é imposto devido. Caixa não controlado pelo app.</p></section>`;"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized{border:1px solid var(--border,#2a3b56);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel,#0b111d)}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized h2{font-size:13px;margin:0 0 6px}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized-grid dt{font-size:11px;color:var(--muted,#8192aa)}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized-grid dd{margin:2px 0 0;font-size:15px;font-weight:800}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:12px}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized-list li{display:flex;justify-content:space-between;gap:8px}"
+    },
+    {
+      "file": "index.html",
+      "text": ".rent-realized-note{font-size:11px;color:var(--muted,#8192aa);margin:6px 0 0}"
+    },
+    {
+      "file": "index.html",
+      "text": "const qty=Number(a?.qty);"
+    },
+    {
+      "file": "index.html",
+      "text": "if(!Number.isFinite(qty)) return false;"
+    },
+    {
+      "file": "index.html",
+      "text": "if(qty===0) return true;"
+    },
+    {
+      "file": "index.html",
+      "text": "const tC=evaluatedAssets.reduce((s,a)=>s+assetCurrentValue(a),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const tG=tC-tIEvaluated,tGP=tIEvaluated>0?(tG/tIEvaluated)*100:0;"
+    },
+    {
+      "file": "index.html",
+      "text": "return{tI,tC,tG,tGP,mD,aD,avgDY,appliedComplete,valuationStatus,valuationComplete,evaluatedCount:evaluatedAssets.length,unevaluatedCount:unevaluatedAssets.length,unevaluatedCost,tIEvaluated};"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"reports-kpi\"><div class=\"label\">Valor das posições</div><div class=\"value\">${data.portfolio.valuationStatus==='UNAVAILABLE' ? '—' : fmt(data.portfolio.tC)}</div><div class=\"sub\">${data.portfolio.valuationStatus==='UNAVAILABLE' ? 'Cotação indisponível' : data.portfolio.valuationStatus==='PARTIAL' ? `Avaliação parcial: ${data.portfolio.unevaluatedCount} sem cotação` : 'Caixa não controlado pelo app'}</div></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "if(isRF && currentValue<=0 && unitPrice>0 && qty>0) currentValue=qty*unitPrice;"
+    },
+    {
+      "file": "index.html",
+      "text": "const importedMarket=Number(it.marketValue)>0 && qty>0 ? Number(it.marketValue)/qty : 0;"
+    },
+    {
+      "file": "index.html",
+      "text": "current_price:isRF ? currentPrice : (Number(it.marketValue)>0 && qty>0 ? Number(it.marketValue)/qty : undefined),"
+    },
+    {
+      "file": "index.html",
+      "text": "// SM189.77J: valor de renda variável igual ao custo (qty × preço médio) é derivado do custo, não avaliação de mercado."
+    },
+    {
+      "file": "index.html",
+      "text": "const costDerivedExplicit=!isRF && rawExplicit!==null && Math.abs(rawExplicit-(Number(asset?.qty)||0)*(Number(asset?.avg_price)||0))<0.005;"
+    },
+    {
+      "file": "index.html",
+      "text": "const valorAtualCarteira=avaliacaoCarteira.tC;"
+    },
+    {
+      "file": "index.html",
+      "text": "marketValue: current>0 ? p.qty*current : null,"
+    },
+    {
+      "file": "index.html",
+      "text": "function isLocalTestStorageHarness(){ return isLocalTestMode() && window.__LOCAL_TEST_STORAGE_HARNESS__===true; }"
+    },
+    {
+      "file": "index.html",
+      "text": "function localStorageKeyForState(){ return isLocalTestStorageHarness() ? STOR+'__localtest' : STOR; }"
+    },
+    {
+      "file": "index.html",
+      "text": "function localTestHarnessHasSavedState(){"
+    },
+    {
+      "file": "index.html",
+      "text": "try{ return isLocalTestStorageHarness() && localStorage.getItem(localStorageKeyForState())!==null; }catch(e){ return false; }"
+    },
+    {
+      "file": "index.html",
+      "text": "if(!persistenceFailure || !RECOVERABLE_SAVE_FAILURES.has(persistenceFailure.kind)) S._financialWriteQuarantined=true;"
+    },
+    {
+      "file": "index.html",
+      "text": "// SM189.77L: falha de gravação é classificada. STORAGE_WRITE e SERIALIZATION são recuperáveis por nova"
+    },
+    {
+      "file": "index.html",
+      "text": "// persistenceFailure fica fora de S e nunca é serializado."
+    },
+    {
+      "file": "index.html",
+      "text": "let persistenceFailure=null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const RECOVERABLE_SAVE_FAILURES=new Set(['STORAGE_WRITE','SERIALIZATION']);"
+    },
+    {
+      "file": "index.html",
+      "text": "// CLOUD_SYNC_CONFIRMED só quando a nuvem está disponível e nada ficou pendente; nunca a partir de gravação local apenas."
+    },
+    {
+      "file": "index.html",
+      "text": "function saveSyncStatus(){"
+    },
+    {
+      "file": "index.html",
+      "text": "if(persistenceFailure) return {local:'LOCAL_SAVE_FAILED',cloud:'NOT_SYNCED',message:'Não foi possível salvar. O último estado válido foi preservado. Verifique a falha antes de continuar.'};"
+    },
+    {
+      "file": "index.html",
+      "text": "if(FB.pendingCloudSave===true) return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_SYNC_PENDING',message:'Salvo neste dispositivo. Sincronização na nuvem pendente.'};"
+    },
+    {
+      "file": "index.html",
+      "text": "if(!FB.user || !FB.cloudLoaded) return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_NOT_AVAILABLE',message:'Salvo neste dispositivo.'};"
+    },
+    {
+      "file": "index.html",
+      "text": "if(FB.lastCloudError==null && FB.syncInFlight!==true) return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_SYNC_CONFIRMED',message:'Dados salvos e sincronizados.'};"
+    },
+    {
+      "file": "index.html",
+      "text": "return {local:'LOCAL_SAVE_SUCCESS',cloud:'CLOUD_SYNC_PENDING',message:'Salvo neste dispositivo. Sincronização na nuvem pendente.'};"
+    },
+    {
+      "file": "index.html",
+      "text": "function saveFailureKind(error){"
+    },
+    {
+      "file": "index.html",
+      "text": "function serializeStateChecked(){"
+    },
+    {
+      "file": "index.html",
+      "text": "try{ serialized=PersistenceCore.serializeStoredState(S, normalizeGoals); }"
+    },
+    {
+      "file": "index.html",
+      "text": "catch(error){ error.__saveFailureKind='SERIALIZATION'; throw error; }"
+    },
+    {
+      "file": "index.html",
+      "text": "function writeStoredStateChecked(key, value){"
+    },
+    {
+      "file": "index.html",
+      "text": "try{ localStorage.setItem(key, value); }"
+    },
+    {
+      "file": "index.html",
+      "text": "catch(error){ error.__saveFailureKind='STORAGE_WRITE'; throw error; }"
+    },
+    {
+      "file": "index.html",
+      "text": "try{ readBack=localStorage.getItem(key); }"
+    },
+    {
+      "file": "index.html",
+      "text": "error.__saveFailureKind='STORAGE_WRITE';"
+    },
+    {
+      "file": "index.html",
+      "text": "if(isLocalTestStorageHarness()) writeStoredStateChecked(localStorageKeyForState(), serializeStateChecked());"
+    },
+    {
+      "file": "index.html",
+      "text": "persistenceFailure=null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const serializedState=serializeStateChecked();"
+    },
+    {
+      "file": "index.html",
+      "text": "writeStoredStateChecked(STOR, serializedState);"
+    },
+    {
+      "file": "index.html",
+      "text": "persistenceFailure=null; // gravação validada e relida: a falha anterior (se houve) está resolvida"
+    },
+    {
+      "file": "index.html",
+      "text": "try{ queueCloudSave(); }"
+    },
+    {
+      "file": "index.html",
+      "text": "FB.pendingCloudSave=true;"
+    },
+    {
+      "file": "index.html",
+      "text": "debugError('queueCloudSave erro:',cloudError);"
+    },
+    {
+      "file": "index.html",
+      "text": "const kind=saveFailureKind(e);"
+    },
+    {
+      "file": "index.html",
+      "text": "persistenceFailure={kind,message:String(e?.message||e).slice(0,160),at:Date.now()};"
+    },
+    {
+      "file": "index.html",
+      "text": "if(!RECOVERABLE_SAVE_FAILURES.has(kind)){ try{ S._financialWriteQuarantined=true; }catch(quarantineError){} }"
+    },
+    {
+      "file": "index.html",
+      "text": "toast(RECOVERABLE_SAVE_FAILURES.has(kind)"
+    },
+    {
+      "file": "index.html",
+      "text": "if(isLocalTestMode() && !isLocalTestStorageHarness()) return;"
+    },
+    {
+      "file": "index.html",
+      "text": "const stateRead=safeGetLocalStorageItem(localStorageKeyForState(), 'load leitura storage');"
+    },
+    {
+      "file": "index.html",
+      "text": "if (!persistFinancialImportState(snapshot)) { toast('Conciliação não gravada. Nenhuma alteração foi mantida.'); return; }"
+    },
+    {
+      "file": "index.html",
+      "text": "if (!persistFinancialImportState(snapshot)) { toast('Venda não gravada. Nenhuma alteração foi mantida.'); return; }"
+    },
+    {
+      "file": "index.html",
+      "text": "if (!persistFinancialImportState(snapshot)) { toast('Posição não gravada. Nenhuma alteração foi mantida.'); return; }"
+    },
+    {
+      "file": "index.html",
+      "text": "if(isLocalTestMode() && !localTestHarnessHasSavedState()){"
+    },
+    {
+      "file": "index.html",
+      "text": "if(localTestHarnessHasSavedState()) load(); else initializeLocalTestFixture();"
+    },
+    {
+      "file": "index.html",
+      "text": "// SM189.77L: após falha de gravação, beforeunload não regrava estado não validado; avisa o usuário."
+    },
+    {
+      "file": "index.html",
+      "text": "window.addEventListener('beforeunload',e=>{"
+    },
+    {
+      "file": "index.html",
+      "text": "if(persistenceFailure){ e.preventDefault(); e.returnValue=''; }"
+    },
+    {
+      "file": "index.html",
+      "text": "else save();"
+    },
+    {
+      "file": "index.html",
+      "text": "releaseEditProtection('beforeunload');"
+    },
+    {
+      "file": "index.html",
+      "text": "marketValue:currentValue>0 ? currentValue : null,"
+    },
+    {
+      "file": "index.html",
+      "text": "current_value:isRF ? totalValue : (importedMarket>0 ? Number(it.marketValue) : old.current_value),"
+    },
+    {
+      "file": "index.html",
+      "text": "quoteSource:(!isRF && Number(it.marketValue)>0) ? 'B3_MARKET' : preservedQuoteSource,"
+    },
+    {
+      "file": "index.html",
+      "text": "current_value:isRF ? totalValue : (Number(it.marketValue)>0 ? Number(it.marketValue) : undefined),"
+    },
+    {
+      "file": "index.html",
+      "text": "quoteSource:(!isRF && Number(it.marketValue)>0) ? 'B3_MARKET' : 'importado',"
+    },
+    {
+      "file": "index.html",
+      "text": "function assetMarketValueKnown(a){"
+    },
+    {
+      "file": "index.html",
+      "text": "const evaluatedAssets=S.assets.filter(a=>assetMarketValueKnown(a));"
+    },
+    {
+      "file": "index.html",
+      "text": "const unevaluatedAssets=S.assets.filter(a=>!assetMarketValueKnown(a));"
+    },
+    {
+      "file": "index.html",
+      "text": "const tIEvaluated=evaluatedAssets.reduce((s,a)=>s+assetAppliedValue(a),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const valuationComplete=unevaluatedAssets.length===0;"
+    },
+    {
+      "file": "index.html",
+      "text": "const valuationStatus=S.assets.length===0 ? 'NO_POSITIONS' : valuationComplete ? 'COMPLETE' : (evaluatedAssets.length===0 ? 'UNAVAILABLE' : 'PARTIAL');"
+    },
+    {
+      "file": "index.html",
+      "text": "marketValueKnown: current>0,"
+    },
+    {
+      "file": "index.html",
+      "text": "referenceValue:p.marketValueKnown ? Number(p.marketValue) : null,"
+    },
+    {
+      "file": "index.html",
+      "text": "current:p.marketValueKnown ? Number(p.marketValue) : null,"
+    },
+    {
+      "file": "index.html",
+      "text": "p.marketValueKnown ? p.marketValue : 'Indisponível',"
+    },
+    {
+      "file": "index.html",
+      "text": "<td>${p.marketValueKnown ? fmt(p.marketValue) : '—'}</td>"
+    },
+    {
+      "file": "index.html",
+      "text": "value:(report.positionsByBucket[bucket]||[]).some(p=>!p.marketValueKnown) ? null : (report.positionsByBucket[bucket]||[]).reduce((s,p)=>s+Number(p.marketValue||0),0),"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalMarket=report.positions.some(p=>!p.marketValueKnown) ? null : report.positions.reduce((s,p)=>s+Number(p.marketValue||0),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const marketUnknownCount=report.positions.filter(p=>!p.marketValueKnown).length;"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalCurrent=marketUnknownCount ? null : report.positions.reduce((sum,p)=>sum+Number(p.marketValue||0),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const gain=totalCurrent===null ? null : totalCurrent-Number(summary.applied||0);"
+    },
+    {
+      "file": "index.html",
+      "text": "{tone:gain===null?'info':(gain>=0?'ok':'warn'), label:'Patrimônio estimado', value:totalCurrent===null?'Indisponível':fmt(totalCurrent), note:gain===null?`Cotação ausente em ${marketUnknownCount} posição(ões); custo não é valor de mercado`:`Diferença de ${gain>=0?'+':''}${fmt(gain)} (${fmtP(gainPct)})`},"
+    },
+    {
+      "file": "index.html",
+      "text": "const marketKnown=rows.every(p=>p.marketValueKnown);"
+    },
+    {
+      "file": "index.html",
+      "text": "<td class=\"irpf-right\">${p.marketValueKnown?fmt(Number(p.marketValue)||0):'—'}</td>"
+    },
+    {
+      "file": "index.html",
+      "text": "<article class=\"reports-panel\"><div class=\"reports-panel-head\"><div><h2>Renda Fixa</h2><p>Resumo da avaliação oficial.</p></div><span class=\"reports-badge\">${fixed.assets?.length||0} posições</span></div><div class=\"reports-stat-list\"><div><span>Valor atual</span><strong>${fmt(fixed.totalCurrent)}</strong></div><div><span>Total aplicado</span><strong>${fmt(fixed.totalApplied)}</strong></div><div><span>Resultado</span><strong class=\"reports-${reportsSignedTone(fixed.totalProfit)}\">${fmt(fixed.totalProfit)}</strong></div></div><div class=\"reports-next-maturity\">Próximo vencimento <strong>${nextFixed?esc(nextFixed.ticker||'Título RF'):'—'}</strong><small>${nextFixed?.due?nextFixed.due.toLocaleDateString('pt-BR'):'Nenhum vencimento futuro registrado.'}</small></div><a class=\"reports-inline-link\" href=\"#\" onclick=\"go('renda-fixa');return false\">Ver Renda Fixa</a></article>"
+    },
+    {
+      "file": "index.html",
+      "text": "const resultadoAcumulado=avaliacaoCarteira.valuationComplete ? valorAtualCarteira-liquido : null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const resultadoPct=resultadoAcumulado!==null && liquido>0 ? (resultadoAcumulado/liquido)*100 : null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const unvaluedCount = S.assets.filter(a => !assetMarketValueKnown(a)).length;"
+    },
+    {
+      "file": "index.html",
+      "text": "return { total, map, unvaluedCount, valuationComplete: unvaluedCount === 0 };"
+    },
+    {
+      "file": "index.html",
+      "text": "const {total,map,unvaluedCount}=allocationActualByType();"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"mu\" style=\"font-size:12px;line-height:1.35\">${total>0 ? `${unvaluedCount>0 ? `Avaliação parcial: ${unvaluedCount} posição(ões) sem cotação · percentuais só das avaliadas · ` : ''}Atual: ${actualPct.toFixed(1).replace('.',',')}% · Diferença: ${diff>=0?'+':''}${diff.toFixed(1).replace('.',',')}%` : 'Sem posições para comparar ainda'}</div>"
+    },
+    {
+      "file": "index.html",
+      "text": "const unrealizedModel=engine.buildPerformanceIntelligence({assets:marketAssets,externalFlows:[],income:[],realized:[]});",
+      "function": "v252CanonicalModel",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Modelo canônico: base de procedência do resultado não realizado",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "model.unrealized={result:unrealizedModel.portfolio.unrealizedResult,rows:unrealizedModel.rows,coverage:unrealizedModel.coverage};",
+      "function": "v252CanonicalModel",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Modelo canônico: base de procedência do resultado não realizado",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedTotal = codes.length === 0 ? 0 : (unknownRealized.length || perTicker.length === 0) ? null : perTicker.reduce((s, x) => s + x.r.realizedTotal, 0);",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Resultado realizado de carteira vazia = 0 (contrato EMPTY)",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const unrealized = empty ? 0 : (canonicalModel ? canonicalModel.portfolio.unrealizedResult : null);",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Resultado não realizado do detalhe = mesma fonte do chip",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const unpriced = empty ? 0 : (canonicalModel ? canonicalModel.unrealized.rows.filter(r => r.status !== 'PASS').length : perTicker.length);",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Contagem de posições sem base válida, a partir do modelo canônico",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "return { perTicker, realizedTotal, unknownRealized, sales, feesUnknown, unrealized, unpriced, empty, total: (realizedTotal !== null && unrealized !== null) ? realizedTotal + unrealized : null };",
+      "function": "rentRealizedAnalysis",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Retorno da análise com unrealized canônico, empty e total condicionado",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "index.html",
+      "text": "const realizedNote = a.empty ? 'Sem posições' : a.realizedTotal === null ? esc(reasons.join(' · ')) : `${a.sales.length} venda${a.sales.length === 1 ? '' : 's'} confirmada${a.sales.length === 1 ? '' : 's'}`;",
+      "function": "rentRealizedSectionHtml",
+      "change_type": "ADDED_LINE",
+      "commit": "mesmo commit que registra esta aprovação (SM189.79A.1 rodada 2)",
+      "justification": "Nota \"Sem posições\" para carteira vazia",
+      "authorized_contract": "Resultado não realizado: mesma fonte no chip e detalhe; procedência por origem; carteira vazia = 0; NOQUOTES indisponível sem prova"
+    },
+    {
+      "file": "scripts/qa/test-inventory-decisions.json",
+      "text": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira.",
+      "commit": "08ae127",
+      "justification": "Decisao de inventario da regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23). Linha de documentacao, nao formula nem persistencia: o guard a sinaliza por palavras do texto.",
+      "authorized_contract": "Supermissao 23 autorizou criacao de teste de regressao e decisao de inventario para a correcao de Dividendos (Matriz permanece aberta; estado de UI nao persistido)."
+    },
+    {
+      "file": "scripts/qa/test-inventory-decisions.json",
+      "text": "\"JUSTIFICATION\": \"Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira.\"",
+      "commit": "08ae127",
+      "justification": "Decisao de inventario da regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23). Linha de documentacao, nao formula nem persistencia: o guard a sinaliza por palavras do texto.",
+      "authorized_contract": "Supermissao 23 autorizou criacao de teste de regressao e decisao de inventario para a correcao de Dividendos (Matriz permanece aberta; estado de UI nao persistido)."
+    }
+  ],
+  "approvedFinancialRemovals": [
+    {
+      "file": "index.html",
+      "text": "{ indicador: 'Rentabilidade', valor: Number.isFinite(Number(portfolio.tGP)) ? pct(portfolio.tGP) : pdfDash, observacao: 'Retorno sobre o capital aplicado' },"
+    },
+    {
+      "file": "index.html",
+      "text": "{label:'Resultado percentual',value:fmtP(Number(portfolio.tGP)||0),sub:'Retorno sobre capital aplicado'},"
+    },
+    {
+      "file": "index.html",
+      "text": "{label:'Resultado percentual',value:fmtP(Number(portfolio.tGP)||0),sub:'Retorno sobre o capital aplicado'},"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalPct=Number(summary.fixed?.totalPct)||0;"
+    },
+    {
+      "file": "index.html",
+      "text": "{label:'Rentabilidade',value:fmtP(totalPct),sub:'Retorno sobre o capital aplicado'},"
+    },
+    {
+      "file": "index.html",
+      "text": "${pdfReportKpi('Resultado',fmt(portfolio.tG),fmtP(portfolio.tGP))}"
+    },
+    {
+      "file": "index.html",
+      "text": "${pdfReportKpi('Rentabilidade',fmtP(portfolio.tGP),'Retorno sobre o capital aplicado')}"
+    },
+    {
+      "file": "index.html",
+      "text": "const resultTone=Number(data.portfolio.tG)||0>0?'positive':Number(data.portfolio.tG)||0<0?'negative':'neutral';"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"reports-kpi\"><div class=\"label\">Patrimônio atual</div><div class=\"value\">${fmt(data.portfolio.tC)}</div><div class=\"sub\">Estimativa pelos ativos cadastrados</div></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"reports-kpi reports-kpi-${resultTone}\"><div class=\"label\">Resultado</div><div class=\"value\">${fmt(data.portfolio.tG)}</div><div class=\"sub\">${fmtP(data.portfolio.tGP)} sobre o aplicado</div></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "<div class=\"reports-kpi\"><div class=\"label\">Rentabilidade</div><div class=\"value\">${fmtP(data.portfolio.tGP)}</div><div class=\"sub\">Resultado sobre o capital</div></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "<div><span>Evolução</span><strong class=\"reports-${resultTone}\">${fmt(data.portfolio.tG)}</strong><small>${fmtP(data.portfolio.tGP)} sobre o aplicado</small></div>"
+    },
+    {
+      "file": "index.html",
+      "text": "const rentPct=Number(portfolio.tGP)||0;"
+    },
+    {
+      "file": "index.html",
+      "text": "summary:`Patrimônio atual ${fmt(total)} · Resultado ${fmt(profit)} · Rentabilidade ${fmtP(rentPct)}`,"
+    },
+    {
+      "file": "index.html",
+      "text": "const tC=S.assets.reduce((s,a)=>s+assetCurrentValue(a),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const tG=tC-tI,tGP=tI>0?(tG/tI)*100:0;"
+    },
+    {
+      "file": "index.html",
+      "text": "return{tI,tC,tG,tGP,mD,aD,avgDY,appliedComplete};"
+    },
+    {
+      "file": "index.html",
+      "text": "if(currentValue<=0 && unitPrice>0 && qty>0) currentValue=qty*unitPrice;"
+    },
+    {
+      "file": "index.html",
+      "text": "marketValue: current>0 ? p.qty*current : p.cost,"
+    },
+    {
+      "file": "index.html",
+      "text": "S._financialWriteQuarantined=true;"
+    },
+    {
+      "file": "index.html",
+      "text": "const serializedState=PersistenceCore.serializeStoredState(S, normalizeGoals);"
+    },
+    {
+      "file": "index.html",
+      "text": "localStorage.setItem(STOR, serializedState);"
+    },
+    {
+      "file": "index.html",
+      "text": "if(options.queueCloud!==false) queueCloudSave();"
+    },
+    {
+      "file": "index.html",
+      "text": "window.addEventListener('beforeunload',()=>{ save(); releaseEditProtection('beforeunload'); });"
+    },
+    {
+      "file": "index.html",
+      "text": "referenceValue:Number(p.marketValue)||0,"
+    },
+    {
+      "file": "index.html",
+      "text": "current:Number(p.marketValue)||0,"
+    },
+    {
+      "file": "index.html",
+      "text": "p.marketValue,"
+    },
+    {
+      "file": "index.html",
+      "text": "<td>${fmt(p.marketValue)}</td>"
+    },
+    {
+      "file": "index.html",
+      "text": "value:(report.positionsByBucket[bucket]||[]).reduce((s,p)=>s+Number(p.marketValue||0),0),"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalMarket=report.positions.reduce((s,p)=>s+Number(p.marketValue||0),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const totalCurrent=report.positions.reduce((sum,p)=>sum+Number(p.marketValue||0),0);"
+    },
+    {
+      "file": "index.html",
+      "text": "const gain=totalCurrent-Number(summary.applied||0);"
+    },
+    {
+      "file": "index.html",
+      "text": "{tone:gain>=0?'ok':'warn', label:'Patrimônio estimado', value:fmt(totalCurrent), note:`Diferença de ${gain>=0?'+':''}${fmt(gain)} (${fmtP(gainPct)})`},"
+    },
+    {
+      "file": "index.html",
+      "text": "<td class=\"irpf-right\">${Number(p.marketValue)>0?fmt(Number(p.marketValue)||0):'—'}</td>"
+    },
+    {
+      "file": "index.html",
+      "text": "<article class=\"reports-panel\"><div class=\"reports-panel-head\"><div><h2>Renda Fixa</h2><p>Resumo da avaliação oficial.</p></div><span class=\"reports-badge\">${fixed.assets?.length||0} posições</span></div><div class=\"reports-stat-list\"><div><span>Valor atual</span><strong>${fmt(fixed.totalCurrent)}</strong></div><div><span>Total aplicado</span><strong>${fmt(fixed.totalApplied)}</strong></div><div><span>Resultado</span><strong class=\"reports-${Number(fixed.totalProfit)||0>=0?'positive':'negative'}\">${fmt(fixed.totalProfit)}</strong></div></div><div class=\"reports-next-maturity\">Próximo vencimento <strong>${nextFixed?esc(nextFixed.ticker||'Título RF'):'—'}</strong><small>${nextFixed?.due?nextFixed.due.toLocaleDateString('pt-BR'):'Nenhum vencimento futuro registrado.'}</small></div><a class=\"reports-inline-link\" href=\"#\" onclick=\"go('renda-fixa');return false\">Ver Renda Fixa</a></article>"
+    },
+    {
+      "file": "index.html",
+      "text": "const resultadoAcumulado=valorAtualCarteira-liquido;"
+    },
+    {
+      "file": "index.html",
+      "text": "const resultadoPct=liquido>0 ? (resultadoAcumulado/liquido)*100 : null;"
+    },
+    {
+      "file": "index.html",
+      "text": "const {total,map}=allocationActualByType();"
+    }
+  ],
+  "approvedAssertionLoss": {
+    "tests/replace-dividends-integrity.test.js": "Teste aposentado por 806527f: replace_dividends.py não existe no código nem no histórico; ver docs/ai/TEST_RETIREMENTS.md. Status é RETIRED, nunca PASS."
+  },
+  "approvedProtectedChanges": {
+    "modern/src/host.tsx": {
+      "sha256": "4e3c3be9b2f8024d0fc2caecc5e7d530101e314f9b26d57a61d9fa27431cbc04",
+      "diffSha256": "1f216f031088e518d96d433fd1ea25a9ea8f1a4c23b6e05606198905855cc6f8",
+      "commit": "1451839",
+      "reviewedBy": "owner autorizou a revisao (SM189.79A.3 Supermissao 21); revisao individual por Codex",
+      "justification": "Diff de 1827 bytes restrito a isSyntheticTest: parametro em resolveHostOriginMode e createHostDiagnosticsFactory, lido de window.__LOCAL_TEST_MODE__ (true somente com testMode=1 em loopback ou preview QA confiavel). Efeito: apenas originMode/originLabel de diagnostico passa a demo-source em modo de teste. Sem alteracao de formulas, persistencia, gravacao, Firebase ou bootstrap de producao; consumidores (reportsRefreshController, legacy integrations) nao ramificam o comportamento por esse modo."
+    }
+  }
+}

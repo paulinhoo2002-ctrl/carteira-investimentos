@@ -16,12 +16,16 @@ function oracleRfValues(a){
   const fixedInitial=Number(a?.fixed_initial_value)||0;
   const fixedCurrent=Number(a?.fixed_current_value)||0;
   const fixedGross=Number(a?.fixed_gross_value)||0;
-  const applied=appliedRaw>0 ? appliedRaw : fixedInitial>0 ? fixedInitial : qty*avg;
+  const explicitApplied=[a?.rf_applied_value,a?.fixed_initial_value,a?.appliedValue,a?.initialValue]
+    .find(value=>value!==undefined&&value!==null&&String(value).trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0);
+  const hasQty= a?.qty!==undefined&&a?.qty!==null&&String(a.qty).trim()!==''&&Number.isFinite(Number(a.qty));
+  const hasAvg= a?.avg_price!==undefined&&a?.avg_price!==null&&String(a.avg_price).trim()!==''&&Number.isFinite(Number(a.avg_price));
+  const applied=explicitApplied!==undefined ? Number(explicitApplied) : (hasQty&&hasAvg&&Number(a.qty)>=0&&Number(a.avg_price)>=0 ? qty*avg : null);
   const liquidCandidate=liquidRaw>0 ? liquidRaw : fixedCurrent>0 ? fixedCurrent : currentStored>0 ? currentStored : 0;
   const grossCandidate=grossRaw>0 ? grossRaw : fixedGross>0 ? fixedGross : 0;
   const current=liquidCandidate>0 ? liquidCandidate : grossCandidate>0 ? grossCandidate : (applied>0 ? applied : null);
   const hasExplicitCurrent=liquidCandidate>0 || grossCandidate>0 || fixedCurrent>0 || (currentStored>0 && Math.abs(currentStored-applied) > 0.0001);
-  const derivedProfit=Number.isFinite(current) && applied>0 ? current-applied : null;
+  const derivedProfit=Number.isFinite(current) && Number.isFinite(applied) && applied>0 ? current-applied : null;
   const hasManualProfit=manualProfitRaw!==undefined && manualProfitRaw!==null && String(manualProfitRaw).trim()!=='' && manualProfitSource!=='derived';
   const profit=hasManualProfit ? Number(manualProfitRaw)||0 : derivedProfit;
   const rentab=(Number.isFinite(profit) && applied>0) ? (profit/applied)*100 : null;
@@ -38,7 +42,15 @@ function configureDefaults(){
 }
 
 function refAppliedValue(a){
-  return defaultIsRendaFixaAsset(a) ? oracleRfValues(a).applied : (Number(a?.qty)||0) * (Number(a?.avg_price)||0);
+  if(defaultIsRendaFixaAsset(a)) return oracleRfValues(a).applied;
+  if(a?.avg_manual===true&&a?.manualCostBasis?.mode==='MANUAL'&&a.manualCostBasis?.current?.status!=='CURRENT') return null;
+  const hasNumber=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isFinite(Number(value));
+  if(!hasNumber(a?.qty)) return null;
+  const quantity=Number(a.qty);
+  if(quantity===0) return 0;
+  if(quantity<0||!hasNumber(a?.avg_price)||Number(a.avg_price)<0) return null;
+  const applied=quantity*Number(a.avg_price);
+  return Number.isFinite(applied)?applied:null;
 }
 
 function refCurrentValue(a){
@@ -53,9 +65,10 @@ function refJurosValue(a){
 
 function refRentabPct(a){
   if(!defaultIsRendaFixaAsset(a)){
-    const avg=Number(a?.avg_price)||0;
+    const applied=refAppliedValue(a),qty=Number(a?.qty);
+    const avg=Number.isFinite(applied)&&Number.isFinite(qty)&&qty>0?applied/qty:null;
     const current=Number(a?.current_price)||0;
-    return avg>0 && current>0 ? ((current-avg)/avg)*100 : null;
+    return Number.isFinite(avg)&&avg>0&&current>0 ? ((current-avg)/avg)*100 : null;
   }
   const v=oracleRfValues(a);
   return Number.isFinite(v.rentab) ? v.rentab : null;
@@ -134,6 +147,25 @@ describe('FinanceCore', () => {
       test('mantÃ©m a mesma fÃ³rmula para ETF', () => {
         const asset = { type: 'ETF', qty: 1.75, avg_price: 19.2 };
         assert.equal(FinanceCore.assetAppliedValue(asset), 33.6);
+      });
+      test('does not turn missing cost basis into zero', () => {
+        assert.equal(FinanceCore.assetAppliedValue({ type: 'Ação', qty: 5 }), null);
+        assert.equal(FinanceCore.assetAppliedValue({ type: 'Ação', qty: 5, avg_price: null }), null);
+        assert.equal(FinanceCore.assetAppliedValue({ type: 'Ação', qty: 5, avg_price: 0 }), 0);
+        assert.equal(FinanceCore.assetAppliedValue({ type: 'Ação', qty: 0 }), 0);
+        assert.equal(FinanceCore.assetAppliedValue({ type: 'Renda Fixa' }), null);
+        assert.equal(FinanceCore.assetAppliedValue({ type: 'Renda Fixa', rf_applied_value: 0 }), 0);
+      });
+      test('manual basis pending never reuses stale cost or return', () => {
+        const asset={type:'Ação',qty:10,avg_price:12,current_price:15,avg_manual:true,manualCostBasis:{mode:'MANUAL',current:{status:'PENDING'}}};
+        assert.equal(FinanceCore.assetAppliedValue(asset),null);
+        assert.equal(FinanceCore.assetCurrentValue(asset),150);
+        assert.equal(FinanceCore.assetRentabPct(asset),null);
+      });
+      test('default fixed-income adapter preserves missing principal as unknown', () => {
+        FinanceCore.configure({isRendaFixaAsset:defaultIsRendaFixaAsset});
+        assert.equal(FinanceCore.assetAppliedValue({type:'Renda Fixa'}),null);
+        assert.equal(FinanceCore.assetAppliedValue({type:'Renda Fixa',rf_applied_value:0}),0);
       });
     });
 

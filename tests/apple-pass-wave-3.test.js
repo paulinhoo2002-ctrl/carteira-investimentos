@@ -16,17 +16,17 @@ test('Wave 3 exposes contextual busy states for targeted async operations', () =
   assert.match(html, /Validando\.\.\./);
 });
 
-test('Wave 3 blocks duplicate submissions and restores controls', () => {
+test('Wave 3 blocks duplicate submissions on active flows and keeps owner-only access immutable', () => {
   assert.match(html, /if\(FB\.syncInFlight\)/);
   assert.match(html, /if\(S\.pdfBusy\) return/);
   assert.match(html, /if\(resetPortfolio\._inFlight\) return/);
-  assert.match(html, /FB\.securitySaving=true/);
-  assert.match(html, /button\.disabled=false/);
   assert.match(html, /S\.pdfBusy=false/);
+  assert.match(html, /Acesso exclusivo do propriet.rio/);
+  assert.doesNotMatch(html, /FB\.securitySaving|saveAccessSettings\s*\(/);
 });
 
 test('Wave 3 preserves contextual accessibility feedback', () => {
-  assert.match(html, /aria-busy="\$\{S\.qInFlight\?'true':'false'\}"/);
+  assert.match(html, /aria-busy="\$\{S\.quickMovementSaving\?'true':'false'\}"/);
   assert.match(html, /aria-busy="\$\{S\.pdfBusy\?'true':'false'\}"/);
   assert.match(html, /aria-busy="\$\{state\.status==='loading'\?'true':'false'\}"/);
   assert.match(html, /role="status" aria-live="polite"/);

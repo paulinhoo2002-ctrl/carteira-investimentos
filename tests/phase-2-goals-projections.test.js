@@ -6,7 +6,7 @@ const test = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('goals keep the official projection helper and disclose its assumptions', () => {
-  assert.match(source, /const metaPatTime=estimateGoalMonths\(tC,metaPatValor,metaPatAporte,metaPatVar\)/);
+  assert.match(source, /const metaPatTime=metaPatMetrics\.hasCurrent\?estimateGoalMonths\(metaPatMetrics\.current,metaPatValor,metaPatAporte,metaPatVar\):null/);
   assert.match(source, /Prazo estimado com aporte mensal/);
   assert.match(source, /simulação baseada nas premissas cadastradas/);
 });

@@ -4,6 +4,7 @@ const http = require('node:http');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const test = require('node:test');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 function browserPath() {
   return [process.env.CHROME_PATH, 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe']
@@ -30,7 +31,7 @@ for (const [width, height] of [[390, 844], [430, 932], [768, 1024], [1366, 768],
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(harness.url, { waitUntil: 'networkidle' });
-      await page.evaluate(() => go('settings'));
+      await navigateToVisibleRoute(page, 'settings');
       await page.waitForSelector('.premium-settings-page');
       const result = await page.evaluate(() => {
         const nav = document.querySelector('#investBottomNav');
@@ -94,8 +95,7 @@ test('settings tab is navigable from sidebar', async () => {
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(harness.url, { waitUntil: 'networkidle' });
-    const tabBtn = page.locator('button.tab', { hasText: 'Configurações' }).first();
-    await tabBtn.click();
+    await navigateToVisibleRoute(page, 'settings');
     await page.waitForSelector('.premium-settings-page');
     const active = await page.evaluate(() => S.tab);
     assert.equal(active, 'settings', 'S.tab deve ser settings apos clicar na aba');
@@ -114,7 +114,7 @@ test('theme toggle works from settings page', async () => {
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(harness.url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => go('settings'));
+    await navigateToVisibleRoute(page, 'settings');
     await page.waitForSelector('.premium-settings-page');
     const beforeTheme = await page.evaluate(() => THEME);
     await page.evaluate(() => toggleTheme());

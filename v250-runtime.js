@@ -18,7 +18,7 @@
     element.id = STATUS_ID;
     element.setAttribute('role', 'status');
     element.setAttribute('aria-live', 'polite');
-    element.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;display:none;max-width:min(420px,calc(100vw - 24px));padding:9px 12px;border:1px solid #7c5b13;border-radius:10px;background:#241b08;color:#fde68a;font:700 12px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+    element.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;pointer-events:none;display:none;max-width:min(420px,calc(100vw - 24px));padding:9px 12px;border:1px solid #7c5b13;border-radius:10px;background:#241b08;color:#fde68a;font:700 12px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)';
     document.body.appendChild(element);
     return element;
   }

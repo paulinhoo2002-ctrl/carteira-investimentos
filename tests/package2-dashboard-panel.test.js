@@ -101,7 +101,7 @@ test('package2 total card is omitted when the dashboard status strip carries the
 test('package2 panel renders nothing when summary absent (first-fold preserved)', () => {
   const html = renderPanel({ package2: null });
   // Base KPI cards always render
-  assert.match(html, /Patrimônio atual/);
+  assert.match(html, /Valor das posições/);
   assert.match(html, /Recebido no mês/);
   assert.match(html, /Resultado da posição/);
   // no certified numbers leak
@@ -122,7 +122,7 @@ test('package2 panel hides values in hidden-value mode', () => {
 test('package2 panel renders nothing for malformed summary (no empty cards)', () => {
   const html = renderPanel({ package2: { current_result_summary: {}, income_summary: {} } });
   // Base KPI cards always render (dashboard not suppressed)
-  assert.match(html, /Patrimônio atual/);
+  assert.match(html, /Valor das posições/);
   assert.match(html, /Recebido no mês/);
   assert.match(html, /Resultado da posição/);
   // Package2-specific cards absent when aggregates are empty

@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const test = require('node:test');
+const { applyRichFixture } = require('./helpers/fp-rich-fixture');
+const { FROZEN_NOW } = require('./helpers/fase1-snapshot');
 
 function resolveBrowser() {
   return [
@@ -98,24 +100,31 @@ for (const vp of [{ w: 390, h: 844 }, { w: 430, h: 932 }]) {
       const errors = [];
       page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
       page.on('pageerror', err => errors.push(err.message));
-      await page.goto(h.url, { waitUntil: 'networkidle' });
+      // O gráfico mensal vive no modo "Evolução" (timeline); a visão geral não o renderiza.
+      // A fixture rica fornece meses com dados (sem ela há poucos pontos).
+      await page.goto(`${h.url}${h.url.includes('?') ? '&' : '?'}testMode=1`, { waitUntil: 'networkidle' });
+      await applyRichFixture(page, new Date(FROZEN_NOW));
       await page.evaluate(() => go('dividendos'));
+      await page.evaluate(() => setDividendViewMode('timeline'));
       await page.waitForFunction(() => document.querySelector('.dividend-evolution-chart') !== null, { timeout: 5000 });
       const proof = await page.evaluate(() => {
         const svg = document.querySelector('.dividend-evolution-chart');
         const rect = svg.getBoundingClientRect();
         const points = [...svg.querySelectorAll('.chart-data-point')].map(point => point.getBoundingClientRect());
-        const labels = [...svg.querySelectorAll('text')].filter(text => !text.textContent.includes('R$'));
+        const texts = [...svg.querySelectorAll('text')].map(text => text.textContent.trim());
         return {
           points: points.length,
-          labels: labels.length,
+          // lineChart rotula o eixo a cada 2 meses em gráfico normal (labelStep); Jan e Dez precisam aparecer.
+          firstMonthLabel: texts.includes('Jan'),
+          lastMonthLabel: texts.includes('Dez'),
           firstVisible: points[0].left >= rect.left && points[0].right <= rect.right,
           lastVisible: points.at(-1).left >= rect.left && points.at(-1).right <= rect.right,
           withinViewport: rect.left >= 0 && rect.right <= window.innerWidth,
         };
       });
       assert.equal(proof.points >= 12, true);
-      assert.equal(proof.labels, 12);
+      assert.equal(proof.firstMonthLabel, true, 'eixo sem rótulo de Jan');
+      assert.equal(proof.lastMonthLabel, true, 'eixo sem rótulo de Dez');
       assert.equal(proof.firstVisible, true);
       assert.equal(proof.lastVisible, true);
       assert.equal(proof.withinViewport, true);
@@ -154,8 +163,9 @@ test(`dividends overview monthly progressive disclosure - ${vp.label}`, async ()
       // O overview canônico mantém o histórico principal visível; no mobile,
       // somente a tabela pode rolar internamente quando necessário.
       const historyVisible = await page.evaluate(() => {
-        const history = document.querySelector('.div-premium .canon-div-history');
-        return Boolean(history && history.getBoundingClientRect().height > 0);
+        // SM189.72-B4: o histórico é recolhível; o cabeçalho "Histórico de Proventos" deve estar visível.
+        const heading = [...document.querySelectorAll('.div-premium .div-monthly-title, .div-premium .dividend-history-heading')].find(h => /Histórico/.test(h.textContent));
+        return Boolean(heading && heading.getBoundingClientRect().height > 0);
       });
       assert.equal(historyVisible, true, `Historico mensal ausente em ${vp.label}`);
 

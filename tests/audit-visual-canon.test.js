@@ -61,7 +61,7 @@ test('Auditoria identifica somente o destino atual, sem ativar Relatórios', () 
 
 test('filtros secundários permanecem disponíveis em disclosure progressivo', () => {
   assert.match(source, /function clearDataQualityFilters\(\)/);
-  assert.match(source, /<details class="data-quality-more-filters">/);
+  assert.match(source, /<details class="data-quality-more-filters"[^>]*>/);
   assert.match(source, /data-quality-more-filters-body/);
   assert.match(source, /activeFilterCount/);
 });
@@ -71,4 +71,13 @@ test('fila prioritária reduz exposição mobile sem alterar os cinco findings',
   assert.match(source, /toggleDataQualityPriorities\(\)/);
   assert.match(source, /Ver mais \$\{hiddenPriorityCount\}/);
   assert.match(source, /const prioritySet=new Set\(priorityIssues\)/);
+});
+
+test('contador de cotações não atualiza dentro de região viva', () => {
+  const start = source.indexOf('<span role="status" aria-live="polite" aria-atomic="true" aria-busy=');
+  const end = source.indexOf('</span>', start);
+  const status = start >= 0 && end > start ? source.slice(start, end) : '';
+  assert.match(status, /Atualizando cotações/);
+  assert.doesNotMatch(status, /cd-span|Cotações/);
+  assert.match(source, /Cotações \$\{lu\} · <span id="cd-span">\$\{S\.cd\}<\/span>s/);
 });

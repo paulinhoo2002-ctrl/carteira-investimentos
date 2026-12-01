@@ -4,6 +4,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
 const chrome = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
@@ -97,7 +98,8 @@ test('V292 D1 Dividendos stays usable across approved viewport sizes and themes'
         const layout = await page.evaluate(() => {
           const tabs = [...document.querySelectorAll('.div-premium-tabs > .div-premium-tab')];
           const title = document.querySelector('#dividends-page-title');
-          const action = document.querySelector('.div-premium-canon-actions .btn.bp');
+          // Ação primária visível: no celular o cabeçalho oculta as ações e expõe '+ Provento' (fp-mobile-actions).
+          const action = [...document.querySelectorAll('.div-premium-canon-actions .btn.bp')].find(el => el.getBoundingClientRect().height > 0);
           const metrics = element => {
             const rect = element.getBoundingClientRect();
             return { width: rect.width, height: rect.height, font: Number.parseFloat(getComputedStyle(element).fontSize) };
@@ -124,7 +126,7 @@ test('V292 D1 Dividendos stays usable across approved viewport sizes and themes'
 
 test('V292 D2 Rentabilidade leads with result, period, benchmark basis, coverage, then chart', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
-    await page.locator('.tabs-desktop button.tab[aria-label="Rentabilidade"]').click();
+    await navigateToVisibleRoute(page, 'rentabilidade');
     const route = page.locator('.rent-premium');
     await route.waitFor({ state: 'attached' }).catch(async () => {
       const state = await page.evaluate(() => ({ tab: S.tab, root: document.getElementById('root')?.innerText.slice(0, 300) || '', renderError:(()=>{try{rentabilidadeTab();return ''}catch(error){return error.stack}})() }));
@@ -158,7 +160,7 @@ test('V292 D2 Rentabilidade leads with result, period, benchmark basis, coverage
       `Evolution must visually precede secondary details: ${JSON.stringify(visualOrder)}`);
     assert.match(order[2].text, /fonte\/série histórica indisponível/);
     assert.match(order[2].text, /taxa fixa não é série datada/);
-    assert.match(order[3].text, /UNKNOWN|indisponível|parcial|completa/i);
+    assert.match(order[3].text, /UNKNOWN|indisponível|desconhecida|parcial|completa/i);
     assert.match(order[4].text, /Sem série histórica certificada|rent-performance-chart/);
     assert.match(await route.locator('.rent-primary-result').innerText(), /Indisponível/);
     await route.locator('.rent-secondary-disclosure > summary').click();
@@ -170,7 +172,7 @@ test('V292 D2 Rentabilidade leads with result, period, benchmark basis, coverage
 
 test('V292 D2 Rentabilidade stays readable across approved viewport sizes and themes', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
-    await page.locator('.tabs-desktop button.tab[aria-label="Rentabilidade"]').click();
+    await navigateToVisibleRoute(page, 'rentabilidade');
     const viewports = [[390,844],[430,932],[768,1024],[1366,768],[1440,900],[1536,864],[1920,1080]];
     for (const [width,height] of viewports) {
       await page.setViewportSize({ width, height });

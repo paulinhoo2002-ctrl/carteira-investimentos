@@ -53,3 +53,7 @@ Never publish private visual references or local filesystem inventories.
 - Source backup: `scripts/backup/` (fail-closed policy; private destination is
   configured locally).
 - Maintenance: `scripts/maintenance/`.
+
+## Memória técnica permanente
+
+- Mapa canônico por tema (padrões de design, dispositivos, QA, financeiro e segurança): `CANONICAL_MAP.md`.

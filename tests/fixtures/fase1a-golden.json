@@ -2,56 +2,30 @@
  "meta": {
   "purpose": "Valores esperados dos indicadores financeiros, obtidos da referência de produção (não da árvore atual).",
   "baselineRef": "origin/main",
-  "baselineSha": "f8fef82313681c60ef641e56a9eb75b24526940b",
+  "baselineSha": "28d43c71b4b28ac4415bba5031bb939f666d00c4",
   "frozenNow": "2026-11-08T15:00:00.000Z",
   "fixtures": [
    "tests/helpers/fp-rich-fixture.js",
    "tests/helpers/v17-fin-fixture.js (títulos de RF)"
   ],
   "dataPolicy": "Dados 100% sintéticos (tickers QA*). Nenhum dado real.",
-  "regenerate": "node scripts/qa/fase1a-golden.js --baseline origin/main"
+  "regenerate": "node scripts/qa/fase1a-golden.js --baseline origin/main",
+  "previousBaselineSha": "f8fef82313681c60ef641e56a9eb75b24526940b",
+  "reviewMission": "SM189.77M",
+  "noquotesFixture": "SM189.77M: S.quotes, current_price, current_value e fixed_current_value removidos da renda variável"
  },
  "intentionalDifferences": [
   {
-   "id": "F-01",
-   "area": "ativos (estado parcial)",
-   "description": "Total investido passa a aparecer quando o capital aplicado é completo, mesmo com valor atual incompleto (regra de produto aprovada); a referência mostrava \"—\". Valor atual, resultado e rentabilidade seguem indisponíveis.",
-   "tokenAdditions": [
+   "id": "SM189.77F",
+   "area": "relatórios (proventos sem histórico)",
+   "description": "Proventos no período sem registros e cobertura 0/12 deixam de mostrar R$ 0,00 e passam a mostrar \"—\" (Sem histórico comprovado), nos KPI e no painel Renda e proventos. Zero continua permitido apenas com cobertura completa. Coberto por tests/sm189-77f-income-coverage.browser.test.js.",
+   "tokenChanges": [
     {
-     "state": "partial",
-     "route": "ativos",
-     "tokens": [
-      "$95.982,00"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "SM189.37",
-   "area": "renda fixa",
-   "description": "Fila de conferência volta a exibir valores atuais já registrados; acrescenta apenas valores sintéticos repetidos visualmente, sem alterar cálculo ou persistência.",
-   "tokenAdditions": [
-    {
-     "state": "rich",
-     "route": "renda-fixa",
-     "tokens": [
-      "$19.620,00"
-     ]
-    },
-    {
-     "state": "partial",
-     "route": "renda-fixa",
-     "tokens": [
-      "$2.310,00",
-      "$6.420,00"
-     ]
-    },
-    {
-     "state": "noquotes",
-     "route": "renda-fixa",
-     "tokens": [
-      "$19.620,00"
-     ]
+     "state": "empty",
+     "route": "relatorios",
+     "token": "$0,00",
+     "from": 17,
+     "to": 15
     }
    ]
   },
@@ -64,7 +38,260 @@
    "id": "V19/V20",
    "area": "dashboard, dividendos",
    "description": "Novos painéis e reorganização da V19/V20 (Valor investido, lançamentos recentes, Recebido no ano); o golden compara só os indicadores comparáveis (cx(), 3 cartões do Dashboard, KPIs e ranking de Dividendos) e as 11 telas sem mudança numérica."
-  }
+  },
+  {
+   "id": "SM189.60",
+   "area": "relatórios",
+   "description": "O KPI separado de Rentabilidade foi removido por duplicar o percentual já exibido no subtítulo de Resultado. Uma ocorrência redundante deixa de aparecer; o mesmo percentual e todos os demais valores continuam visíveis.",
+   "tokenChanges": [
+    {
+     "state": "rich",
+     "route": "relatorios",
+     "token": "%+5.87%",
+     "from": 3,
+     "to": 2
+    },
+    {
+     "state": "partial",
+     "route": "relatorios",
+     "token": "%+5.02%",
+     "from": 3,
+     "to": 2
+    },
+    {
+     "state": "empty",
+     "route": "relatorios",
+     "token": "%+0.00%",
+     "from": 3,
+     "to": 2
+    }
+   ]
+  },
+  {
+   "id": "SM189.64-A3",
+   "area": "relatórios",
+   "description": "Capital aplicado zero (sem denominador válido) deixa de mostrar +0,00% como rentabilidade: o percentual vira '—' nos subtítulos de Resultado e Evolução, sem alterar o valor monetário. A referência de produção tinha +0,00% nesses dois pontos, valor que não era um zero financeiro confirmado. Nos estados com capital positivo nada muda.",
+   "tokenChanges": [
+    {
+     "state": "empty",
+     "route": "relatorios",
+     "token": "%+0.00%",
+     "from": 2,
+     "to": 0
+    }
+   ]
+  },
+  {
+   "id": "SM189.77B",
+   "area": "rentabilidade",
+   "description": "Seção Resultado por venda: resultado não realizado (posições com cotação conhecida) e resultado total quando há cobertura. Acréscimos verificados: R$ 4.575,00 = resultado não realizado das posições (tG da referência = tC 82.557 − tI 77.982, sem vendas na fixture; igual ao lucro/prejuízo de Ativos). R$ 0,00 no estado vazio = resultado não realizado de zero posições. Resultado realizado e total permanecem indisponíveis sem cobertura ou sem histórico carregado; nenhum valor desconhecido é tratado como zero.",
+   "tokenAdditions": [
+    {
+     "state": "rich",
+     "route": "rentabilidade",
+     "tokens": [
+      "$4.575,00"
+     ]
+    },
+    {
+     "state": "empty",
+     "route": "rentabilidade",
+     "tokens": [
+      "$0,00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SM189.77M-NOQUOTE",
+   "area": "fixture noquotes e cx() parcial (renda variável sem cotação)",
+   "description": "Fixture noquotes passa a remover toda cotação de renda variável (SM189.77M). Com cotação ausente, cx() mostra o resultado somente sobre a base avaliada (R$ 1.620,00 · +9,00%) e não converte posições sem cotação em perda de R$ -58.362,00 (-74,84%) da referência. Contrato: UNKNOWN != ZERO, PARTIAL != COMPLETE (SM189.77I). Testes: tests/sm189-77i-valuation.browser.test.js.",
+   "valueOverrides": [
+    {
+     "state": "noquotes",
+     "section": "portfolio",
+     "key": "tG",
+     "value": 1620
+    },
+    {
+     "state": "noquotes",
+     "section": "portfolio",
+     "key": "tGP",
+     "value": 9
+    },
+    {
+     "state": "noquotes",
+     "section": "dashboardCards",
+     "key": "Resultado da posição",
+     "value": "—"
+    }
+   ],
+   "tokenChanges": [
+    {
+     "state": "noquotes",
+     "route": "relatorios",
+     "token": "$58.362,00",
+     "from": 3,
+     "to": 0
+    },
+    {
+     "state": "noquotes",
+     "route": "relatorios",
+     "token": "%-74.84%",
+     "from": 3,
+     "to": 0
+    },
+    {
+     "state": "noquotes",
+     "route": "relatorios",
+     "token": "$1.620,00",
+     "from": 1,
+     "to": 4
+    },
+    {
+     "state": "noquotes",
+     "route": "relatorios",
+     "token": "%+9.00%",
+     "from": 0,
+     "to": 2
+    }
+   ]
+  },
+  {
+   "id": "SM189.77M-DASHBOARD-VALOR",
+   "area": "dashboard (cartão Valor das posições)",
+   "description": "Cartão 'Valor das posições' existe na versão atual (rótulo SM189.77C, layout V19/V20) e não na referência; o valor vem de cx(): R$ 82.557,00 com cotação completa, '—' com avaliação parcial ou ausente. Testes: tests/sm189-77i-valuation.browser.test.js (KPI 'Valor das posições').",
+   "valueOverrides": [
+    {
+     "state": "rich",
+     "section": "dashboardCards",
+     "key": "Valor das posições",
+     "value": "R$ 82.557,00"
+    },
+    {
+     "state": "partial",
+     "section": "dashboardCards",
+     "key": "Valor das posições",
+     "value": "—"
+    },
+    {
+     "state": "noquotes",
+     "section": "dashboardCards",
+     "key": "Valor das posições",
+     "value": "—"
+    },
+    {
+     "state": "empty",
+     "section": "dashboardCards",
+     "key": "Valor das posições",
+     "value": "—"
+    }
+   ]
+  },
+  {
+   "id": "SM189.77L-IRPF",
+   "area": "IRPF informativo (valor de mercado sem cotação)",
+   "description": "Sem cotação válida, o IRPF deixa de tratar o custo de aquisição como valor de mercado: as colunas 'Ref.' e 'Valor de mercado' mostram '—'. Custo fiscal e regras tributárias não mudam. Testes: tests/sm189-77l-irpf-informational.browser.test.js. Com o custo tratado como valor de mercado, o resultado estimado aparecia como R$ 0,00 e +0,00% (zero fabricado); agora fica indisponível.",
+   "tokenChanges": [
+    {
+     "state": "noquotes",
+     "route": "irpf",
+     "token": "$1.657,50",
+     "from": 2,
+     "to": 1
+    },
+    {
+     "state": "noquotes",
+     "route": "irpf",
+     "token": "$1.704,00",
+     "from": 2,
+     "to": 1
+    },
+    {
+     "state": "noquotes",
+     "route": "irpf",
+     "token": "$4.135,50",
+     "from": 4,
+     "to": 2
+    },
+    {
+     "state": "noquotes",
+     "route": "irpf",
+     "token": "$774,00",
+     "from": 2,
+     "to": 1
+    },
+    {
+     "state": "noquotes",
+     "route": "irpf",
+     "token": "$0,00",
+     "from": 59,
+     "to": 58
+    },
+    {
+     "state": "noquotes",
+     "route": "irpf",
+     "token": "%+0.00%",
+     "from": 1,
+     "to": 0
+    }
+   ]
+  },
+ {
+  "id": "SM189.79A1-RENT-UNREALIZED",
+  "area": "rentabilidade (resultado não realizado e resultado por venda)",
+  "description": "Resultado não realizado do chip e do detalhe usa o mesmo modelo canônico, com procedência de preço comprovada. Partial mostra R$ 4.815,00 nos dois (13 posições com base válida, RF pelo motor). Empty mostra resultado zero e Sem posições. Noquotes deixa de somar preço armazenado sem procedência. Patrimônio, cobertura geral e demais indicadores não mudam.",
+  "registro": [
+   {
+    "ROUTE": "rentabilidade",
+    "FIXTURE": "partial",
+    "INDICATOR": "Resultado não realizado (chip e detalhe)",
+    "BEFORE": "chip R$ 4.815,00 · detalhe Indisponível",
+    "AFTER": "chip R$ 4.815,00 · detalhe R$ 4.815,00",
+    "EXPECTED": "R$ 4.815,00 nos dois consumidores",
+    "FINANCIAL_REASON": "RF valorada pelo motor de RF e renda variável com cotação comprovada",
+    "AUTHORIZED_DIFFERENCE": "R$ 4.815,00 aparece também no detalhamento"
+   },
+   {
+    "ROUTE": "rentabilidade",
+    "FIXTURE": "empty",
+    "INDICATOR": "Resultado realizado, não realizado e total",
+    "BEFORE": "chip Indisponível; detalhe não realizado R$ 0,00 sem rótulo de posições",
+    "AFTER": "chip R$ 0,00 · Sem posições; detalhe não realizado R$ 0,00 · Sem posições; realizado e total R$ 0,00",
+    "EXPECTED": "Resultado zero e apresentação Sem posições",
+    "FINANCIAL_REASON": "Carteira sem posições: zero numérico conhecido",
+    "AUTHORIZED_DIFFERENCE": "Três tokens R$ 0,00 adicionais na seção de resultado"
+   },
+   {
+    "ROUTE": "rentabilidade",
+    "FIXTURE": "noquotes",
+    "INDICATOR": "Resultado não realizado (chip)",
+    "BEFORE": "R$ 4.575,00",
+    "AFTER": "Indisponível",
+    "EXPECTED": "Indisponível quando faltar procedência válida; RF legítima preservada",
+    "FINANCIAL_REASON": "Preço armazenado sem origem comprovada não é preço conhecido",
+    "AUTHORIZED_DIFFERENCE": "Token $4.575,00 removido de rentabilidade; patrimônio e demais indicadores preservados (ver DEFEITO-PATRIMONIO)"
+   }
+  ],
+  "tokenAdditions": [
+   {
+    "state": "partial",
+    "route": "rentabilidade",
+    "tokens": [
+     "$4.815,00"
+    ]
+   },
+   {
+    "state": "empty",
+    "route": "rentabilidade",
+    "tokens": [
+     "$0,00",
+     "$0,00",
+     "$0,00"
+    ]
+   }
+  ]
+ }
  ],
  "expected": {
   "rich": {
@@ -76,7 +303,7 @@
     "appliedComplete": true
    },
    "dashboardCards": {
-    "Patrimônio atual": "R$ 82.557,00",
+    "Valor das posições": null,
     "Recebido no mês": "R$ 312,45",
     "Resultado da posição": "+ R$ 4.575,00 · +5.87%"
    },
@@ -340,6 +567,7 @@
      "$18.000,00",
      "$18.000,00",
      "$18.000,00",
+     "$19.620,00",
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
@@ -606,7 +834,7 @@
     "appliedComplete": true
    },
    "dashboardCards": {
-    "Patrimônio atual": "—",
+    "Valor das posições": null,
     "Recebido no mês": "R$ 312,45",
     "Resultado da posição": "—"
    },
@@ -675,6 +903,7 @@
      "$77,40",
      "$8.000,00",
      "$82,20",
+     "$95.982,00",
      "$98,10",
      "%+0.00%",
      "%+10.42%",
@@ -885,6 +1114,7 @@
      "$2.310,00",
      "$2.310,00",
      "$2.310,00",
+     "$2.310,00",
      "$20.440,00",
      "$21.980,00",
      "$29.860,00",
@@ -910,6 +1140,7 @@
      "$5.000,00",
      "$6.000,00",
      "$6.000,00",
+     "$6.420,00",
      "$6.420,00",
      "$6.420,00",
      "$6.420,00",
@@ -1162,109 +1393,57 @@
   },
   "noquotes": {
    "portfolio": {
-    "tC": 82557,
+    "tC": 19620,
     "tI": 77982,
-    "tG": 4575,
-    "tGP": 5.866738478110333,
+    "tG": -58362,
+    "tGP": -74.8403477725629,
     "appliedComplete": true
    },
    "dashboardCards": {
-    "Patrimônio atual": "R$ 82.557,00",
+    "Valor das posições": null,
     "Recebido no mês": "R$ 312,45",
-    "Resultado da posição": "+ R$ 4.575,00 · +5.87%"
+    "Resultado da posição": "—"
    },
    "routeTokens": {
     "ativos": [
-     "$1.020,00",
-     "$1.080,00",
-     "$1.113,00",
-     "$1.140,00",
-     "$1.236,00",
      "$1.620,00",
      "$1.620,00",
-     "$1.746,00",
-     "$1.746,00",
-     "$103,40",
      "$11.007,00",
      "$11.007,00",
-     "$11.190,00",
+     "$11.007,00",
      "$12.330,00",
-     "$12.753,00",
-     "$12.753,00",
-     "$12.753,00",
+     "$12.330,00",
      "$122,30",
-     "$141,70",
      "$16.044,00",
-     "$17.280,00",
-     "$17.280,00",
      "$18.000,00",
      "$18.000,00",
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
-     "$2.448,00",
-     "$2.694,00",
+     "$2.910,00",
      "$2.910,00",
      "$20.601,00",
-     "$21.714,00",
-     "$216,00",
+     "$20.601,00",
      "$22,10",
-     "$25,70",
-     "$27,00",
      "$28,40",
      "$3.096,00",
+     "$3.096,00",
      "$3.408,00",
-     "$32.904,00",
-     "$32.904,00",
+     "$3.408,00",
      "$32.931,00",
-     "$36,90",
-     "$4.428,00",
-     "$4.575,00",
-     "$44,90",
      "$48,50",
      "$6.630,00",
-     "$61,20",
-     "$648,00",
-     "$7.710,00",
-     "$74,60",
+     "$6.630,00",
      "$77,40",
      "$77.982,00",
      "$82,20",
-     "$82.557,00",
      "$98,10",
-     "%+15.86%",
-     "%+15.86%",
-     "%+16.29%",
-     "%+29.93%",
-     "%+5.40%",
-     "%+5.87%",
-     "%+7.70%",
      "%+9.00%",
      "%+9.00%",
-     "%-0.08%",
-     "%-20.93%",
-     "%-7.42%",
-     "%-9.25%",
      "%10.0%",
-     "%13.55%",
-     "%15.4%",
-     "%15.45%",
-     "%15.45%",
-     "%2.97%",
      "%20.0%",
-     "%20.9%",
-     "%20.93%",
-     "%23.77%",
-     "%23.8%",
-     "%23.8%",
      "%25.0%",
-     "%26.30%",
-     "%3.26%",
-     "%39.86%",
-     "%39.9%",
-     "%40.0%",
-     "%5.36%",
-     "%9.34%"
+     "%40.0%"
     ],
     "aportes": [
      "$0,00",
@@ -1291,133 +1470,39 @@
      "$852,00"
     ],
     "analise": [
-     "$103,40",
-     "$11.190,00",
-     "$11.190,00",
-     "$11.190,00",
-     "$12.753,00",
-     "$12.753,00",
-     "$12.753,00",
-     "$122,30",
-     "$141,70",
      "$18.000,00",
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
-     "$2.448,00",
-     "$2.694,00",
-     "$21.714,00",
-     "$21.714,00",
-     "$21.714,00",
-     "$22,10",
-     "$25,70",
-     "$28,40",
-     "$36,90",
-     "$4.428,00",
-     "$44,90",
-     "$48,50",
-     "$61,20",
-     "$7.710,00",
-     "$7.710,00",
-     "$74,60",
-     "$77,40",
-     "$82,20",
-     "$98,10",
-     "%+15.86%",
-     "%+16.29%",
-     "%+29.93%",
-     "%+5.40%",
-     "%+5.40%",
      "%+9.00%",
      "%+9.00%",
-     "%-20.93%",
-     "%-20.93%",
-     "%-7.42%",
-     "%-9.25%",
      "%10%",
-     "%12.3%",
-     "%13.6%",
-     "%13.6%",
-     "%15.4%",
-     "%15.4%",
-     "%17.8%",
-     "%20.3%",
-     "%23.8%",
-     "%23.8%",
-     "%26.3%",
-     "%26.3%",
-     "%34.5%",
-     "%7.0%",
-     "%9.3%"
+     "%100.0%",
+     "%100.0%"
     ],
     "patrimonio": [
      "$1.657,50",
-     "$11.190,00",
-     "$12.753,00",
      "$19.620,00",
-     "$2.448,00",
-     "$2.694,00",
-     "$21.714,00",
-     "$4.428,00",
-     "$4.575,00",
-     "$4.575,00",
-     "$4.575,00",
-     "$4.575,00",
-     "$7.710,00",
      "$76.077,70",
      "$77.735,20",
      "$77.982,00",
      "$78.351,70",
      "$78.587,20",
-     "$82.557,00",
-     "$82.557,00",
-     "%+15.86%",
-     "%+16.29%",
-     "%+29.93%",
-     "%+5.40%",
-     "%+5.54%",
-     "%+5.87%",
-     "%+5.87%",
      "%+9.00%",
-     "%-20.93%",
-     "%-7.42%",
-     "%-9.25%",
-     "%13.6%",
-     "%15.4%",
-     "%23.8%",
-     "%26.3%",
-     "%3.0%",
-     "%3.3%",
+     "%100.0%",
      "%33%",
      "%33%",
-     "%33%",
-     "%5.4%",
-     "%5.5%",
-     "%9.3%",
-     "%94.5%"
+     "%33%"
     ],
     "rentabilidade": [
-     "$12.753,00",
-     "$12.753,00",
-     "$17.280,00",
-     "$17.280,00",
+     "$19.620,00",
      "$19.620,00",
      "$19.620,00",
      "$29.058,35",
-     "$32.904,00",
-     "$32.904,00",
-     "$4.575,00",
-     "$82.557,00",
-     "%+15.86%",
-     "%+7.70%",
      "%+9.00%",
-     "%-0.08%",
      "%0.0%",
-     "%15.4%",
-     "%20.9%",
-     "%23.8%",
-     "%39.9%"
+     "%100.0%"
     ],
     "renda-fixa": [
      "$0,00",
@@ -1437,23 +1522,27 @@
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
+     "$19.620,00",
      "%+9.00%",
      "%+9.00%",
      "%100.0%"
     ],
     "ajudar": [
      "%0.0%",
+     "%0.0%",
+     "%0.0%",
+     "%0.0%",
      "%10.0%",
-     "%15.4%",
+     "%100.0%",
      "%20.0%",
-     "%20.9%",
-     "%23.8%",
      "%25.0%",
-     "%39.9%",
      "%40.0%",
      "%5.0%"
     ],
     "relatorios": [
+     "$0,00",
+     "$0,00",
+     "$0,00",
      "$0,00",
      "$1.500,00",
      "$1.620,00",
@@ -1464,10 +1553,11 @@
      "$12.018,65",
      "$12.018,65",
      "$12.494,40",
-     "$12.753,00",
      "$122,30",
-     "$17.280,00",
      "$18.000,00",
+     "$19.620,00",
+     "$19.620,00",
+     "$19.620,00",
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
@@ -1480,20 +1570,19 @@
      "$3.096,00",
      "$3.408,00",
      "$312,45",
-     "$32.904,00",
      "$330,90",
      "$337,60",
      "$344,30",
      "$347,30",
      "$374,90",
      "$381,60",
-     "$4.575,00",
-     "$4.575,00",
-     "$4.575,00",
      "$418,90",
      "$435,30",
      "$472,60",
      "$48,50",
+     "$58.362,00",
+     "$58.362,00",
+     "$58.362,00",
      "$6.630,00",
      "$77,40",
      "$77.982,00",
@@ -1502,21 +1591,18 @@
      "$78.587,20",
      "$78.587,20",
      "$82,20",
-     "$82.557,00",
-     "$82.557,00",
-     "$82.557,00",
      "$98,10",
-     "%+5.87%",
-     "%+5.87%",
-     "%+5.87%",
+     "%-74.84%",
+     "%-74.84%",
+     "%-74.84%",
      "%0%",
+     "%0.0%",
+     "%0.0%",
+     "%0.0%",
      "%100%",
-     "%15.4%",
-     "%20.9%",
-     "%23.8%",
-     "%26.3%",
-     "%39.9%",
-     "%39.9%"
+     "%100.0%",
+     "%100.0%",
+     "%100.0%"
     ],
     "irpf": [
      "$0,00",
@@ -1577,6 +1663,7 @@
      "$0,00",
      "$0,00",
      "$0,00",
+     "$0,00",
      "$1.243,20",
      "$1.243,20",
      "$1.243,20",
@@ -1586,10 +1673,10 @@
      "$1.550,20",
      "$1.550,20",
      "$1.657,50",
+     "$1.657,50",
      "$1.704,00",
-     "$1.927,50",
+     "$1.704,00",
      "$11.014,95",
-     "$2.214,00",
      "$2.905,30",
      "$2.905,30",
      "$22,10",
@@ -1610,23 +1697,20 @@
      "$3.435,50",
      "$4.135,50",
      "$4.135,50",
-     "$4.753,50",
-     "$4.753,50",
+     "$4.135,50",
+     "$4.135,50",
      "$6.866,45",
      "$6.866,45",
-     "$612,00",
-     "$618,00",
      "$77,40",
      "$774,00",
-     "%+14.94%"
+     "$774,00",
+     "%+0.00%"
     ],
     "ia": [
-     "%+26.30%",
-     "%+34.50%",
-     "%+39.86%",
-     "%26.3%",
-     "%34.5%",
-     "%39.9%"
+     "%+100.00%",
+     "%+100.00%",
+     "%100.0%",
+     "%100.0%"
     ],
     "confiabilidade": [
      "$0,00",
@@ -1636,19 +1720,14 @@
      "$19.620,00",
      "$19.620,00",
      "$19.620,00",
+     "$19.620,00",
+     "$19.620,00",
+     "$19.620,00",
+     "$19.620,00",
+     "$19.620,00",
      "$39,00",
      "$39,00",
-     "$5,00",
-     "$62.937,00",
-     "$82.557,00",
-     "$82.557,00",
-     "$82.557,00",
-     "$82.557,00",
-     "$82.557,00",
-     "%0%",
-     "%0%",
-     "%100%",
-     "%76.2%"
+     "$5,00"
     ]
    },
    "dividends": {
@@ -1669,7 +1748,7 @@
     "appliedComplete": true
    },
    "dashboardCards": {
-    "Patrimônio atual": "—",
+    "Valor das posições": null,
     "Recebido no mês": "—",
     "Resultado da posição": "—"
    },

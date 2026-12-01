@@ -72,3 +72,34 @@ Use seletores semânticos estáveis (`role`, nome acessível, estado funcional e
 ## Limites financeiros
 
 A camada visual apresenta valores e estados canônicos; não cria cálculos, cobertura, projeções, custo médio ou reconciliações. Preserve `UNKNOWN != ZERO`, `MISSING != ZERO`, `PARTIAL != COMPLETE` e `EXPECTED != RECEIVED`. Mudanças em Finance Core, fiscal, persistência, Firebase, Auth, Rules, backups ou dados hospedados exigem fase e autorização próprias.
+
+## Equipamentos oficiais de referência (emulação)
+
+Estes perfis são referências de emulação para a matriz de homologação responsiva. Eles não substituem a homologação física. Aprovação em equipamento real só vale quando executada nele, e deve ser registrada como tal.
+
+| Perfil | Tela física | Viewport CSS de referência | DPR | Plataforma e interação | Escalas e zoom |
+| --- | --- | --- | --- | --- | --- |
+| Samsung Galaxy S25 (6,2") | 1080×2340 | 360×780 (vertical e horizontal) | 3 | Android Chrome, `isMobile`, toque; teclado virtual reduz a altura visível | Cobertura complementar em 390×844 |
+| Dell Latitude 5450 (14") | 1920×1080 | 1920×1080 e larguras intermediárias | 1 | Windows, Chrome e Edge, mouse e teclado | Escalas de sistema 100%, 125% e 150%; zoom do navegador 100%, 125%, 150% e 200% |
+
+Distinga sempre quatro coisas nos registros de evidência:
+
+- **Emulação de dispositivo:** viewport, DPR, `isMobile` e toque simulados pelo navegador de teste.
+- **Redução de viewport:** largura CSS menor sem alterar o zoom do navegador.
+- **Zoom real do navegador:** configurado no próprio navegador (ver `FASE1_HANDOFF.md` para o método validado no repositório). Não é o mesmo que redução de viewport nem `zoom` de CSS.
+- **Teste físico:** execução no equipamento real, com registro do modelo, do sistema operacional e do navegador.
+
+Toda evidência deve informar HEAD, viewport, DPR, tema, zoom e navegador.
+
+## Matriz oficial de homologação responsiva (autorizada pelo proprietário, SM189.79A.3 — Supermissão 36)
+
+Definição permanente. Não repetir a pergunta de eixos: ela está formalizada aqui.
+
+- **Matriz 432 (completa):** 18 rotas canônicas × 12 viewports × 2 temas (claro e escuro) = **432 cenários únicos**.
+- **Matriz 72 (visual):** 18 rotas × 2 viewports (390×844 e 1366×768) × 2 temas = **72 cenários**, comparados às referências aprovadas.
+- **Viewports oficiais (CSS px):** 320×640, 360×800, 390×844, 412×915, 430×932, 768×1024, 1024×768, 1280×720, 1366×768, 1440×900, 1920×1080, 2560×1440.
+- **Rotas canônicas (18):** dashboard, ativos, aportes, dividendos, relatorios, patrimonio, rentabilidade, ajudar, renda-fixa, metas, analise, ia, irpf, settings, confiabilidade, corporate-eventos, auditoria, importacao. Fonte: lista de homologação `tests/sm189-79a-homologacao.browser.test.js`. Aliases não contam como rotas distintas.
+
+Cada cenário valida: renderização, navegação, título semântico, ausência de overflow horizontal indevido, ausência de sobreposição impeditiva, legibilidade, controles acessíveis, visibilidade de ações essenciais, modais aplicáveis, integridade das informações, tema efetivamente aplicado e ausência de erros inesperados de JavaScript. Evidências em JSON estruturado.
+
+Os perfis Galaxy S25 e Dell Latitude 5450 da tabela acima continuam como casos específicos, além da matriz.

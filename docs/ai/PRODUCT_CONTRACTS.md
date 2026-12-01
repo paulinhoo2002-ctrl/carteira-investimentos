@@ -139,6 +139,41 @@ second financial state or persistence path.
 Future changes to this route are limited to bug fixes, regressions, financial or
 data correctness and explicit user authorization.
 
+## Owner directive — manual average cost and simple daily UX (2026-11-29)
+
+- `AVERAGE_COST_MODES=AUTOMATIC|MANUAL|TRUSTED_IMPORT`.
+- `MANUAL_AVERAGE_COST_REQUIRES_EXPLICIT_CONFIRMATION=true`.
+- A manual cost basis is effective from its declared reference date and must
+  retain source, reference date, position quantity, total cost and an audit
+  history of changes. Do not manufacture prior trades to represent an opening
+  balance.
+- Trades after the reference date update the basis through the existing
+  canonical financial engine. Do not apply the same pre-reference movements a
+  second time.
+- Return to automatic cost calculation only when available history is
+  sufficient and reconciled. Missing history is not proof that the current
+  position is unusable; keep historical tax/result claims explicitly
+  unproven when cost history is incomplete.
+- A historical cost gap remains a historical pending item. A current position
+  is blocked only when its quantity has an unexplained divergence or cannot be
+  identified safely; do not promote missing history into a blanket position
+  blocker.
+- Editing average cost alone must not change market price, market value,
+  quantity, dividends or other income. Never silently overwrite a manual
+  adjustment during synchronization or import; require explicit review and
+  confirmation.
+- Preserve manual cost metadata through supported persistence, backup,
+  restore and import flows. Any schema or persistence implementation must use
+  the existing canonical persistence and financial engines and their migration
+  and rollback safeguards.
+- An `IMPORTED` origin records the owner's confirmed source description; it is
+  not an independent authenticity check of an external statement or file.
+- `DAILY_UX=SIMPLICITY_FIRST`; use Investidor10 as a reference for ease,
+  clarity and organization, without copying its layout. Keep routine screens
+  concise, mobile-friendly and focused on essential indicators and quick edits;
+  expose provenance and audit detail when needed without weakening internal
+  controls.
+
 ## V330 brokerage-note reconciliation contract
 
 - `RAW_EXECUTION != NORMALIZED_TRANSACTION`: retain every source execution and
@@ -382,3 +417,68 @@ delta path and while TEPP11 remains independently executable.
 - A identidade QA permanece no perfil externo `qa-browser-authenticated`,
   `Default`, origem `http://127.0.0.1:4173`, CDP `9233`; restart integral é
   obrigatório para certificar durabilidade.
+
+## SM189 V23 realized result and transaction fees
+
+- An app-entered first purchase establishes complete history only after the
+  owner explicitly confirms that the position was empty before that purchase.
+  Dismissing or declining the confirmation keeps the opening baseline partial.
+- Imported or otherwise incomplete history remains incomplete. A purchase in
+  the app never proves that older holdings or transactions did not exist.
+- Known acquisition fees are added to acquisition cost and flow through the
+  average-cost calculation. Known sale fees reduce realized proceeds.
+- Unknown fees remain unknown. A realized amount may be shown before fees only
+  with an explicit label; missing fees are never treated as confirmed zero.
+- These rules affect derived position cost and realized results only. They do
+  not create ledger entries, change market quotes, or certify historical tax
+  results.
+
+## SM189 E6 passive-income reconciliation contract (2026-11-30)
+
+- Preserve every original RF and manual income record. Do not remove or merge
+  records automatically.
+- A valid explicit event link counts the economic event once. A broken,
+  inconsistent, or multiply reused link remains pending review.
+- A linked RF ID must identify exactly one event. Duplicate IDs and an
+  unverified RF net value cannot certify a link or an income amount.
+- Matching ticker, date, value, or type alone is only a possible duplicate;
+  keep both records, exclude the unresolved manual amount from confirmed and
+  recurring totals, and show its value in review. An explicit review decision
+  that two events are distinct keeps both in confirmed totals only while the
+  reviewed candidate set is unchanged and every RF event ID is unique;
+  missing or reused IDs cannot certify the decision.
+- Aggregators deduplicate only by explicit canonical/source/event identity.
+  Equal economic attributes without a shared identity do not prove duplication.
+- Net RF income is known only from an explicit finite net amount or from gross,
+  IR, and IOF values all explicitly present and finite. Missing taxes are not
+  treated as zero; unavailable amounts stay out of confirmed aggregates.
+- Fixed-income redemption yield is non-recurring income; returned principal
+  and unrealized valuation are not income. A coupon is recurring only when a
+  repeated periodic payment on the same asset is evidenced in the ledger.
+- Reports and goals must preserve their own time/coverage scopes and show
+  confirmed, pending, and unknown amounts without presenting partial totals as
+  complete.
+- A pending aggregate exposes the known subtotal and unknown-value count
+  separately. If any included pending value is missing or invalid, the pending
+  total is unavailable; consumers label the received figure as a confirmed
+  subtotal and the consolidated total as pending review.
+- A manual income row with missing or invalid amount remains visible as
+  unavailable or pending when reconciliation evidence exists; it is never
+  converted to zero or silently omitted from coverage.
+- A manual link to an RF redemption compares against realized yield
+  (verified net proceeds minus verified returned principal), not the full
+  redemption proceeds. The canonical link remains the underlying RF event ID.
+
+## SM189 Dividendos annual overview filter (2026-11-30)
+
+- The year chips in the Calendar view filter its historical received list,
+  annual summary, monthly list/matrix, income evolution, and asset ranking.
+- Pending and unavailable ledger rows follow the same selected year in the
+  monthly matrix, so other years cannot leak into its coverage state; years
+  represented only by unresolved rows remain selectable.
+- A pending amount with missing or invalid value stays unavailable (`null`),
+  and a pending-only period does not render as confirmed R$ 0,00.
+- Executive month/12-month indicators and upcoming events keep their explicit
+  rolling/current horizon; they are not historical-year totals.
+- The independent Monthly History view keeps its own period, ticker, and type
+  filters.

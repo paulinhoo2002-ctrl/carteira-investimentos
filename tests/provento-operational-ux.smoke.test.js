@@ -54,7 +54,9 @@ for (const viewport of viewports) {
       // o fluxo de lançamento fica disponível na visão operacional Recebimentos.
       await page.evaluate(() => setDividendViewMode('received'));
       await page.locator('.div-premium-tabs').waitFor({ state: 'visible', timeout: 5000 });
-      await page.getByRole('button', { name: /Registrar provento/ }).first().click();
+      // Desktop: "+ Registrar provento" no cabeçalho. Celular (≤760px): o cabeçalho oculta essas ações e
+      // expõe "+ Provento" em fp-mobile-actions (mesmo fluxo, tgD()).
+      await page.getByRole('button', { name: /Registrar provento|\+ Provento/ }).first().click();
 
       const dialog = page.locator('.quick-movement-modal:visible');
       await dialog.waitFor({ state: 'visible', timeout: 5000 });

@@ -23,7 +23,7 @@ async function withPage(viewport, run) {
 }
 
 const requiredMetrics = [
-  'Patrimônio atual',
+  'Valor das posições',
   'Resultado',
   'Recebido',
 ];
@@ -50,8 +50,8 @@ test('Dashboard HYBRID V2 - first-fold three KPI units at 1366x768', async () =>
 
     const labels = await page.locator('.dashboard-executive-kpis .premium-metric-label').allInnerTexts();
     
-    // KPI 1: Patrimônio atual (dominant, with date-base context)
-    assert.ok(labels.some(l => l.toLowerCase().includes('patrimônio atual')), 'KPI 1: Patrimônio atual ausente');
+    // KPI 1: Valor das posições (rótulo SM189.77C; antes "Patrimônio atual"; só posições com valor conhecido)
+    assert.ok(labels.some(l => l.toLowerCase().includes('valor das posições')), 'KPI 1: Valor das posições ausente');
     
     // KPI 2: Valor investido (capital aplicado cadastrado) é KPI primário no contrato V15.
     assert.ok(labels.some(l => l.toLowerCase().includes('valor investido')), 'KPI 2: Valor investido ausente');
@@ -137,9 +137,9 @@ test('Dashboard HYBRID V2 - financial truth: patrimony distinct from invested', 
     const labels = await page.locator('.dashboard-executive-kpis .premium-metric-label').allInnerTexts();
     const values = await page.locator('.dashboard-executive-kpis .premium-metric-value').allInnerTexts();
 
-    const patrimonyIdx = labels.findIndex(l => l.toLowerCase().includes('patrimônio atual'));
+    const patrimonyIdx = labels.findIndex(l => l.toLowerCase().includes('valor das posições'));
     const investedIdx = labels.findIndex(l => l.toLowerCase().includes('valor investido'));
-    assert.ok(patrimonyIdx >= 0, 'Patrimônio atual deve estar presente');
+    assert.ok(patrimonyIdx >= 0, 'Valor das posições deve estar presente');
     assert.ok(investedIdx >= 0, 'Valor investido deve estar presente');
     // Patrimônio (valor atual) e capital investido são grandezas distintas e não podem se confundir.
     assert.notEqual(values[patrimonyIdx], values[investedIdx], 'Patrimônio e valor investido precisam permanecer distintos');
@@ -231,7 +231,7 @@ test('Dashboard HYBRID V2 - allocation class opens the corresponding Ativos filt
 test('Dashboard HYBRID V2 - availability follows authoritative allocation values', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     const proof = await page.evaluate(() => {
-      S.assets = [{ id:'QA_EXPLICIT_CURRENT', ticker:'QAEX3', type:'Ação', qty:1, current_price:null, currentValue:20 }];
+      S.assets = [{ id:'QA_EXPLICIT_CURRENT', ticker:'QAEX3', type:'Ação', qty:1, current_price:null, currentValue:20, quoteSource:'manual' }];
       const availability = dashboardCurrentValueAvailability();
       const allocation = portfolioAllocationSnapshot();
       render();
@@ -258,7 +258,7 @@ test('Dashboard HYBRID V2 - priorities do not infer missing income as zero', asy
     assert.equal(await page.locator('.dashboard-v3-priority').count(), 0, 'Carteira vazia não deve criar alerta grande');
   });
   await withPage({ width: 1366, height: 768 }, async page => {
-    await applyV289VisualFixture(page, 'priority-one');
+    await applyV289VisualFixture(page, 'goal-without-income');
     assert.equal(await page.evaluate(() => S.goals.proventos.monthly), 1200);
     const priority = page.locator('.dashboard-v3-priority');
     assert.equal(await page.evaluate(() => S.proventos.length), 0);

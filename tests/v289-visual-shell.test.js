@@ -4,6 +4,7 @@ const test = require('node:test');
 const { chromium } = require('playwright-core');
 const { startLocalHttpServer } = require('./local-http-server');
 const { applyV289VisualFixture } = require('./helpers/v289-visual-fixtures');
+const { navigateToVisibleRoute, navigateToGroupedRouteByKeyboard, tabToControl } = require('./helpers/grouped-navigation');
 const chrome = require('./helpers/chrome-path').resolveChromePath();
 
 async function withPage(viewport, run) {
@@ -26,7 +27,7 @@ test('all direct content routes remain discoverable in the shell', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     const inventory = await page.evaluate(() => {
       const direct = [...content.toString().matchAll(/if\(S\.tab===['"]([^'"]+)['"]\)/g)].map(match => match[1]);
-      const internal = new Set(['ranking', 'desempenho', 'patrimonio']);
+      const internal = new Set(['ranking', 'desempenho']);
       const destinations = new Set([...document.querySelectorAll('.tabs-desktop [onclick], #investBottomNav [onclick], #investMenuDrawer [onclick]')]
         .flatMap(node => [...(node.getAttribute('onclick') || '').matchAll(/go\(['"]([^'"]+)['"]\)/g)].map(match => match[1])));
       return { direct: [...new Set(direct)].filter(route => !internal.has(route)), destinations: [...destinations] };
@@ -39,31 +40,70 @@ test('all direct content routes remain discoverable in the shell', async () => {
 test('desktop navigation activates real routes and reports current destination', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     for (const route of ['ativos', 'aportes', 'renda-fixa', 'dividendos', 'metas', 'confiabilidade', 'importacao']) {
-      const button = page.locator(`.tabs-desktop button[onclick="go('${route}')"]`).first();
-      await button.click();
-      assert.equal(await page.evaluate(() => S.tab), route);
-      assert.equal(await page.locator(`.tabs-desktop button[onclick="go('${route}')"]`).first().getAttribute('aria-current'), 'page');
+      await navigateToVisibleRoute(page, route);
     }
+  });
+});
+
+test('desktop grouped navigation opens and closes by keyboard without losing focus', async () => {
+  await withPage({ width: 1366, height: 768 }, async page => {
+    const { group, summary, action } = await navigateToGroupedRouteByKeyboard(page, 'aportes');
+    assert.equal(await group.getAttribute('data-nav-group'), 'principal');
+    assert.equal(await page.evaluate(() => S?.tab), 'aportes');
+    assert.equal(await action.getAttribute('aria-current'), 'page', 'keyboard activation must mark Lançamentos as current');
+
+    await tabToControl(page, summary, 'group summary after route activation', 'Shift+Tab');
+    await page.keyboard.press('Enter');
+    assert.equal(await group.evaluate(element => element.open), false, 'Enter should close the open group');
+    assert.equal(await action.isVisible(), false, 'closed group routes must be hidden');
+    assert.equal(await summary.evaluate(element => document.activeElement === element), true, 'closing group must leave focus on its summary');
+    await page.keyboard.press('Enter');
+    assert.equal(await group.evaluate(element => element.open), true, 'Enter should reopen the group');
+    assert.equal(await summary.evaluate(element => document.activeElement === element), true, 'reopening group must retain focus on its summary');
+  });
+});
+
+test('mobile secondary navigation reaches and activates through keyboard order', async () => {
+  await withPage({ width: 390, height: 844 }, async page => {
+    const more = page.getByRole('button', { name: 'Abrir navegação complementar' });
+    await tabToControl(page, more, 'Mais');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#investMenuDrawer')?.getAttribute('aria-hidden') === 'false');
+    const action = page.locator('#investMenuDrawer [onclick*="go(\'renda-fixa\')"]');
+    await tabToControl(page, action, 'Renda Fixa no menu Mais');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#investMenuDrawer')?.getAttribute('aria-hidden') === 'true');
+    assert.equal(await page.evaluate(() => S?.tab), 'renda-fixa');
+    // Mesma definição de cabeçalho de rota que o app usa (visível, com caixa); o teste espera o foco nele e depois
+    // confirma que o foco PERMANECE (sem timers ou re-render que o desloquem). Nenhuma asserção foi relaxada.
+    const routeHeadingIsFocused = () => page.locator('#root .wrap').getByRole('heading').first().evaluate(element => document.activeElement === element);
+    await page.waitForFunction(() => {
+      const heading = [...document.querySelectorAll('#root .wrap h1, #root .wrap h2, #root .wrap h3, #root .wrap h4, #root .wrap h5, #root .wrap h6, #root .wrap [role="heading"]')].find(node => {
+        const style = getComputedStyle(node), rect = node.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+      });
+      return Boolean(heading) && document.activeElement === heading;
+    });
+    await page.waitForTimeout(400);
+    assert.equal(await routeHeadingIsFocused(), true, 'keyboard navigation must move focus to the destination heading');
   });
 });
 
 test('mobile primary destinations and Aportes through Mais use actual controls', async () => {
   await withPage({ width: 390, height: 844 }, async page => {
     const primary = await page.locator('#investBottomNav > button').allInnerTexts();
-    assert.deepEqual(primary.map(label => label.trim().replace(/^[^\p{L}]+/u, '').trim()), ['Resumo', 'Ativos', 'Dividendos', 'Renda Fixa', 'Mais']);
-    await page.locator('#investBottomNav > button').last().click();
-    const aportes = page.locator('#investMenuDrawer button[onclick*="go(\'aportes\')"]');
-    assert.equal(await aportes.count(), 1, 'Aportes is missing from Mais');
-    await aportes.click();
-    assert.equal(await page.evaluate(() => S.tab), 'aportes');
-    assert.equal(await page.locator('#investBottomNav > button').last().getAttribute('aria-current'), 'page');
+    assert.deepEqual(primary.map(label => label.trim().replace(/^[^\p{L}]+/u, '').trim()), ['Resumo', 'Ativos', 'Lançamentos', 'Dividendos', 'Mais']);
+    await navigateToVisibleRoute(page, 'aportes');
+    assert.equal(await page.locator('#investBottomNav button').nth(2).getAttribute('aria-current'), 'page');
+    await navigateToVisibleRoute(page, 'renda-fixa');
+    assert.equal(await page.locator('#investBottomNav > button').last().getAttribute('aria-current'), 'page', 'Mais must announce its active secondary route');
   });
 });
 
 test('V3 shell groups routes and exposes readable theme tokens in both themes', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
-    const groups = await page.locator('.tabs-desktop .nav-section-title').allInnerTexts();
-    assert.deepEqual(groups.map(text => text.trim()), ['CARTEIRA', 'RENDA & PERFORMANCE', 'ANÁLISE', 'DADOS', 'MAIS']);
+    const groups = await page.locator('.tabs-desktop .nav-group > summary').allInnerTexts();
+    assert.deepEqual(groups.map(text => text.trim()), ['PRINCIPAL', 'ANÁLISE E PLANEJAMENTO', 'MAIS']);
     for (const theme of ['dark', 'light']) {
       const tokens = await page.evaluate(theme => {
         applyTheme(theme); render();
@@ -79,7 +119,7 @@ test('V3 shell groups routes and exposes readable theme tokens in both themes', 
 test('mobile Mais is keyboard operable, restores focus and keeps 44px targets', async () => {
   await withPage({ width: 390, height: 844 }, async page => {
     const more = page.locator('#investBottomNav > button').last();
-    await more.focus();
+    await tabToControl(page, more, 'Mais');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#investMenuDrawer').getAttribute('aria-hidden'), 'false');
     assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /Mais|Fechar/);
@@ -92,13 +132,12 @@ test('mobile Mais is keyboard operable, restores focus and keeps 44px targets', 
   });
 });
 
-test('Renda Fixa and Aportes remain reachable during mobile navigation migration', async () => {
+test('Renda Fixa and Aportes remain reachable through mobile navigation', async () => {
   await withPage({ width: 390, height: 844 }, async page => {
-    await page.locator('#investBottomNav button[onclick="go(\'renda-fixa\')"]').click();
-    assert.equal(await page.evaluate(() => S.tab), 'renda-fixa');
-    await page.locator('#investBottomNav button[onclick="mobileMenuOpen()"]', { timeout: 3000 }).click();
-    await page.locator('#investMenuDrawer button[onclick*="go(\'aportes\')"]').click();
-    assert.equal(await page.evaluate(() => S.tab), 'aportes');
+    const { heading } = await navigateToVisibleRoute(page, 'renda-fixa');
+    await page.evaluate(() => window.dispatchEvent(new Event('v262:diagnostics-ready')));
+    assert.equal(await heading.evaluate(node => document.activeElement === node), true, 'Renda Fixa refresh must preserve focus on its route heading');
+    await navigateToVisibleRoute(page, 'aportes');
   });
 });
 
@@ -109,7 +148,8 @@ test('Mais keeps secondary destinations labeled and available', async () => {
     for (const label of ['Aportes', 'Rentab.', 'Análise', 'Rebalancear', 'Metas', 'Confiabilidade', 'Importar dados', 'Relatórios', 'IRPF', 'Auditoria', 'Insights', 'Configurações']) {
       assert.ok(labels.some(text => text.includes(label)), `${label} missing from Mais`);
     }
-    assert.equal(await page.evaluate(() => { go('patrimonio'); return S.tab; }), 'dashboard', 'Patrimônio remains an existing Resumo alias');
+    await navigateToVisibleRoute(page, 'patrimonio');
+    assert.equal(await page.evaluate(() => S.tab), 'patrimonio');
   });
 });
 
@@ -118,7 +158,7 @@ test('shell keeps readable labels, visible keyboard focus and reduced motion', a
     await withPage({ width: 390, height: 844 }, async page => {
       await page.evaluate(theme => { applyTheme(theme); render(); }, theme);
       const more = page.locator('#investBottomNav > button').last();
-      await more.focus();
+      await tabToControl(page, more, 'Mais button');
       const metrics = await more.evaluate(node => {
         const label = node.querySelector('span:last-child');
         const style = getComputedStyle(label);
@@ -136,14 +176,9 @@ test('shell keeps readable labels, visible keyboard focus and reduced motion', a
 test('every direct route activates through a visible desktop navigation control', async () => {
   await withPage({ width: 1366, height: 768 }, async page => {
     const routes = await page.evaluate(() => [...new Set([...content.toString().matchAll(/if\(S\.tab===['"]([^'"]+)['"]\)/g)].map(match => match[1]))]
-      .filter(route => !['ranking', 'desempenho', 'patrimonio'].includes(route)));
+      .filter(route => !['ranking', 'desempenho'].includes(route)));
     for (const route of routes) {
-      const button = page.locator(`.tabs-desktop button[onclick="go('${route}')"]`).first();
-      const group = button.locator('xpath=ancestor::details[1]');
-      if (await group.count()) await group.locator('summary').click();
-      await button.click();
-      assert.equal(await page.evaluate(() => S.tab), route, `route ${route} did not activate`);
-      assert.equal(await page.locator(`.tabs-desktop button[onclick="go('${route}')"]`).first().getAttribute('aria-current'), 'page', `route ${route} did not indicate current page`);
+      await navigateToVisibleRoute(page, route);
     }
   });
 });

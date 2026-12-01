@@ -35,7 +35,9 @@ for (const viewport of [
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     try {
-      await page.goto(harness.url, { waitUntil: 'networkidle' });
+      // Prontidão real: app carregado (go() e shell existem), sem depender de networkidle sob carga.
+      await page.goto(harness.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForFunction(() => typeof go === 'function' && document.querySelector('.tabs-desktop, .tabs-mobile'), null, { timeout: 30000 });
       await page.evaluate(() => go('dashboard'));
       const dashboard = await page.locator('.premium-dashboard.canon-dashboard').innerText();
       assert.match(dashboard, /Resultado/i);

@@ -10,18 +10,11 @@ function browserPath() {
     .filter(Boolean).find(candidate => { try { fs.accessSync(candidate); return true; } catch { return false; } });
 }
 
+// Servidor oficial de teste: injeta o marcador de runtime QA (sem ele o app cai no gate de Firebase).
 async function startServer(root) {
-  const server = http.createServer(async (req, res) => {
-    try {
-      const pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
-      const filePath = path.normalize(path.join(root, pathname === '/' ? '/index.html' : pathname));
-      if (!filePath.startsWith(root)) { res.writeHead(403); return res.end(); }
-      res.writeHead(200, { 'Content-Type': path.extname(filePath) === '.html' ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8' });
-      res.end(await fsp.readFile(filePath));
-    } catch { res.writeHead(404); res.end(); }
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  return { server, url: `http://127.0.0.1:${server.address().port}/index.html?testMode=1` };
+  const { startLocalHttpServer } = require('./local-http-server');
+  const harness = await startLocalHttpServer(root);
+  return { server: harness.server, url: harness.url };
 }
 
 for (const [width, height] of [[390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
@@ -47,14 +40,16 @@ for (const [width, height] of [[390, 844], [430, 932], [768, 1024], [1366, 768],
         return {
           shell: Boolean(document.querySelector('.shell')),
           patrimonioInNavigation: navText.includes('Patrimônio'),
+          patrimonioRouteRenders: S.tab === 'patrimonio',
           desktopMenusVisible: desktopMenus.length,
           redirectedLegacyRoute: S.tab === 'dashboard',
           overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > innerWidth,
         };
       });
       assert.equal(result.shell, true);
-      assert.equal(result.patrimonioInNavigation, false);
-      assert.equal(result.redirectedLegacyRoute, true);
+      // Contrato atual (SM189.72, sidebar com grupos): Patrimônio é item do grupo Planejamento e a rota abre a página.
+      assert.equal(result.patrimonioInNavigation, true);
+      assert.equal(result.patrimonioRouteRenders, true);
       if (width >= 1181) assert.ok(result.desktopMenusVisible <= 1, 'desktop header retains at most one compact wallet indicator');
       assert.equal(result.overflow, false);
       assert.deepEqual(errors, []);

@@ -49,6 +49,23 @@ The local static server may return an expected 404 for `/api/yahoo-quote`; the
 Phase 4I browser check records it separately and fails only on errors relevant
 to the protected surface.
 
+## Protected financial test execution
+
+- `snapshot-sanitizer.js` validates and materializes the hash-bound read-only
+  snapshot; it does not generate a runnable Windows Sandbox configuration.
+- Only `sandbox-launch.js` may create/open a WSB, after checking the external
+  pin, exact HEAD/branch, snapshot, runtime and disjoint mounts. The snapshot
+  and runtime are read-only; evidence and proof mounts are separate; guest
+  networking is disabled and the official bootstrap runs at logon.
+- Never launch historical `executor.wsb` files or old WSB outputs from the
+  sanitizer. Preserve them as historical artifacts; create a fresh WSB through
+  the official launcher for the exact candidate.
+- Tests that exercise mount construction import the side-effect-free
+  `sandbox-launch-core.js`; they must not import or invoke the launcher CLI.
+- Accept a guest result only when the official runner validates the current
+  isolation proof, snapshot/runtime hashes and test approvals. Host syntax or
+  build checks are not substitutes for that proof.
+
 For August provider v2, every readiness/prewrite/manifest must preserve the
 exact accounting `24 = 20 linked + 1 new + 2 excluded + 1 deferred ambiguous`.
 KNUQ11 must remain `DEFERRED_AMBIGUOUS_NO_OP` with zero mutation and zero

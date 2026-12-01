@@ -62,6 +62,8 @@ viewports.forEach(vp => {
       await page.goto(h.url, { waitUntil: 'networkidle' });
       await navigateToDividendos(page);
       await page.waitForFunction(() => document.querySelector('.div-premium') !== null, { timeout: 5000 });
+      // 'auto' mostra lista em viewport compacto: a matriz é escolha explícita do usuário (botão Matriz).
+      await page.evaluate(() => { const b = [...document.querySelectorAll('.div-monthly-toggle-btn')].find(x => x.textContent.trim() === 'Matriz'); if (b && !b.classList.contains('on')) b.click(); });
 
       // O Overview canônico não exibe tabs; a rota interna continua testável.
       await page.evaluate(() => setDividendViewMode('monthly'));
@@ -94,7 +96,7 @@ viewports.forEach(vp => {
         const ths = document.querySelectorAll('.div-mat-table th');
         const text = Array.from(ths).map(t => t.textContent).join(' ');
         const years = Array.from(document.querySelectorAll('.div-mat-table .mat-year')).map(t => t.textContent);
-        return text.includes('Jan') && text.includes('Dez') && text.includes('Média') && text.includes('Total') && years.includes('2026') && years.includes('2025');
+        return text.includes('Jan') && text.includes('Dez') && text.includes('Média') && text.includes('Total') && years.some(y => y.startsWith('2026')) && years.some(y => y.startsWith('2025')); // célula do ano traz cobertura: '2026 · 0/12 completos'
       });
       assert.equal(columnsOk, true, `Colunas/anos da matriz incorretos em ${vp.label}`);
 
@@ -105,23 +107,28 @@ viewports.forEach(vp => {
         return { totals, means };
       });
       assert.deepEqual(financials.totals, ['R$\u00a01.093,33', 'R$\u00a0210,60'], `Totais alterados em ${vp.label}: ${financials.totals.join(' | ')}`);
-      assert.deepEqual(financials.means, ['R$\u00a0121,48', 'R$\u00a0105,30'], `Medias alteradas em ${vp.label}: ${financials.means.join(' | ')}`);
+      // Média anual exige cobertura completa (PARTIAL != COMPLETE): 0/12 meses confirmados => média indisponível ('—'), nunca zero.
+      assert.deepEqual(financials.means, ['—', '—'], `Medias indevidas com cobertura parcial em ${vp.label}: ${financials.means.join(' | ')}`);
 
       // 4. Cabecalho compacto e semibold
       const th = await page.evaluate(() => {
         const s = getComputedStyle(document.querySelector('.div-mat-table th'));
         return { fs: s.fontSize, fw: s.fontWeight };
       });
-      assert.equal(th.fs, '11px', `Header font-size errado em ${vp.label}: ${th.fs}`);
+      // Cabeçalho do sistema FP de Dividendos (.fp-dividends .div-mat-table th): 12px/600.
+      assert.equal(th.fs, '12px', `Header font-size errado em ${vp.label}: ${th.fs}`);
       assert.equal(th.fw, '600', `Header font-weight errado em ${vp.label}: ${th.fw}`);
 
       // 5. Valores permanecem em escala legivel por viewport
       const td = await page.evaluate(() => {
-        const s = getComputedStyle(document.querySelector('.div-mat-table .mat-val'));
-        return { fs: s.fontSize, fw: s.fontWeight };
+        // Só há mat-val com cobertura COMPLETE (contrato real); sem ela, a célula de valor é mat-absent (PARTIAL).
+        const el = document.querySelector('.div-mat-table .mat-val') || document.querySelector('.div-mat-table .mat-absent');
+        const s = getComputedStyle(el);
+        return { fs: s.fontSize, fw: s.fontWeight, complete: el.classList.contains('mat-val') };
       });
-      assert.ok(['11px', '13px'].includes(td.fs), `Valor font-size ilegivel em ${vp.label}: ${td.fs}`);
-      assert.equal(td.fw, '850', `Valor font-weight errado em ${vp.label}: ${td.fw}`);
+      // 12px: escala do sistema FP de Dividendos (.fp-dividends), legível em todos os viewports testados.
+      assert.ok(['11px', '12px', '13px'].includes(td.fs),`Valor font-size ilegivel em ${vp.label}: ${td.fs}`);
+      if (td.complete) assert.equal(td.fw, '850', `Valor font-weight errado em ${vp.label}: ${td.fw}`);
 
       // 6. Ano 12px semibold
       const year = await page.evaluate(() => {
@@ -129,7 +136,8 @@ viewports.forEach(vp => {
         return { fs: s.fontSize, fw: s.fontWeight };
       });
       assert.equal(year.fs, '12px', `Ano font-size errado em ${vp.label}: ${year.fs}`);
-      assert.equal(year.fw, '700', `Ano font-weight errado em ${vp.label}: ${year.fw}`);
+      // Ano/total: pesos do sistema FP (.fp-dividends td.mat-year 600; td.mat-total 600).
+      assert.equal(year.fw, '600', `Ano font-weight errado em ${vp.label}: ${year.fw}`);
 
       // 7. Media 12px semibold
       const mean = await page.evaluate(() => {
@@ -145,7 +153,7 @@ viewports.forEach(vp => {
         return { fs: s.fontSize, fw: s.fontWeight };
       });
       assert.equal(total.fs, '12px', `Total font-size errado em ${vp.label}: ${total.fs}`);
-      assert.equal(total.fw, '900', `Total font-weight errado em ${vp.label}: ${total.fw}`);
+      assert.equal(total.fw, '600', `Total font-weight errado em ${vp.label}: ${total.fw}`);
 
       // 9. Padding compacto sem remover respiro
       const pad = await page.evaluate(() => {
@@ -153,7 +161,9 @@ viewports.forEach(vp => {
         return s.padding;
       });
       const padValues = pad.split(' ').map(value => parseFloat(value));
-      assert.ok(padValues.length >= 1 && padValues.every(value => value >= 8), `Padding insuficiente em ${vp.label}: ${pad}`);
+      // FP: padding vertical 8px (respiro de linha) e horizontal 3-4px (densidade de tabela numérica, .fp-dividends th/td).
+      // Vertical é o eixo que protege a leitura por linha; horizontal é conferido na homologação visual.
+      assert.ok(padValues.length >= 2 && padValues[0] >= 8 && padValues[1] >= 3, `Padding insuficiente em ${vp.label}: ${pad}`);
 
       // 10. tabular-nums
       const fnv = await page.evaluate(() => {

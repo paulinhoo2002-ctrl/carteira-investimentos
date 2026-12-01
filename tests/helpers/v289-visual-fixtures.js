@@ -1,7 +1,7 @@
 const V289_VISUAL_SCENARIOS = Object.freeze([
   'baseline', 'no-data', 'unknown', 'partial', 'stale', 'valid-zero',
   'long-label-large-value', 'return-pair-mismatch', 'history-gap',
-  'allocation-unknown', 'priority-zero', 'priority-one', 'priority-many', 'dense-reliability',
+  'allocation-unknown', 'priority-zero', 'goal-without-income', 'priority-many', 'dense-reliability',
 ]);
 
 function makeV289VisualFixture(scenario = 'baseline') {
@@ -25,7 +25,7 @@ function makeV289VisualFixture(scenario = 'baseline') {
   if (scenario === 'unknown') { assets.length = 1; assets[0].current_price = null; visual.valueState = 'UNKNOWN'; }
   if (scenario === 'partial') { assets[1].current_price = null; visual.valueState = 'PARTIAL'; }
   if (scenario === 'stale') { visual.valueState = 'STALE'; assets[0].quoteUpdatedAt = '2026-01-01T12:00:00.000Z'; }
-  if (scenario === 'valid-zero') { assets.length = 1; assets[0].current_price = 0; assets[0].currentValue = 0; }
+  if (scenario === 'valid-zero') { assets.length = 1; assets[0].current_price = 0; assets[0].currentValue = 0; assets[0].quoteSource = 'manual'; }
   if (scenario === 'long-label-large-value') { assets[0].name = assets[0].product = assets[0].title = 'Ativo sintético Alfa com denominação extraordinariamente extensa para teste de leitura'; assets[0].qty = 1234567; assets[0].current_price = 98765.43; }
   if (scenario === 'return-pair-mismatch') { visual.returnPair.basis = 'QA_BASIS_B'; visual.returnPair.sameBasis = false; }
   if (scenario === 'history-gap') visual.history[1].value = null;
@@ -41,7 +41,7 @@ function makeV289VisualFixture(scenario = 'baseline') {
     proventos.length = 0;
     visual.valueState = 'NO_DATA';
   }
-  if (scenario === 'priority-one') {
+  if (scenario === 'goal-without-income') {
     // A target without received-income history cannot prove a goal gap.
     assets.length = 0;
     aportes.length = 0;

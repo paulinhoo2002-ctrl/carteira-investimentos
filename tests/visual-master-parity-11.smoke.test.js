@@ -1,8 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { chromium } = require('playwright-core');
+const { startLocalHttpServer } = require('./local-http-server');
+const { navigateToVisibleRoute } = require('./helpers/grouped-navigation');
 
-const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/index.html?testMode=1';
+let localServer;
+test.before(async () => {
+  localServer = await startLocalHttpServer(path.join(__dirname, '..'));
+});
+test.after(async () => {
+  if (localServer) await new Promise(resolve => localServer.server.close(resolve));
+});
 const viewports = [
   { name: '390x844', width: 390, height: 844 },
   { name: '430x932', width: 430, height: 932 },
@@ -19,14 +28,13 @@ async function openPage(browser, viewport) {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('requestfailed', request => requestFailures.push(request.url()));
-  await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+  await page.goto(localServer.url, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(350);
   return { page, consoleErrors, pageErrors, requestFailures };
 }
 
 async function inspect(page, tab) {
-  await page.evaluate(currentTab => window.go(currentTab), tab);
-  await page.waitForTimeout(250);
+  await navigateToVisibleRoute(page, tab);
   return page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth > window.innerWidth,
     clipped: [...document.querySelectorAll('.premium-panel, .analysis-summary-card, .card')]
@@ -34,16 +42,18 @@ async function inspect(page, tab) {
   }));
 }
 
-test('visual master parity keeps the shared executive shell', async () => {
+test('visual master parity keeps the current executive Dashboard composition', async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const viewport of viewports) {
       const { page, consoleErrors, pageErrors, requestFailures } = await openPage(browser, viewport);
       const dashboard = await inspect(page, 'dashboard');
+      assert.equal(await page.locator('.dashboard-page-heading').count(), 1, `${viewport.name}: Dashboard heading`);
       assert.equal(await page.locator('.dashboard-executive-kpis').count(), 1, `${viewport.name}: Dashboard KPI block`);
-      assert.equal(await page.locator('.dashboard-executive-kpis > *').count(), 5, `${viewport.name}: five Dashboard KPIs`);
-      assert.equal(await page.locator('.dashboard-master-primary > *').count(), 3, `${viewport.name}: three primary panels`);
-      assert.equal(await page.locator('.dashboard-master-secondary > *').count(), 3, `${viewport.name}: three secondary panels`);
+      assert.equal(await page.locator('.dashboard-executive-kpis > *').count(), 3, `${viewport.name}: three Dashboard KPI units`);
+      assert.equal(await page.locator('.dashboard-evolution-card').count(), 1, `${viewport.name}: patrimonial evolution`);
+      assert.equal(await page.locator('.dashboard-v3-allocation').count(), 1, `${viewport.name}: allocation panel`);
+      assert.ok(await page.locator('.dashboard-v3-priority').count() <= 1, `${viewport.name}: no more than one priority action`);
       assert.equal(dashboard.overflow, false, `${viewport.name}: overflow Dashboard`);
       assert.equal(dashboard.clipped, false, `${viewport.name}: clipping Dashboard`);
       assert.deepEqual(consoleErrors, [], `${viewport.name}: console errors`);
@@ -71,7 +81,7 @@ test('visual master parity keeps the four executive areas readable', async () =>
         assert.equal(await page.locator('.div-premium').count(), 1);
         assert.match(await page.locator('.div-premium').innerText(), /Histórico|Evolução/);
       }
-      if (tab === 'ativos') assert.ok((await page.locator('.assets-premium-kpis, .asset-kpi-grid').count()) > 0, 'Ativos sem KPIs');
+      if (tab === 'ativos') assert.ok((await page.locator('.assets-kpi-grid').count()) > 0, 'Ativos sem KPIs');
       if (tab === 'rentabilidade') assert.match(await page.locator('body').innerText(), /Rentabilidade/);
       await page.close();
     }
