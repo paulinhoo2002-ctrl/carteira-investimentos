@@ -19678,10 +19678,12 @@ function quickMovementModal(){
 // Reusable compact selection modal positioned at top of visible area.
 // No native keyboard for selections. No stacked modals.
 // Respects visualViewport, safe area, touch targets ≥44px, Escape, focus return.
+let mobileSelectionState=null;
 function mobileSelectionModal({title, items, selectedId, onSelect, onCancel, ariaLabel}={}){
   const id='mobile-selection-modal';
-  const existing=document.getElementById(id);
+  const existing=document.getElementById(`${id}-overlay`);
   if(existing) existing.remove();
+  mobileSelectionState={onSelect,onCancel,returnFocus:document.activeElement};
   const itemsHtml=items.map(item=>{
     const isSelected=String(item.id)===String(selectedId);
     return `<button type="button" class="ms-item" onclick="mobileSelectionSelect('${esc(String(item.id))}')" ${isSelected?'aria-selected="true"':''} role="radio" aria-checked="${isSelected}">
@@ -19690,7 +19692,7 @@ function mobileSelectionModal({title, items, selectedId, onSelect, onCancel, ari
     </button>`;
   }).join('');
   const html=`
-    <div class="note-overlay ms-overlay" id="${id}-overlay" role="dialog" aria-modal="true" aria-label="${esc(ariaLabel||title||'Seleção')}" onclick="if(event.target===this) mobileSelectionCancel()" onkeydown="if(event.key==='Escape') mobileSelectionCancel()">
+    <div class="note-overlay ms-overlay" id="${id}-overlay" role="dialog" aria-modal="true" aria-label="${esc(ariaLabel||title||'Seleção')}" tabindex="-1" onclick="if(event.target===this) mobileSelectionCancel()" onkeydown="if(event.key==='Escape') mobileSelectionCancel()">
       <div class="note-modal ms-modal" onclick="event.stopPropagation()">
         <div class="ms-head">
           <h3 class="ms-title">${esc(title||'Selecionar')}</h3>
@@ -19704,21 +19706,21 @@ function mobileSelectionModal({title, items, selectedId, onSelect, onCancel, ari
     </div>
   `;
   document.body.insertAdjacentHTML('beforeend', html);
-  document.getElementById(id).focus();
+  document.getElementById(`${id}-overlay`)?.focus();
 }
 function mobileSelectionSelect(id){
-  const modal=document.getElementById('mobile-selection-modal');
-  if(modal) modal.remove();
-  const overlay=document.getElementById('mobile-selection-modal-overlay');
-  if(overlay) overlay.remove();
-  if(typeof onSelect==='function') onSelect(id);
+  const state=mobileSelectionState;
+  mobileSelectionState=null;
+  document.getElementById('mobile-selection-modal-overlay')?.remove();
+  if(state && typeof state.onSelect==='function') state.onSelect(id);
+  if(state?.returnFocus && typeof state.returnFocus.focus==='function') state.returnFocus.focus({preventScroll:true});
 }
 function mobileSelectionCancel(){
-  const modal=document.getElementById('mobile-selection-modal');
-  if(modal) modal.remove();
-  const overlay=document.getElementById('mobile-selection-modal-overlay');
-  if(overlay) overlay.remove();
-  if(typeof onCancel==='function') onCancel();
+  const state=mobileSelectionState;
+  mobileSelectionState=null;
+  document.getElementById('mobile-selection-modal-overlay')?.remove();
+  if(state && typeof state.onCancel==='function') state.onCancel();
+  if(state?.returnFocus && typeof state.returnFocus.focus==='function') state.returnFocus.focus({preventScroll:true});
 }
 // CSS for mobile selection modal (added inline)
 (function(){
@@ -19750,6 +19752,46 @@ function mobileSelectionCancel(){
   style.textContent=css;
   document.head.appendChild(style);
 })();
+// Apply the existing mobile modal to real form selectors only on narrow screens.
+const MOBILE_SELECTOR_FIELDS=new Set([
+  'qm-type','qm-event','qm-rf-subtype','qm-rf-existing-mode','f-ty','f-rf-subtype','ma-type'
+]);
+function openMobileSelectorFor(select){
+  if(!select || select.disabled) return;
+  select.focus({preventScroll:true});
+  const items=Array.from(select.options).map(option=>({id:option.value,label:option.textContent.trim()}));
+  const label=select.getAttribute('aria-label') || select.closest('div')?.querySelector('.fl')?.textContent?.trim() || 'Selecionar';
+  mobileSelectionModal({
+    title:label,
+    items,
+    selectedId:select.value,
+    ariaLabel:label,
+    onSelect:(id)=>{
+      select.value=id;
+      select.dispatchEvent(new Event('input',{bubbles:true}));
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      select.focus({preventScroll:true});
+    },
+    onCancel:()=>select.focus({preventScroll:true})
+  });
+}
+document.addEventListener('pointerdown',(event)=>{
+  const select=event.target.closest?.('select');
+  if(!select || !MOBILE_SELECTOR_FIELDS.has(select.id)) return;
+  if(!window.matchMedia('(max-width: 640px)').matches) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openMobileSelectorFor(select);
+},true);
+document.addEventListener('keydown',(event)=>{
+  const select=event.target.closest?.('select');
+  if(!select || !MOBILE_SELECTOR_FIELDS.has(select.id)) return;
+  if(!window.matchMedia('(max-width: 640px)').matches) return;
+  if(!['Enter',' ','ArrowDown','ArrowUp'].includes(event.key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openMobileSelectorFor(select);
+},true);
 function aporteMovementKind(a){
   const op=String(a?.movementKind || a?.kind || a?.operation || a?.op || '').trim().toLowerCase();
   const type=normalizeType(a?.type||a?.asset_type||'', '').trim().toLowerCase();
@@ -43992,13 +44034,17 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
   };
 
   const keyboards={};
+  let activeKeyboard=null;
   const getKeyboard=(variant)=>{
+    if(activeKeyboard && variant===activeVariant) return activeKeyboard;
     if(!keyboards[variant]) keyboards[variant]=create({variant});
     return keyboards[variant];
   };
 
   let activeInput=null;
   let activeVariant=null;
+  let originalInputValue='';
+  let applyingKeyboard=false;
 
   const kbContainer=document.createElement('div');
   kbContainer.id='financial-keyboard-container';
@@ -44086,6 +44132,7 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
         }else{
           getKeyboard(activeVariant).pressDigit(l);
         }
+        renderKeyboard();
         applyKeyboardToInput();
       });
       grid.appendChild(b);
@@ -44096,30 +44143,30 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
     if(!activeInput) return;
     const k=getKeyboard(activeVariant);
     const val=k.rawValue();
-    if(val!=null){
-      activeInput.value=val;
+    activeInput.value=val==null?'':String(val);
+    applyingKeyboard=true;
+    try {
+      activeInput.dispatchEvent(new Event('input',{bubbles:true}));
+    } finally {
+      applyingKeyboard=false;
     }
-    activeInput.dispatchEvent(new Event('input',{bubbles:true}));
   };
+
+  // Native edits (including automated fill and physical keyboards) must refresh
+  // the active financial keyboard without causing recursive keypad updates.
+  document.addEventListener('input',(event)=>{
+    if(applyingKeyboard || event.target!==activeInput || !activeVariant) return;
+    originalInputValue=event.target.value;
+    activeKeyboard=create({variant:activeVariant,initialValue:event.target.value});
+    renderKeyboard();
+  });
 
   const showKeyboard=(input)=>{
     activeInput=input;
     activeVariant=variantByInput(input);
+    originalInputValue=input.value;
+    activeKeyboard=create({variant:activeVariant,initialValue:input.value});
     variantBtns.forEach(b=>b.classList.toggle('active',b.dataset.variant===activeVariant));
-    const k=getKeyboard(activeVariant);
-    if(input.value){
-      // Load existing value into keyboard
-      if(activeVariant===VARIANT.MONEY){
-        k.buffer=String(Math.round(Number(input.value)*100));
-      } else if(activeVariant===VARIANT.PERCENTAGE){
-        k.buffer=String(Math.round(Number(input.value)));
-      } else {
-        const parts=String(input.value).split('.');
-        k.buffer=parts[0];k.hasDecimal=parts.length>1;k.decimalDigits=parts[1]||'';
-      }
-    } else {
-      k.clear();
-    }
     renderKeyboard();
     kbContainer.style.display='block';
     input.classList.add('kb-focused');
@@ -44128,14 +44175,22 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
   const hideKeyboard=()=>{
     if(!activeInput) return;
     activeInput.classList.remove('kb-focused');
-    activeInput=null;activeVariant=null;
+    activeInput=null;activeVariant=null;activeKeyboard=null;
     kbContainer.style.display='none';
+  };
+
+  const cancelKeyboardEdit=()=>{
+    if(!activeInput) return;
+    activeKeyboard=create({variant:activeVariant,initialValue:originalInputValue});
+    applyKeyboardToInput();
+    hideKeyboard();
   };
 
   // Variant switching
   variantBtns.forEach(btn=>{
     btn.addEventListener('click',()=>{
       activeVariant=btn.dataset.variant;
+      activeKeyboard=create({variant:activeVariant,initialValue:activeInput?activeInput.value:''});
       variantBtns.forEach(b=>b.classList.toggle('active',b===btn));
       renderKeyboard();
       applyKeyboardToInput();
@@ -44144,7 +44199,8 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
 
   // Keyboard actions
   kbContainer.querySelector('#kb-clear').addEventListener('click',()=>{
-    getKeyboard(activeVariant).clear();renderKeyboard();applyKeyboardToInput();
+    activeKeyboard=create({variant:activeVariant});
+    renderKeyboard();applyKeyboardToInput();
   });
   kbContainer.querySelector('#kb-backspace').addEventListener('click',()=>{
     getKeyboard(activeVariant).backspace();renderKeyboard();applyKeyboardToInput();
@@ -44162,7 +44218,7 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
   document.addEventListener('keydown',(e)=>{
     if(!activeInput) return;
     if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'){
-      if(e.key==='Escape'){hideKeyboard();return;}
+      if(e.key==='Escape'){cancelKeyboardEdit();return;}
       if(e.key==='Enter'){e.preventDefault();getKeyboard(activeVariant).confirm();renderKeyboard();applyKeyboardToInput();activeInput.blur();hideKeyboard();return;}
       if(e.key.length===1&&e.key>='0'&&e.key<='9'){e.preventDefault();getKeyboard(activeVariant).pressDigit(e.key);renderKeyboard();applyKeyboardToInput();return;}
       if(e.key==='Backspace'){e.preventDefault();getKeyboard(activeVariant).backspace();renderKeyboard();applyKeyboardToInput();return;}
@@ -44185,13 +44241,13 @@ document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.
     }
   });
 
-  // Hide on Escape or click outside
+  // Cancel on Escape or click outside, restoring the original value.
   document.addEventListener('keydown',(e)=>{
-    if(e.key==='Escape' && activeInput) hideKeyboard();
+    if(e.key==='Escape' && activeInput) cancelKeyboardEdit();
   });
-  document.addEventListener('click',(e)=>{
+  document.addEventListener('pointerdown',(e)=>{
     if(activeInput && !kbContainer.contains(e.target) && e.target!==activeInput){
-      hideKeyboard();
+      cancelKeyboardEdit();
     }
   });
 
