@@ -9092,6 +9092,7 @@ window.ensureXLSX=()=>{ if(window.__XLSX_PROMISE__) return window.__XLSX_PROMISE
 <script src="historical-coverage-engine.js"></script>
 <script src="position-baseline.js"></script>
 <script src="position-reconciliation.js"></script>
+<script src="experimental/financial-keyboard/financial-keyboard.js"></script>
 <script src="manual-cost-basis.js"></script>
 <script src="fixed-income-economic-evidence-provider.js"></script>
 <script src="financial-truth-reconciliation.js"></script>
@@ -40566,8 +40567,8 @@ function metasTab(){
   const metaPatMetrics=goalProgressMetrics(goalSnapshot.hasPortfolioData?goalSnapshot.portfolioCurrent:null,metaPatValor);
   const metaPatStatus=goalStatusPresentation(metaPatMetrics,metaPatValor>0);
   const metaPatTime=metaPatMetrics.hasCurrent?estimateGoalMonths(metaPatMetrics.current,metaPatValor,metaPatAporte,metaPatVar):null;
-  const metaPatPrimaryProgress=metaPatMetrics.hasCurrent&&metaPatMetrics.hasTarget
-    ? '<div class="metas-primary-goal-progress"><div><span>Progresso registrado</span><strong>'+metaPatMetrics.percent.toFixed(1).replace('.',',')+'%</strong></div><div class="metas-primary-goal-track"><span style="width:'+Math.min(100,metaPatMetrics.barPercent)+'%"></span></div><small>Simulação de prazo: '+formatGoalMonths(metaPatTime)+'. Premissas não garantem resultado.</small></div>'
+  const metaPatPrimaryProgress=metaPatMetrics.hasTarget
+    ? '<div class="metas-primary-goal-progress"><div><span>Progresso registrado</span><strong>'+(metaPatMetrics.percent!=null?metaPatMetrics.percent.toFixed(1).replace('.',','):'0,0')+'%</strong></div><div class="metas-primary-goal-track"><span style="width:'+Math.min(100,metaPatMetrics.barPercent)+'%"></span></div><small>'+(metaPatMetrics.hasCurrent?'Simulação de prazo: '+formatGoalMonths(metaPatTime)+'. Premissas não garantem resultado.':'Sem leitura de carteira para calcular progresso.')+'</small></div>'
     : '<p class="metas-primary-goal-unavailable metas-dup-mobile">'+esc(metaPatStatus.detail)+'</p>';
   const passiveGoal=passiveIncomeGoalStats();
   const metaProStatus=passiveGoal?.monthlyAverageStatus==='COMPLETE'
@@ -43896,6 +43897,231 @@ window.addEventListener('v262:diagnostics-ready',()=>{
   try{if(typeof S!=='undefined'&&S.tab==='renda-fixa'&&typeof render==='function')render()}catch{}
 });
 document.addEventListener('focusin',event=>{const nav=event.target?.closest?.('.tabs-desktop');if(!nav)return;const targetRect=event.target.getBoundingClientRect(),navRect=nav.getBoundingClientRect(),visibleTop=Math.max(0,navRect.top),visibleBottom=Math.min(innerHeight,navRect.bottom);if(targetRect.top<visibleTop)nav.scrollTop-=visibleTop-targetRect.top;else if(targetRect.bottom>visibleBottom)nav.scrollTop+=targetRect.bottom-visibleBottom});
+</script>
+<script>
+// === Teclado Financeiro Premium (Hermes Master V2 — integração P2) ===
+(function(){
+  const { create, VARIANT } = window.FinancialKeyboard || {};
+  if(!create) return;
+
+  const variantByInput = (input)=>{
+    const id=input.id||'';
+    const name=input.name||'';
+    const placeholder=input.placeholder||'';
+    const all=(id+' '+name+' '+placeholder).toLowerCase();
+    if(all.includes('qty')||all.includes('quantidade')||all.includes('qtd')) return VARIANT.QUANTITY;
+    if(all.includes('percent')||all.includes('%')||all.includes('taxa')||all.includes('index')) return VARIANT.PERCENTAGE;
+    if(all.includes('price')||all.includes('preço')||all.includes('valor')||all.includes('fee')||all.includes('taxas')||all.includes('ir')||all.includes('iof')||all.includes('gross')||all.includes('liquid')||all.includes('applied')||all.includes('aplicado')) return VARIANT.MONEY;
+    return VARIANT.DECIMAL;
+  };
+
+  const keyboards={};
+  const getKeyboard=(variant)=>{
+    if(!keyboards[variant]) keyboards[variant]=create({variant});
+    return keyboards[variant];
+  };
+
+  let activeInput=null;
+  let activeVariant=null;
+
+  const kbContainer=document.createElement('div');
+  kbContainer.id='financial-keyboard-container';
+  kbContainer.style.cssText=`
+    position:fixed;bottom:0;left:0;right:0;max-width:500px;margin:0 auto;
+    z-index:2147483647;background:#0f172a;border-top:1px solid #334155;
+    border-radius:12px 12px 0 0;padding:12px;box-shadow:0 -4px 24px rgba(0,0,0,.4);
+    font-family:system-ui,-apple-system,sans-serif;color:#e2e8f0;
+    display:none;animation:kbSlideUp .2s ease;
+  `;
+  const kbStyle=document.createElement('style');
+  kbStyle.textContent=`
+    @keyframes kbSlideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    #financial-keyboard-container .kb-display{flex:1;min-height:48px;padding:10px 12px;border:2px solid #334155;border-radius:10px;font-size:20px;font-weight:700;color:#fff;background:#1e293b;text-align:right;font-variant-numeric:tabular-nums}
+    #financial-keyboard-container .kb-display.focused{border-color:#2563eb;background:#eff6ff;color:#111}
+    #financial-keyboard-container .kb-grid{display:grid;grid-template-columns:repeat(3,48px);gap:10px;margin:10px 0}
+    #financial-keyboard-container .kb-btn{width:48px;height:48px;border-radius:10px;border:1px solid #334155;background:#fff;color:#111; font-size:18px;font-weight:700;cursor:pointer}
+    #financial-keyboard-container .kb-btn:active{background:#e2e8f0}
+    #financial-keyboard-container .kb-btn.wide{grid-column:span 2}
+    #financial-keyboard-container .kb-actions{display:flex;gap:8px;margin-top:8px}
+    #financial-keyboard-container .kb-act{flex:1;min-height:44px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:14px;font-weight:700;cursor:pointer}
+    #financial-keyboard-container .kb-act.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+    #financial-keyboard-container .kb-act:active{background:#1e40af}
+    #financial-keyboard-container .kb-status{font-size:12px;color:#94a3b8;margin-top:8px;min-height:18px}
+    #financial-keyboard-container .variant-select{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+    #financial-keyboard-container .variant-btn{padding:4px 10px;border-radius:20px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-size:11px;cursor:pointer}
+    #financial-keyboard-container .variant-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+    html[data-theme="light"] #financial-keyboard-container{background:#f8fafc;border-top-color:#cbd5e1;color:#1e293b}
+    html[data-theme="light"] #financial-keyboard-container .kb-display{background:#f1f5f9;color:#1e293b;border-color:#cbd5e1}
+    html[data-theme="light"] #financial-keyboard-container .kb-display.focused{background:#dbeafe;color:#1e293b}
+    html[data-theme="light"] #financial-keyboard-container .kb-btn{background:#fff;color:#1e293b;border-color:#cbd5e1}
+    html[data-theme="light"] #financial-keyboard-container .kb-btn:active{background:#e2e8f0}
+    html[data-theme="light"] #financial-keyboard-container .kb-act{background:#f1f5f9;color:#1e293b;border-color:#cbd5e1}
+    html[data-theme="light"] #financial-keyboard-container .kb-act.primary{background:#2563eb;color:#fff}
+    html[data-theme="light"] #financial-keyboard-container .kb-status{color:#64748b}
+    html[data-theme="light"] #financial-keyboard-container .variant-btn{background:#f1f5f9;color:#64748b;border-color:#cbd5e1}
+    html[data-theme="light"] #financial-keyboard-container .variant-btn.active{background:#2563eb;color:#fff}
+  `;
+  document.head.appendChild(kbStyle);
+  document.body.appendChild(kbContainer);
+
+  const buildKeyboardUI=()=>{
+    kbContainer.innerHTML=`
+      <div class="kb-status" id="kb-status">Campo vazio (não é zero).</div>
+      <div class="variant-select" id="kb-variant-select">
+        <button class="variant-btn active" data-variant="MONEY">Dinheiro</button>
+        <button class="variant-btn" data-variant="DECIMAL">Decimal</button>
+        <button class="variant-btn" data-variant="QUANTITY">Qtdade</button>
+        <button class="variant-btn" data-variant="PERCENTAGE">%</button>
+      </div>
+      <div class="kb-display" id="kb-display">R$0,00</div>
+      <input type="hidden" id="kb-hidden">
+      <div class="kb-grid" id="kb-grid"></div>
+      <div class="kb-actions">
+        <button class="kb-act" id="kb-clear">C</button>
+        <button class="kb-act" id="kb-backspace">⌫</button>
+        <button class="kb-act primary" id="kb-confirm">Confirmar</button>
+      </div>
+    `;
+  };
+  buildKeyboardUI();
+
+  const variantBtns=kbContainer.querySelectorAll('.variant-btn');
+  const display=kbContainer.querySelector('#kb-display');
+  const hidden=kbContainer.querySelector('#kb-hidden');
+  const grid=kbContainer.querySelector('#kb-grid');
+  const status=kbContainer.querySelector('#kb-status');
+
+  const renderKeyboard=()=>{
+    const k=getKeyboard(activeVariant);
+    const f=k.formatted();
+    display.textContent=f||'—';
+    hidden.value=k.rawValue()!=null?k.rawValue():'';
+    display.classList.toggle('focused',!k.isEmpty());
+    status.textContent=k.isEmpty()?'Campo vazio (não é zero).':'Valor: '+f;
+    grid.innerHTML='';
+    const labels=['1','2','3','4','5','6','7','8','9','0'];
+    if(activeVariant===VARIANT.DECIMAL||activeVariant===VARIANT.QUANTITY) labels.push(',');
+    labels.forEach(l=>{
+      const b=document.createElement('button');
+      b.type='button';b.className='kb-btn'+(l===','?'' : '');b.textContent=l;
+      b.addEventListener('click',()=>{
+        if(l===','&&(activeVariant===VARIANT.DECIMAL||activeVariant===VARIANT.QUANTITY)){
+          getKeyboard(activeVariant).pressDecimalSeparator();
+        }else{
+          getKeyboard(activeVariant).pressDigit(l);
+        }
+        applyKeyboardToInput();
+      });
+      grid.appendChild(b);
+    });
+  };
+
+  const applyKeyboardToInput=()=>{
+    if(!activeInput) return;
+    const k=getKeyboard(activeVariant);
+    const val=k.rawValue();
+    if(val!=null){
+      activeInput.value=val;
+    }
+    activeInput.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+
+  const showKeyboard=(input)=>{
+    activeInput=input;
+    activeVariant=variantByInput(input);
+    variantBtns.forEach(b=>b.classList.toggle('active',b.dataset.variant===activeVariant));
+    const k=getKeyboard(activeVariant);
+    if(input.value){
+      // Load existing value into keyboard
+      if(activeVariant===VARIANT.MONEY){
+        k.buffer=String(Math.round(Number(input.value)*100));
+      } else if(activeVariant===VARIANT.PERCENTAGE){
+        k.buffer=String(Math.round(Number(input.value)));
+      } else {
+        const parts=String(input.value).split('.');
+        k.buffer=parts[0];k.hasDecimal=parts.length>1;k.decimalDigits=parts[1]||'';
+      }
+    } else {
+      k.clear();
+    }
+    renderKeyboard();
+    kbContainer.style.display='block';
+    input.classList.add('kb-focused');
+  };
+
+  const hideKeyboard=()=>{
+    if(!activeInput) return;
+    activeInput.classList.remove('kb-focused');
+    activeInput=null;activeVariant=null;
+    kbContainer.style.display='none';
+  };
+
+  // Variant switching
+  variantBtns.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      activeVariant=btn.dataset.variant;
+      variantBtns.forEach(b=>b.classList.toggle('active',b===btn));
+      renderKeyboard();
+      applyKeyboardToInput();
+    });
+  });
+
+  // Keyboard actions
+  kbContainer.querySelector('#kb-clear').addEventListener('click',()=>{
+    getKeyboard(activeVariant).clear();renderKeyboard();applyKeyboardToInput();
+  });
+  kbContainer.querySelector('#kb-backspace').addEventListener('click',()=>{
+    getKeyboard(activeVariant).backspace();renderKeyboard();applyKeyboardToInput();
+  });
+  kbContainer.querySelector('#kb-confirm').addEventListener('click',()=>{
+    const v=getKeyboard(activeVariant).confirm();
+    status.textContent='Confirmado: '+v;
+    if(activeInput){
+      activeInput.blur();
+      hideKeyboard();
+    }
+  });
+
+  // Physical keyboard support
+  document.addEventListener('keydown',(e)=>{
+    if(!activeInput) return;
+    if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'){
+      if(e.key==='Escape'){hideKeyboard();return;}
+      if(e.key==='Enter'){e.preventDefault();getKeyboard(activeVariant).confirm();renderKeyboard();applyKeyboardToInput();activeInput.blur();hideKeyboard();return;}
+      if(e.key.length===1&&e.key>='0'&&e.key<='9'){e.preventDefault();getKeyboard(activeVariant).pressDigit(e.key);renderKeyboard();applyKeyboardToInput();return;}
+      if(e.key==='Backspace'){e.preventDefault();getKeyboard(activeVariant).backspace();renderKeyboard();applyKeyboardToInput();return;}
+      if(e.key==='.'||e.key===','){e.preventDefault();getKeyboard(activeVariant).pressDecimalSeparator();renderKeyboard();applyKeyboardToInput();return;}
+    }
+  });
+
+  // Auto-show keyboard on financial input focus
+  document.addEventListener('focusin',(e)=>{
+    const input=e.target;
+    if(!(input instanceof HTMLInputElement)) return;
+    const type=input.type||'';
+    const id=(input.id||'').toLowerCase();
+    const name=(input.name||'').toLowerCase();
+    const isFinancial=input.matches('input[inputmode="decimal"]')||
+      id.includes('qm-')||id.includes('qm-qty')||id.includes('qm-price')||id.includes('qm-fees')||
+      id.includes('qm-value')||id.includes('qm-rf-')||id.includes('mp-')||id.includes('ma-');
+    if(isFinancial && !input.readOnly && !input.disabled){
+      showKeyboard(input);
+    }
+  });
+
+  // Hide on Escape or click outside
+  document.addEventListener('keydown',(e)=>{
+    if(e.key==='Escape' && activeInput) hideKeyboard();
+  });
+  document.addEventListener('click',(e)=>{
+    if(activeInput && !kbContainer.contains(e.target) && e.target!==activeInput){
+      hideKeyboard();
+    }
+  });
+
+  // Expose for testing
+  window.financialKeyboardIntegration={getKeyboard,showKeyboard,hideKeyboard,getActive:()=>activeInput};
+})();
 </script>
 <style id="m562-dividends-premium-slim">
 .premium-dividends-3 .canon-dividends{width:100%;max-width:1480px;margin-inline:auto;gap:10px}
