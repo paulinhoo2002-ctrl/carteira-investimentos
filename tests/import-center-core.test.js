@@ -67,6 +67,16 @@ test('pipeline é idempotente para conteúdo renomeado e separa conflito de dupl
   assert.equal(Core.buildPreview({ source, rows, existing: [conflicting] }).counts.IDENTITY_CONFLICT, 1);
 });
 
+test('rejeita representações divergentes de centavos e reais em eventos e snapshots', () => {
+  const base = { Data: '15/09/2026', ticker: 'PETR4', tipoOperacao: 'Compra', quantidade: '10', preco: 'R$ 35,50', valor: 'R$ 355,00', sourceEventId: 'exec-1' };
+  const ctx = { sourceType: 'BROKERAGE_NOTE_PDF', broker: 'Inter', sourceFileName: 'nota.pdf' };
+  const row = Core.normalizeRecord(base, ctx);
+  assert.equal(Core.classifyRecord(row, [row]).state, 'EXACT_DUPLICATE');
+  const divergentCents = Core.normalizeRecord({ ...base, valor: '35500' }, ctx);
+  const r = Core.classifyRecord(divergentCents, [row]);
+  assert.equal(r.state, 'IDENTITY_CONFLICT');
+});
+
 test('pipeline classifica entradas vazias, unsupported e mantém todos os write counters em zero', () => {
   const empty = Core.buildPreview({ source: { name: 'vazio.csv', headers: ['ticker'] }, rows: [] });
   const unsupported = Core.buildPreview({ source: { name: 'arquivo.zip', text: 'conteudo desconhecido' }, rows: [{ ticker: 'PETR4' }] });

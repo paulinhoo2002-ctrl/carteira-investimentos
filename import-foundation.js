@@ -138,7 +138,7 @@
     if(!eventId) return '';
     const source=cleanKey(event.source||event.sourceType);
     const broker=cleanKey(event.institution||event.broker);
-    const documentId=cleanKey(event.documentId||event.noteNumber||event.documentIdentity||event.sourceId||event.sourceFileName||event.fileName);
+    const documentId=cleanKey(event.documentId||event.noteNumber||event.documentIdentity||event.sourceId);
     if(!source||!broker||!documentId) return '';
     return JSON.stringify([
       source,
