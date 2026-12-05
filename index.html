@@ -9231,7 +9231,8 @@ const QA_PREVIEW_USERS = Object.freeze({
 const FIREBASE_PRODUCTION_HOST="carteira-investimentos-delta.vercel.app";
 function isQaPreviewHost(hostname){
   const host=String(hostname||'').toLowerCase();
-  return host==='carteira-homolog-c5785e6.vercel.app' || /^carteira-homolog-c5785e6-[a-z0-9-]+\.vercel\.app$/.test(host);
+  return host==='carteira-homolog-c5785e6.vercel.app' || /^carteira-homolog-c5785e6-[a-z0-9-]+\.vercel\.app$/.test(host)
+    || host==='carteira-investimentos-homolog.vercel.app' || /^carteira-investimentos-homolog-[a-z0-9-]+\.vercel\.app$/.test(host);
 }
 function activeFirebaseConfig(){
   if(location.hostname===FIREBASE_PRODUCTION_HOST) return firebaseConfig;
