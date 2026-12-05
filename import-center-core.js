@@ -116,6 +116,7 @@
       sourceDocumentType: clean(context.sourceDocumentType || row.sourceDocumentType || context.sourceType || 'UNKNOWN'),
     };
     normalized.identity = Foundation.resolveExactIdentity({ ticker: normalized.ticker, isin: row.isin, assetId: row.assetId });
+    normalized.sourceFileName = clean(context.sourceFileName || row.sourceFileName);
     normalized.provenance = {
       broker: normalized.broker || 'UNKNOWN', sourceType: normalized.sourceType, sourceDocumentType: normalized.sourceDocumentType,
       sourceFileName: clean(context.sourceFileName || row.sourceFileName), sourceRow: Number.isFinite(Number(context.sourceRow ?? row.sourceRow)) ? Number(context.sourceRow ?? row.sourceRow) : null,
@@ -147,7 +148,7 @@
   }
 
   function sourceEventIdentity(record = {}) {
-    return Foundation.sourceEventIdentity({ source: record.sourceType, broker: record.broker, documentId: record.noteNumber, sourceEventId: record.sourceEventId });
+    return Foundation.sourceEventIdentity({ source: record.sourceType, broker: record.broker, documentId: record.noteNumber || record.sourceFileName, sourceEventId: record.sourceEventId });
   }
 
   function classifyRecord(record, existing = []) {

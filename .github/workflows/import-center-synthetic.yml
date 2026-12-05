@@ -1,0 +1,48 @@
+name: Import center synthetic
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  import-center:
+    if: github.repository == 'paulinhoo2002-ctrl/carteira-investimentos' && inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.7.0'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Find Chromium
+        shell: bash
+        run: |
+          CHROME_BIN="$(command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y chromium
+            CHROME_BIN="$(command -v chromium)"
+          fi
+          test -n "$CHROME_BIN"
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+
+      - name: Run approved import center suite
+        run: npm run test:import-center
