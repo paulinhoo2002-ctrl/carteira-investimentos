@@ -36,7 +36,7 @@ test('economic equality without a source execution ID requires review', () => {
 });
 
 test('source execution IDs distinguish identical trades and detect ID conflicts', () => {
-  const row = { source: 'B3', documentId: 'DOC-1', eventType: 'Compra', date: '2026-01-31', ticker: 'ABCD3', qty: 10, price: 12.34, value: 123.40, sourceEventId: 'row-7' };
+  const row = { source: 'B3', broker: 'B3', documentId: 'DOC-1', eventType: 'Compra', date: '2026-01-31', ticker: 'ABCD3', qty: 10, price: 12.34, value: 123.40, sourceEventId: 'row-7' };
   assert.equal(ImportFoundation.classifyDuplicate(row, [{ ...row }]).state, 'EXACT_DUPLICATE');
   assert.equal(ImportFoundation.classifyDuplicate({ ...row, sourceEventId: 'row-8' }, [{ ...row }]).state, 'NOT_DUPLICATE');
   assert.equal(ImportFoundation.classifyDuplicate({ ...row, value: 120 }, [{ ...row }]).state, 'IDENTITY_CONFLICT');

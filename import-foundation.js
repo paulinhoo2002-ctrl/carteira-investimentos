@@ -24,13 +24,43 @@
   }
 
   function normalizeMoneyCents(value){
-    if(typeof value==='number') return Number.isFinite(value)?Math.round(value*100):null;
+    if(typeof value==='number'){
+      const cents=Number.isFinite(value)?Math.round(value*100):null;
+      return Number.isSafeInteger(cents)?cents:null;
+    }
     let raw=String(value??'').trim().replace(/^R\$\s*/i,'').replace(/\s/g,'');
     if(!raw) return null;
     if(raw.includes(',') && raw.includes('.')) raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'');
     else if(raw.includes(',')) raw=raw.replace(',','.');
     const number=Number(raw);
-    return Number.isFinite(number)?Math.round(number*100):null;
+    const cents=Number.isFinite(number)?Math.round(number*100):null;
+    return Number.isSafeInteger(cents)?cents:null;
+  }
+
+  function normalizeIntegerCents(value){
+    if(typeof value==='number') return Number.isSafeInteger(value)?value:null;
+    const raw=String(value??'').trim();
+    if(!/^-?\d+$/.test(raw)) return null;
+    const cents=Number(raw);
+    return Number.isSafeInteger(cents)?cents:null;
+  }
+
+  function firstPresent(record, names){
+    for(const name of names){
+      const value=record?.[name];
+      if(value!==undefined && value!==null && String(value).trim()!=='') return value;
+    }
+    return undefined;
+  }
+
+  function eventAmountCents(event, centsNames, decimalNames){
+    const candidates=[
+      ...centsNames.map(name=>({value:event?.[name],normalize:normalizeIntegerCents})),
+      ...decimalNames.map(name=>({value:event?.[name],normalize:normalizeMoneyCents}))
+    ].filter(item=>item.value!==undefined && item.value!==null && String(item.value).trim()!=='');
+    const normalized=candidates.map(item=>item.normalize(item.value));
+    if(normalized.some(value=>value===null) || new Set(normalized).size>1) return null;
+    return normalized[0]??null;
   }
 
   function normalizeQuantity(value){
@@ -64,6 +94,16 @@
     return (hash>>>0).toString(16).padStart(8,'0');
   }
 
+  function eventAmountFingerprint(event, centsNames, decimalNames){
+    const names=[...centsNames,...decimalNames];
+    const present=names.filter(name=>event?.[name]!==undefined && event?.[name]!==null && String(event[name]).trim()!=='');
+    if(!present.length) return '';
+    const cents=eventAmountCents(event,centsNames,decimalNames);
+    if(cents!==null) return cents;
+    const invalid=JSON.stringify(present.map(name=>[name,String(event[name]).trim()]));
+    return `INVALID:${fnv1a(invalid)}`;
+  }
+
   function eventFingerprint(event={}){
     const fields=[
       cleanKey(event.source||event.sourceType),
@@ -71,9 +111,9 @@
       normalizeDate(event.date||event.tradeDate||event.paymentDate),
       resolveExactIdentity(event),
       normalizeQuantity(event.quantity??event.qty),
-      normalizeMoneyCents(event.unitPrice??event.price),
-      normalizeMoneyCents(event.grossValue??event.gross??event.value),
-      normalizeMoneyCents(event.netValue??event.net),
+      eventAmountFingerprint(event,['unitPriceCents','unit_price_cents'],['unitPrice','price']),
+      eventAmountFingerprint(event,['grossValueCents','gross_value_cents'],['grossValue','gross','value']),
+      eventAmountFingerprint(event,['netValueCents','net_value_cents'],['netValue','net']),
       cleanKey(event.institution||event.broker),
       cleanKey(event.documentId||event.noteNumber||event.documentIdentity),
       cleanKey(event.sourceEventId||event.sourceExecutionId||event.executionId||event.tradeId||event.transactionId||event.eventId)
@@ -88,13 +128,32 @@
   }
 
   function eventValue(event={}){
-    return normalizeMoneyCents(event.netValue ?? event.net ?? event.grossValue ?? event.gross ?? event.value);
+    const netNames=['netValueCents','net_value_cents','netValue','net'];
+    if(firstPresent(event,netNames)!==undefined) return eventAmountCents(event,['netValueCents','net_value_cents'],['netValue','net']);
+    return eventAmountCents(event,['grossValueCents','gross_value_cents'],['grossValue','gross','value']);
   }
 
   function sourceEventIdentity(event={}){
     const eventId=cleanKey(event.sourceEventId||event.sourceExecutionId||event.executionId||event.tradeId||event.transactionId||event.eventId);
     if(!eventId) return '';
-    return [cleanKey(event.source||event.sourceType),cleanKey(event.institution||event.broker),cleanKey(event.documentId||event.noteNumber||event.documentIdentity),eventId].join('|');
+    const source=cleanKey(event.source||event.sourceType);
+    const broker=cleanKey(event.institution||event.broker);
+    const documentId=cleanKey(event.documentId||event.noteNumber||event.documentIdentity||event.sourceId);
+    if(!source||!broker||!documentId) return '';
+    return JSON.stringify([
+      source,
+      broker,
+      documentId,
+      eventId,
+    ]);
+  }
+
+  function sourceEventScopeIdentity(event={}){
+    return JSON.stringify([
+      cleanKey(event.source||event.sourceType),
+      cleanKey(event.institution||event.broker),
+      cleanKey(event.documentId||event.noteNumber||event.documentIdentity||event.sourceId),
+    ]);
   }
 
   function eventType(event={}){
@@ -120,9 +179,11 @@
       if(candidateDate && existingDate && candidateDate!==existingDate) continue;
       if(candidateType && existingType && candidateType!==existingType) continue;
       const existingEventId=sourceEventIdentity(item);
-      if(candidateEventId&&existingEventId&&candidateEventId!==existingEventId) continue;
+      if(candidateEventId&&existingEventId&&candidateEventId!==existingEventId&&sourceEventScopeIdentity(candidate)===sourceEventScopeIdentity(item)) continue;
       const sameQuantity=normalizeQuantity(candidate.quantity??candidate.qty)===normalizeQuantity(item.quantity??item.qty);
-      if(candidateDate&&existingDate&&candidateType&&existingType&&sameQuantity) return {state:'POSSIBLE_DUPLICATE',fingerprint};
+      if(candidateDate&&existingDate&&candidateType&&existingType&&sameQuantity) {
+        return {state:'POSSIBLE_DUPLICATE',fingerprint};
+      }
     }
     return {state:'NOT_DUPLICATE',fingerprint};
   }
@@ -137,5 +198,5 @@
     return {beforeCount:beforeRows.length,importedCount:importedRows.length,identities,differences,status:differences.length?'QUANTITY_DIFFERENCE':'MATCH'};
   }
 
-  return {normalizeDate,normalizeMoneyCents,normalizeQuantity,resolveExactIdentity,eventFingerprint,sourceFingerprint,sourceEventIdentity,classifyDuplicate,reconcilePositions};
+  return {normalizeDate,normalizeMoneyCents,normalizeIntegerCents,normalizeQuantity,resolveExactIdentity,eventFingerprint,sourceFingerprint,sourceEventIdentity,classifyDuplicate,reconcilePositions,eventValue};
 });
