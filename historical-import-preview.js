@@ -59,9 +59,12 @@
       ticker:exactTicker(row),
       security:rowValue(row,['security','ativo','nome','nomeAtivo'])
     };
+    const broker=rowValue(row,['broker','corretora']) || rowValue(row,['institution','instituicao']) || source.broker || source.institution || '';
+    const documentId=rowValue(row,['documentId','documento','noteNumber']) || source.documentId || '';
     const event={
       source:source.sourceType||source.source||'B3',
       sourceDocument:source.fileName||source.documentId||'',
+      documentId,
       date,
       assetId:identityRecord.assetId,
       isin:identityRecord.isin,
@@ -72,7 +75,8 @@
       unitPrice:normalizeMoney(rowValue(row,['unitPrice','valorUnitario','valorPorCota'])),
       grossValue:normalizeMoney(rowValue(row,['grossValue','gross','value','valorBruto','valor'])),
       netValue:normalizeMoney(rowValue(row,['netValue','net','valorLiquido'])),
-      institution:rowValue(row,['institution','instituicao','broker','corretora']),
+      institution:broker,
+      broker,
       sourceEventId:rowValue(row,['sourceEventId','sourceExecutionId','executionId','tradeId','transactionId','eventId'])
     };
     const identity=identityOf(event);
