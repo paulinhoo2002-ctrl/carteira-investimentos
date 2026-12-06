@@ -2326,18 +2326,36 @@
       }
     },
     "tests/import-center-core.test.js": {
-      "SHA256": "ff8413d084d5895358ece9dfb46db22dac43c020d7b6493d79dcdee0e1e521fa",
+      "SHA256": "7635f3d4b4ad3d12c81cdb17c9fb7464d959cc30f01b703a7ddca0af633ca3c0",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual",
       "EXECUTION_SCOPE": "CI_HOSTED_SYNTHETIC"
     },
     "tests/v245-import-center-2.test.js": {
-      "SHA256": "d081ad78708cdc721f7d6a06d9a67f27604d0e252d2c6cbb4f3c62714a03da43",
+      "SHA256": "734719cdff3c5635c8712c7edaca1271b882026f8257b6872dc200ad01d12f77",
       "REVIEW_SIGNALS": [],
       "EXTERNAL_HOSTS": [],
       "METHOD": "revisao-com-aprovacao-individual",
       "EXECUTION_SCOPE": "CI_HOSTED_SYNTHETIC"
+    },
+    "tests/phase-4a-import-foundation.test.js": {
+      "SHA256": "0e16c832d775e49e2a69eeecef6c719e9b4040cf73d24c5d075edbe91af23e09",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/v330-brokerage-note-reconciliation.test.js": {
+      "SHA256": "3c4e91e5cd603f3aee03d3a3d7e6ae4a98d4a13bd7ac3df60cca272573e59914",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
+    },
+    "tests/dividends-annual-matrix-filters.test.js": {
+      "SHA256": "cd49e8ed6eca85d75195f457521a729639d96c704d34f2292a6f8ee7f835cd9d",
+      "REVIEW_SIGNALS": [],
+      "EXTERNAL_HOSTS": [],
+      "METHOD": "revisao-com-aprovacao-individual"
     }
   }
 }

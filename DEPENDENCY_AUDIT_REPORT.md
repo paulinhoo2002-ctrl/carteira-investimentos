@@ -33,19 +33,21 @@
 
 | Pacote | Atual | Wanted | Latest | Tipo |
 |--------|-------|--------|--------|------|
-| @playwright/test | 1.63.0 | 1.64.1 | 1.64.1 | Dev |
+| @playwright/test | 1.64.0 | 1.64.0 | 1.64.1 | Dev |
 | @types/react | 18.3.12 | 18.3.31 | 19.3.0 | Dev |
 | @types/react-dom | 18.3.1 | 18.3.7 | 19.3.0 | Dev |
 | @vitejs/plugin-react | 4.3.4 | 4.7.0 | 6.1.2 | Dev |
 | axe-core | 4.13.0 | 4.14.0 | 4.14.0 | Dev |
-| playwright | 1.64.0 | 1.64.1 | 1.64.1 | Dev |
-| playwright-core | 1.63.0 | 1.64.1 | 1.64.1 | Dev |
+| playwright | 1.64.0 | 1.64.0 | 1.64.1 | Dev |
+| playwright-core | 1.64.0 | 1.64.0 | 1.64.1 | Dev |
 | react | 18.3.1 | 18.3.1 | 19.3.1 | Prod |
 | react-dom | 18.3.1 | 18.3.1 | 19.3.1 | Prod |
 | typescript | 5.6.3 | 5.9.3 | 7.0.2 | Dev |
 | vite | 6.4.5 | 6.4.5 | 8.3.5 | Dev |
 
 **Recomendação:** Atualizar dependências de desenvolvimento em branch separada; React 19 é breaking change — avaliar impacto antes de migrar.
+
+> **Reconciliação focal MASTER 056 (2026-12-06):** `package.json` e `package-lock.json` alinham `@playwright/test`, `playwright` e `playwright-core` em `1.64.0`; o SBOM reflete essa única família. A árvore instalada permanece em `1.63.0` para `@playwright/test` porque a instalação de dependências não foi autorizada nesta fase. Portanto, o metadado é consistente com o lockfile rastreado, mas não certifica o `node_modules` local.
 
 ---
 
@@ -67,7 +69,7 @@
 
 ## 📋 SBOM (CycloneDX 1.5)
 
-**Arquivo:** `sbom.json` (154 componentes únicos)
+**Arquivo:** `sbom.json` (152 componentes `name@version` após reconciliação focal da família Playwright)
 
 ```json
 {
@@ -98,7 +100,7 @@
 
 | Arquivo | Descrição |
 |---------|-----------|
-| `sbom.json` | SBOM CycloneDX 1.5 (154 componentes) |
+| `sbom.json` | SBOM CycloneDX 1.5 (152 componentes `name@version`) |
 | `DEPENDENCY_AUDIT_REPORT.md` | Este relatório |
 | `package-lock.json` | Lockfile atualizado pós-fix |
 

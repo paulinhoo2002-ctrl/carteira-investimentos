@@ -10,10 +10,11 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   import-center:
-    if: github.repository == 'paulinhoo2002-ctrl/carteira-investimentos' && inputs.reviewed_sha == github.sha
+    if: github.repository == 'paulinhoo2002-ctrl/carteira-investimentos' && github.actor == 'paulinhoo2002-ctrl' && inputs.reviewed_sha == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -30,10 +31,16 @@ jobs:
           cache: npm
 
       - name: Install locked dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
 
       - name: Find Chromium
         shell: bash
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
         run: |
           CHROME_BIN="$(command -v chromium || command -v chromium-browser || true)"
           if [ -z "$CHROME_BIN" ]; then

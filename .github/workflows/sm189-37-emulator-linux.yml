@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   emulators:
-    name: Auth and Firestore emulators (Linux)
+    name: Emulator test authorization gate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -30,37 +30,11 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
       - name: Install dependencies
         run: npm ci
 
       - name: Build modern assets
         run: npm run build:modern
 
-      - name: Install pinned Firebase CLI
-        run: npm install --global firebase-tools@15.32.1
-
-      - name: Resolve Chromium
-        run: |
-          CHROME_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
-          if [ -z "$CHROME_BIN" ]; then
-            sudo apt-get update
-            sudo apt-get install -y chromium
-            CHROME_BIN="$(command -v chromium)"
-          fi
-          test -n "$CHROME_BIN"
-          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
-
-      - name: Run Auth and Firestore emulator suite (v311)
-        run: npm run test:auth-emulator
-
-      - name: Run Auth access emulator suite
-        run: npm run test:auth-access-emulator
-
-      - name: Run M594 real rules emulator suite
-        run: npm run test:m594-real-rules-emulator
+      - name: Fail closed until emulator tests are approved for this workflow
+        run: node scripts/qa/official-test-gate.js --workflow sm189-37-emulator-linux

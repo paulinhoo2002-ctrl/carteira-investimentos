@@ -52,6 +52,10 @@
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Contratos de backup sobre código e fixtures locais; sem rede."
   },
+  "tests/dividends-annual-matrix-filters.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Matriz de dividendos com relógio sintético em VM local e leitura de index.html; sem rede, credenciais ou dados reais."
+  },
   "tests/governance-skills-policy.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Leitura estática de documentação de governança."
@@ -105,6 +109,10 @@
   "tests/phase-214-documentary-closure.guard.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Guard documental estático."
+  },
+  "tests/phase-4a-import-foundation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressão financeira pura sobre import-foundation com eventos sintéticos; sem rede, escrita ou dados reais."
   },
   "tests/phase-4h-origin-isolation.test.js": {
     "RUN_POLICY": "run",
@@ -244,6 +252,10 @@
   "tests/v296-xlsx-integration.test.js": {
     "RUN_POLICY": "run",
     "JUSTIFICATION": "Browser local; xlsx CDN interceptado por page.route (abort/fulfill)."
+  },
+  "tests/v330-brokerage-note-reconciliation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Reconciliação de notas sintéticas e leitura estática local de index.html e brokerage-professional.js; sem rede, escrita ou dados reais."
   },
   "tests/v330-browser-qa.test.js": {
     "RUN_POLICY": "run",

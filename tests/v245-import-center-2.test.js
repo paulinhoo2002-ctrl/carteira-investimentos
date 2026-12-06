@@ -58,9 +58,9 @@ test('dedupe classifica exact, potential e conflict sem remoção automática', 
   const potential = Core.normalizeRecord(row({ unitPrice: 36 }), { sourceType: 'B3_MOVEMENTS_XLSX', broker: 'B3', sourceFileName: 'b3.xlsx' });
   assert.equal(Core.classifyRecord(base, [base]).state, 'POSSIBLE_DUPLICATE');
   assert.equal(Core.classifyRecord(potential, [base]).state, 'POSSIBLE_DUPLICATE');
-  const identified = Core.normalizeRecord(row({ sourceEventId: 'exec-1' }), { sourceType: 'B3_MOVEMENTS_XLSX', broker: 'B3', sourceFileName: 'b3.xlsx' });
+  const identified = Core.normalizeRecord(row({ sourceEventId: 'exec-1', documentId: 'DOC-1' }), { sourceType: 'B3_MOVEMENTS_XLSX', broker: 'B3', sourceFileName: 'b3.xlsx' });
   assert.equal(Core.classifyRecord(identified, [identified]).state, 'EXACT_DUPLICATE');
-  const conflict = Core.normalizeRecord(row({ sourceEventId: 'exec-1', grossValue: 400 }), { sourceType: 'B3_MOVEMENTS_XLSX', broker: 'B3', sourceFileName: 'b3.xlsx' });
+  const conflict = Core.normalizeRecord(row({ sourceEventId: 'exec-1', documentId: 'DOC-1', grossValue: 400 }), { sourceType: 'B3_MOVEMENTS_XLSX', broker: 'B3', sourceFileName: 'b3.xlsx' });
   assert.equal(Core.classifyRecord(conflict, [identified]).state, 'IDENTITY_CONFLICT');
   assert.equal(Core.classifyRecord({ ...identified, sourceEventId: 'exec-2' }, [identified]).state, 'UNIQUE');
 });
@@ -78,8 +78,8 @@ test('execuções idênticas sem ID permanecem em revisão no mesmo preview e en
 });
 
 test('IDs de execução distintos preservam duas execuções econômicas idênticas', () => {
-  const source = { name: 'execucoes.csv', sourceType: 'CSV' };
-  const row = { date: '2026-09-18', operation: 'BUY', ticker: 'PETR4', quantity: 2, unitPrice: '35,00', grossValue: '70,00' };
+  const source = { name: 'execucoes.csv', headers: ['Movimentação', 'Ticker', 'Quantidade'] };
+  const row = { date: '2026-09-18', operation: 'BUY', ticker: 'PETR4', quantity: 2, unitPrice: '35,00', grossValue: '70,00', documentId: 'DOC-1' };
   const preview = Core.buildPreview({ rows: [{ ...row, sourceEventId: 'exec-1' }, { ...row, sourceEventId: 'exec-2' }], source });
   assert.deepEqual(preview.records.map(record => record.duplicate.state), ['UNIQUE', 'UNIQUE']);
   assert.equal(preview.counts.UNIQUE, 2);

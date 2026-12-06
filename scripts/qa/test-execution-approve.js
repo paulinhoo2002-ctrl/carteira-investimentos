@@ -6,13 +6,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { build } = require('./test-inventory.js');
-const { parseArgs, createApprovalPlan, validateGuestOnlyTransitiveClosure } = require('./test-execution-approval-core.js');
+const { parseArgs, parseStrictJSON, createApprovalPlan, validateGuestOnlyTransitiveClosure } = require('./test-execution-approval-core.js');
 const { matchesApprovalHash, EXECUTION_SCOPES } = require('./test-execution-policy.js');
 const { readRegularFile } = require('./secure-file.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const APPROVALS_PATH = path.join(__dirname, 'test-execution-approvals.json');
-const DECISIONS = JSON.parse(readRegularFile(ROOT, 'scripts/qa/test-inventory-decisions.json').toString('utf8'));
+const DECISIONS = parseStrictJSON(readRegularFile(ROOT, 'scripts/qa/test-inventory-decisions.json').toString('utf8'), 'DECISIONS');
 
 function sha256Bytes(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
@@ -20,19 +20,6 @@ function sha256Bytes(bytes) {
 
 function readApprovalBytes() {
   return readRegularFile(ROOT, 'scripts/qa/test-execution-approvals.json');
-}
-
-// Strict JSON parser that rejects duplicate keys (OC08 fix)
-function parseStrictJSON(text, label = 'JSON') {
-  let hasDuplicate = false;
-  const parsed = JSON.parse(text, (key, value) => {
-    if (key !== '' && this && Object.prototype.hasOwnProperty.call(this, key)) {
-      hasDuplicate = true;
-    }
-    return value;
-  });
-  if (hasDuplicate) throw new Error('DUPLICATE_KEYS_IN_' + label.toUpperCase() + ': chaves duplicadas nao sao permitidas');
-  return parsed;
 }
 
 function parseExisting(bytes = readApprovalBytes()) {

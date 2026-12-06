@@ -2,9 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const { EXECUTION_SCOPES, decide, verifyExecutionAuthorization, approvalSha256 } = require('../scripts/qa/test-execution-policy.js');
-const { hostedCiImportAllowed } = require('../scripts/qa/official-test-gate.js');
+const { hostedCiImportAllowed, verifyGitHubHostedAttestation } = require('../scripts/qa/official-test-gate.js');
 
 const ROOT = 'C:\\Projetos\\carteira-investimentos.worktrees\\master055-final-delivery';
 
@@ -58,22 +59,57 @@ test('CI_HOSTED_SYNTHETIC nega importação dinâmica', () => {
   assert.ok(res.reason.startsWith('DYNAMIC_IMPORT_DENIED_IN_CI'));
 });
 
-test('hostedCiImportAllowed rejeita contexto fora do GitHub Actions', () => {
-  assert.equal(hostedCiImportAllowed('--script', 'test:import-center', {}, {}), false);
-  assert.equal(hostedCiImportAllowed('--script', 'outro-script', { GITHUB_ACTIONS: 'true' }, {}), false);
-  assert.equal(hostedCiImportAllowed('--workflow', 'test:import-center', { GITHUB_ACTIONS: 'true' }, {}), false);
+test('hostedCiImportAllowed rejeita contexto fora do GitHub Actions', async () => {
+  assert.equal(await hostedCiImportAllowed('--script', 'test:import-center', {}, {}), false);
+  assert.equal(await hostedCiImportAllowed('--script', 'outro-script', { GITHUB_ACTIONS: 'true' }, {}), false);
+  assert.equal(await hostedCiImportAllowed('--workflow', 'test:import-center', { GITHUB_ACTIONS: 'true' }, {}), false);
 });
 
-test('hostedCiImportAllowed aceita contexto exato do workflow de importação sintética', () => {
+test('hostedCiImportAllowed rejeita variáveis forjadas sem token OIDC assinado', async () => {
+  const repo = 'paulinhoo2002-ctrl/carteira-investimentos';
+  const ref = 'refs/heads/master055-final-delivery';
   const env = {
     GITHUB_ACTIONS: 'true',
     GITHUB_EVENT_NAME: 'workflow_dispatch',
-    GITHUB_REPOSITORY: 'paulinhoo2002-ctrl/carteira-investimentos',
+    GITHUB_REPOSITORY: repo,
     GITHUB_RUN_ID: '123',
     GITHUB_SHA: 'a'.repeat(40),
-    GITHUB_WORKFLOW_REF: 'refs/.github/workflows/import-center-synthetic.yml@refs/heads/main',
+    GITHUB_REF: ref,
+    GITHUB_WORKFLOW_REF: `${repo}/.github/workflows/import-center-synthetic.yml@${ref}`,
     npm_lifecycle_event: 'test:import-center',
   };
-  const result = hostedCiImportAllowed('--script', 'test:import-center', env, { cwd: process.cwd() });
-  assert.ok(typeof result === 'boolean');
+  assert.equal(await hostedCiImportAllowed('--script', 'test:import-center', env, { cwd: process.cwd() }), false);
+});
+
+test('verifyGitHubHostedAttestation aceita apenas token OIDC assinado com claims do workflow exato', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const repo = 'paulinhoo2002-ctrl/carteira-investimentos';
+  const ref = 'refs/heads/master055-final-delivery';
+  const audience = 'https://github.com/paulinhoo2002-ctrl/carteira-investimentos/master059-import-center';
+  const workflowRef = `${repo}/.github/workflows/import-center-synthetic.yml@${ref}`;
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'unit-key' })).toString('base64url');
+  const claims = Buffer.from(JSON.stringify({
+    iss: 'https://token.actions.githubusercontent.com', aud: audience,
+    exp: Math.floor(Date.now() / 1000) + 300, iat: Math.floor(Date.now() / 1000),
+    repository: repo, workflow_ref: workflowRef, ref, sha: 'a'.repeat(40), run_id: '123',
+    event_name: 'workflow_dispatch', actor: 'paulinhoo2002-ctrl', runner_environment: 'github-hosted', sub: `repo:${repo}:ref:${ref}`,
+  })).toString('base64url');
+  const signingInput = `${header}.${claims}`;
+  const signature = crypto.sign('RSA-SHA256', Buffer.from(signingInput), privateKey).toString('base64url');
+  const token = `${signingInput}.${signature}`;
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'unit-key', use: 'sig', alg: 'RS256' };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => String(input).startsWith('https://pipelines.actions.githubusercontent.com/')
+    ? new Response(JSON.stringify({ value: token }), { status: 200 })
+    : new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+  try {
+    assert.equal(await verifyGitHubHostedAttestation({
+      ACTIONS_ID_TOKEN_REQUEST_URL: 'https://pipelines.actions.githubusercontent.com/unit?version=2',
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'test-only-token', GITHUB_REPOSITORY: repo,
+      GITHUB_WORKFLOW_REF: workflowRef, GITHUB_REF: ref, GITHUB_SHA: 'a'.repeat(40),
+      GITHUB_RUN_ID: '123', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_ACTOR: 'paulinhoo2002-ctrl',
+    }), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
