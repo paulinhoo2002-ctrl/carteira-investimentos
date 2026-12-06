@@ -1,0 +1,22 @@
+name: Import center synthetic
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  import-center:
+    if: github.repository == 'paulinhoo2002-ctrl/carteira-investimentos' && github.actor == 'paulinhoo2002-ctrl' && inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Block until attestation is isolated from candidate code
+        run: |
+          echo 'BLOCKED: this registration does not authorize or execute import tests.'
+          exit 1
