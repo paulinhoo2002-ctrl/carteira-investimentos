@@ -21,7 +21,7 @@
     {
       "type": "library",
       "name": "@playwright/test",
-      "version": "1.63.0",
+      "version": "1.64.0",
       "description": "",
       "licenses": [
         {
@@ -30,37 +30,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/@playwright/test@1.63.0",
-      "scope": "required"
-    },
-    {
-      "type": "library",
-      "name": "playwright",
-      "version": "1.63.0",
-      "description": "",
-      "licenses": [
-        {
-          "license": {
-            "id": "UNKNOWN"
-          }
-        }
-      ],
-      "purl": "pkg:npm/playwright@1.63.0",
-      "scope": "required"
-    },
-    {
-      "type": "library",
-      "name": "playwright-core",
-      "version": "1.63.0",
-      "description": "",
-      "licenses": [
-        {
-          "license": {
-            "id": "UNKNOWN"
-          }
-        }
-      ],
-      "purl": "pkg:npm/playwright-core@1.63.0",
+      "purl": "pkg:npm/@playwright/test@1.64.0",
       "scope": "required"
     },
     {

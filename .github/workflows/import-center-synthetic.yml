@@ -1,0 +1,63 @@
+name: Import center synthetic
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  import-center:
+    if: github.repository == 'paulinhoo2002-ctrl/carteira-investimentos' && github.actor == 'paulinhoo2002-ctrl' && inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.7.0'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+
+      - name: Find Chromium
+        shell: bash
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: |
+          CHROME_BIN="$(command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y chromium
+            CHROME_BIN="$(command -v chromium)"
+          fi
+          test -n "$CHROME_BIN"
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+
+      - name: Verify approved import center suite
+        env:
+          npm_lifecycle_event: test:import-center
+        run: node scripts/qa/official-test-gate.js --script test:import-center
+
+      - name: Run approved import center suite without OIDC credentials
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: node --test tests/import-center-core.test.js tests/v245-import-center-2.test.js tests/v285-import-center-workflow.test.js tests/import-center-architecture.test.js

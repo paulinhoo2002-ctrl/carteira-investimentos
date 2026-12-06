@@ -11,10 +11,12 @@ test('detects supported B3 and brokerage source formats without guessing', () =>
 });
 
 test('normalizes supported income and exposes unsupported or malformed rows', () => {
-  const event = Preview.normalizeDividendEvent({ Data: '31/01/2025', Ticker: 'ABCD3', Tipo: 'JCP', Valor: 'R$ 12,34' }, { sourceType: 'B3', fileName: 'p.xlsx' });
+  const event = Preview.normalizeDividendEvent({ Data: '31/01/2025', Ticker: 'ABCD3', Tipo: 'JCP', Valor: 'R$ 12,34' }, { sourceType: 'B3', broker: 'B3', documentId: 'opaque-doc-1', fileName: 'p.xlsx' });
   assert.equal(event.state, 'NEW');
   assert.equal(event.eventType, 'JCP');
   assert.equal(event.identity, 'ticker:ABCD3');
+  assert.equal(event.broker, 'B3');
+  assert.equal(event.documentId, 'opaque-doc-1');
   assert.equal(event.grossValue, 1234);
   const unsupported = Preview.normalizeDividendEvent({ Data: '31/01/2025', Ticker: 'ABCD3', Tipo: 'Evento desconhecido', Valor: '1' }, { sourceType: 'B3' });
   assert.equal(unsupported.state, 'UNSUPPORTED');
@@ -28,7 +30,7 @@ test('extracts the exact ticker from the B3 product field', () => {
 });
 
 test('preview deduplicates within batch and against existing records without writing', () => {
-  const source = { sourceType: 'B3', fileName: 'proventos.xlsx', period: '2025' };
+  const source = { sourceType: 'B3', broker: 'B3', documentId: 'opaque-doc-1', fileName: 'proventos.xlsx', period: '2025' };
   const row = { Data: '31/01/2025', Ticker: 'ABCD3', Tipo: 'Dividendo', Valor: '10,00' };
   const preview = Preview.previewDividendImport({ source, rows: [row, row], existing: [] });
   assert.equal(preview.counts.NEW, 0);
@@ -41,7 +43,7 @@ test('preview deduplicates within batch and against existing records without wri
 });
 
 test('event ID permite dedupe exato e detecta conflito sem colapsar execução distinta', () => {
-  const source = { sourceType: 'B3', fileName: 'proventos.xlsx', period: '2025' };
+  const source = { sourceType: 'B3', broker: 'B3', documentId: 'opaque-doc-1', fileName: 'proventos.xlsx', period: '2025' };
   const row = { Data: '31/01/2025', Ticker: 'ABCD3', Tipo: 'Dividendo', Valor: '10,00', sourceEventId: 'exec-1' };
   const preview = Preview.previewDividendImport({ source, rows: [row, { ...row, sourceEventId: 'exec-2' }] });
   assert.equal(preview.counts.NEW, 2);

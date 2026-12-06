@@ -40,7 +40,7 @@ jobs:
         run: npm run audit:ci
 
   test:
-    name: Build and test
+    name: Build and authorization gate
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -56,49 +56,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run build and tests
-        run: npm test
+      - name: Build legacy and modern applications
+        run: npm run build && npm run build:modern
 
-      - name: Build modern
-        run: npm run build:modern
-
-      - name: Resolve Chromium (reuse preinstalled browser)
-        run: |
-          CHROME_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
-          if [ -z "$CHROME_BIN" ]; then
-            echo "No preinstalled browser found; falling back to apt install."
-            sudo apt-get update
-            sudo apt-get install -y chromium
-            CHROME_BIN="$(command -v chromium)"
-          fi
-          echo "Using browser: $CHROME_BIN"
-          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
-
-      - name: Auth access browser QA
-        run: npm run test:auth-access-browser
-
-      - name: Local synthetic readonly QA
-        run: npm run test:local-synthetic:browser
-
-      - name: V330 synthetic browser QA
-        run: npm run test:v330:browser
-
-      - name: A11Y functional runtime
-        run: node --test tests/a11y-functional.test.js
-
-      - name: V320 financial retry and replay contracts
-        run: node --test tests/quick-movement-inline-errors.test.js tests/rf-movement-flow.test.js tests/v284-legacy-write-boundary.test.js tests/v320-wallet-retry.test.js tests/corporate-events-core.test.js
-
-      - name: Reliability smokes
-        run: |
-          node --test tests/phase-208-data-quality.test.js
-          node --test tests/touch-targets.smoke.test.js
-          node --test tests/mobile-overflow-controls.smoke.test.js
-          node --test tests/tablet-tab-overflow.smoke.test.js
-          node --test tests/safe-area.smoke.test.js
-          node --test tests/service-worker-update-reliability.test.js
-          node --test tests/portfolio-report-readiness.test.js tests/v273-reporting-ui-contract.test.js
-          node --test tests/reports-responsive-matrix.test.js
+      - name: Fail closed until a CI test set is approved
+        run: node scripts/qa/official-test-gate.js --workflow ci
 
   visual-regression:
     name: V289 visual regression
@@ -120,20 +82,8 @@ jobs:
       - name: Build modern assets
         run: npm run build:modern
 
-      - name: Resolve Chromium (reuse preinstalled browser)
-        run: |
-          CHROME_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
-          if [ -z "$CHROME_BIN" ]; then
-            echo "No preinstalled browser found; falling back to apt install."
-            sudo apt-get update
-            sudo apt-get install -y chromium
-            CHROME_BIN="$(command -v chromium)"
-          fi
-          echo "Using browser: $CHROME_BIN"
-          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
-
-      - name: Run V289 visual regression matrix
-        run: npm run test:visual-regression
+      - name: Fail closed until visual tests are approved for hosted CI
+        run: node scripts/qa/official-test-gate.js --workflow visual-regression
 
   auth-firestore-emulator:
     name: Auth and Firestore emulator QA
@@ -161,22 +111,5 @@ jobs:
       - name: Build modern assets
         run: npm run build:modern
 
-      - name: Install pinned Firebase CLI
-        run: npm install --global firebase-tools@15.32.1
-
-      - name: Resolve Chromium
-        run: |
-          CHROME_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
-          if [ -z "$CHROME_BIN" ]; then
-            sudo apt-get update
-            sudo apt-get install -y chromium
-            CHROME_BIN="$(command -v chromium)"
-          fi
-          test -n "$CHROME_BIN"
-          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
-
-      - name: Run isolated Auth and Firestore emulator tests
-        run: npm run test:auth-emulator
-
-      - name: Run fixed owner Firestore policy matrix
-        run: firebase emulators:exec --config firebase.m592-owner-only-emulator.json --only auth,firestore --project demo-owner-only-rules "node --test tests/m592-owner-only-rules-emulator.test.js"
+      - name: Fail closed until emulator tests are approved for hosted CI
+        run: node scripts/qa/official-test-gate.js --workflow auth-firestore-emulator

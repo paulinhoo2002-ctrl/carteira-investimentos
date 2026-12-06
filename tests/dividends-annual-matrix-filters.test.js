@@ -19,7 +19,7 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function makeMatrixContext() {
+function makeMatrixContext(now = null) {
   const indexHtml = read('index.html');
   const fnStart = indexHtml.indexOf('function dividendAnnualMatrixData(');
   const fnEnd = indexHtml.indexOf('function dividendMonthlyTimeline(', fnStart);
@@ -27,6 +27,10 @@ function makeMatrixContext() {
   assert.ok(fnEnd > fnStart, 'dividendMonthlyTimeline precisa existir depois');
   const snippet = indexHtml.slice(fnStart, fnEnd);
 
+  const FixedDate = now ? class extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now.getTime(); }
+  } : Date;
   const context = {
     console,
     DividendIntelligence: require('../dividend-intelligence.js'),
@@ -36,7 +40,7 @@ function makeMatrixContext() {
     },
     esc: escapeHtml,
     render() {},
-    Math, Number, Date, String, Array, Object, Set, Map, JSON, RegExp, Boolean, Intl,
+    Math, Number, Date: FixedDate, String, Array, Object, Set, Map, JSON, RegExp, Boolean, Intl,
   };
   context.globalThis = context;
   vm.createContext(context);
@@ -126,7 +130,7 @@ test('dividendAnnualMatrixData meses futuros detectados corretamente', () => {
   const currentYearRow = result.find(r => r.year === CY);
   assert.ok(currentYearRow, 'Ano atual deve estar presente');
   const futureMonths = currentYearRow.months.filter(m => m.isFuture);
-  if (CM <= 12) {
+  if (CM < 12) {
     assert.ok(futureMonths.length > 0, 'Deveria ter meses futuros se nao for dezembro');
   }
   futureMonths.forEach(m => {
@@ -136,6 +140,34 @@ test('dividendAnnualMatrixData meses futuros detectados corretamente', () => {
   pastMonths.forEach(m => {
     assert.ok(m.month <= CM, `Mes passado ${m.month} deve ser <= mes atual ${CM}`);
   });
+});
+
+test('dividendAnnualMatrixData mantém limites de meses corretos em datas de referência determinísticas', () => {
+  const data = [];
+  for (let year = 2025; year <= 2026; year += 1) {
+    for (let month = 1; month <= 12; month += 1) data.push(makeMonth(`${year}-${pad(month)}`, 100));
+  }
+  const cases = [
+    { now: new Date(2026, 0, 15), year: 2026, month: 1, futureCount: 11 },
+    { now: new Date(2026, 5, 15), year: 2026, month: 6, futureCount: 6 },
+    { now: new Date(2026, 11, 15), year: 2026, month: 12, futureCount: 0 },
+    { now: new Date(2025, 11, 31), year: 2025, month: 12, futureCount: 0 },
+    { now: new Date(2026, 0, 1), year: 2026, month: 1, futureCount: 11 },
+  ];
+
+  for (const scenario of cases) {
+    const result = makeMatrixContext(scenario.now).dividendAnnualMatrixData(data);
+    const currentYear = result.find(row => row.year === scenario.year);
+    assert.ok(currentYear, `Ano ${scenario.year} deve estar presente`);
+    const futureMonths = currentYear.months.filter(month => month.isFuture);
+    assert.equal(futureMonths.length, scenario.futureCount, `${scenario.year}-${pad(scenario.month)}: quantidade de meses futuros`);
+    assert.ok(futureMonths.every(month => month.month > scenario.month), 'Mês futuro deve ser posterior ao mês de referência');
+
+    if (scenario.month === 12 && scenario.year === 2025) {
+      const nextYear = result.find(row => row.year === 2026);
+      assert.ok(nextYear.months.every(month => month.isFuture), 'Todos os meses do ano seguinte devem ser futuros antes da virada');
+    }
+  }
 });
 
 test('dividendAnnualMatrixData media exclui meses ausentes e futuros', () => {

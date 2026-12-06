@@ -1,0 +1,589 @@
+{
+  "_doc": "Decisões por arquivo para o inventário de testes (SM189.79A.1 Fase 2). Cada decisão foi tomada por inspeção do comportamento efetivo (fetch/goto/route/emulador/host de produção/chave), não por palavra-chave. RUN_POLICY: run = pode ser executado sequencialmente localmente; blocked = não executar (motivo específico); probe-manual = sonda de diagnóstico, não é gate; generated-chain = script gerado executado pela cadeia npm test. Alterar uma decisão exige justificativa nova.",
+  "scripts/qa/derived-build.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper derivado só é acionado explicitamente e opera sobre arquivo Git archive e diretório temporário vinculado a HEAD; subprocessos e escritas são revisados e não acessam rede, Firebase ou dados financeiros."
+  },
+  "scripts/qa/sandbox-guest-bootstrap.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Bootstrap restrito ao guest WDA, com snapshot/runtime somente leitura, rede desabilitada e evidências em mounts próprios; execução só após pin e preflight do launcher oficial."
+  },
+  "scripts/qa/sandbox-launch-core.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper puro de validação de mounts e geração de WSB como texto; sem abertura de processo, gravação de arquivo, rede ou dados financeiros."
+  },
+  "scripts/qa/sandbox-pin.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Módulo exporta cálculo/verificação do vínculo e writePin; gravação exige vínculo exato, revisor e justificativa, recusa sobrescrever pin existente e usa somente o caminho fornecido pelo chamador."
+  },
+  "scripts/qa/sandbox-runtime.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "buildRuntime copia apenas Node, Playwright e Chromium locais para destino novo e grava hashes; verifyRuntime compara o conteúdo. Sem download, rede ou dados financeiros."
+  },
+  "scripts/qa/secure-file.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper de leitura restrita à raiz que rejeita caminhos externos e links simbólicos; sem escrita, subprocessos, rede ou Firebase."
+  },
+  "scripts/qa/snapshot-sanitizer.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Sanitizador valida fontes, hashes e snapshot; materialização é chamada com destino explícito e vazio, sem rede, Firebase ou gravação financeira."
+  },
+  "scripts/qa/test-execution-approval-core.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Funções puras de parsing e plano de aprovação; sem escrita, execução de teste, subprocesso, rede ou acesso financeiro."
+  },
+  "scripts/qa/test-execution-approve.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Importação não executa main; teste aprovado chama apenas parseExisting. O writer do manifesto é privado ao CLI, que exige caminho individual, decisão explícita, hash do arquivo, lock e revalidação da fonte antes da substituição."
+  },
+  "scripts/qa/test-inventory-run.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Runner fail-closed exige aprovação por SHA, dependências pinadas e, para a cadeia protegida, prova de isolamento no guest antes de lançar subprocesso de teste."
+  },
+  "scripts/qa/test-runner-policy.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Runner valida caminhos, hash, dependências, ambiente e destino de evidências antes de subprocessos; testes usam apenas fixtures sintéticas e diretórios isolados."
+  },
+  "tests/analysis-destination.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de fontes; sem rede."
+  },
+  "tests/backup-recovery-hardening.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Contratos de backup sobre código e fixtures locais; sem rede."
+  },
+  "tests/dividends-annual-matrix-filters.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Matriz de dividendos com relógio sintético em VM local e leitura de index.html; sem rede, credenciais ou dados reais."
+  },
+  "tests/governance-skills-policy.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de documentação de governança."
+  },
+  "tests/import-center-architecture.test.js": {
+    "RUN_POLICY": "run",
+    "EXECUTION_SCOPE": "CI_HOSTED_SYNTHETIC",
+    "JUSTIFICATION": "Leitura estática de arquitetura; sem rede. Escopo CI_HOSTED_SYNTHETIC para execução sintética hospedada."
+  },
+  "tests/import-center-core.test.js": {
+    "RUN_POLICY": "run",
+    "EXECUTION_SCOPE": "CI_HOSTED_SYNTHETIC",
+    "JUSTIFICATION": "Execução da suíte oficial de importação, revisada para CI_HOSTED_SYNTHETIC com dados sintéticos."
+  },
+  "tests/ir2026-rule-authority.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de regras IR; sem rede."
+  },
+  "tests/local-synthetic-qa.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser contra servidor local (127.0.0.1) com testReadOnly; sem host externo."
+  },
+  "tests/modern-fixed-income-bcb-ipca-fetcher.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Menção a nomes de arquivo; sem chamada ao BCB (fetch não executado)."
+  },
+  "tests/modern-host.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática do host moderno; sem rede."
+  },
+  "tests/modern-reports-integration.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de relatórios modernos; sem rede."
+  },
+  "tests/phase-194-responsive-contract.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Contrato responsivo por leitura estática."
+  },
+  "tests/phase-198-production-system-audit.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Auditoria estática; o termo 'production' é nome de auditoria, não acesso a produção."
+  },
+  "tests/phase-2-safe-automation-foundation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de automação segura; sem rede."
+  },
+  "tests/phase-204a-documentary-closure.guard.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Guard documental estático."
+  },
+  "tests/phase-214-documentary-closure.guard.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Guard documental estático."
+  },
+  "tests/phase-4a-import-foundation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressão financeira pura sobre import-foundation com eventos sintéticos; sem rede, escrita ou dados reais."
+  },
+  "tests/phase-4h-origin-isolation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser com context.route para localhost/127.0.0.1:4173; requisições externas interceptadas."
+  },
+  "tests/portfolio-data-trust.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Dados sintéticos sem rede."
+  },
+  "tests/product-integration-premium.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Smoke local; o nome 'product' disparou o filtro 'prod' por engano."
+  },
+  "tests/product-simplification-9.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática; bloqueio anterior era falso-positivo por 'product'."
+  },
+  "tests/product-usability-02-search.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática; bloqueio anterior era falso-positivo por 'product'."
+  },
+  "tests/product-usability-03-shell.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática; bloqueio anterior era falso-positivo por 'product'."
+  },
+  "tests/readonly-report-session-history.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Histórico de sessão local; sem rede."
+  },
+  "tests/security-csp-headers.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de CSP; sem rede."
+  },
+  "tests/security-firebase-rules.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática do arquivo firestore.rules; não publica nem consulta regras remotas."
+  },
+  "tests/security-regression.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressão estática de segurança; sem rede."
+  },
+  "tests/security-secrets.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Varredura estática; as chaves AIza comparadas são chaves públicas de cliente Firebase conhecidas e intencionalmente embutidas.",
+    "ALLOW_SIGNALS": [
+      "SERVICE_ACCOUNT",
+      "HOSTED_PROJECT"
+    ],
+    "ALLOW_JUSTIFICATION": "Varredura estática: os padrões de chave privada são asserções de ausência; a chave AIza citada é pública de cliente Firebase."
+  },
+  "tests/security-sri-hashes.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de hashes SRI."
+  },
+  "tests/security-sri.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de SRI."
+  },
+  "tests/skills-router.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de roteamento de Skills."
+  },
+  "tests/sm189-37-firebase-preview-config.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Só lê configuração e compara strings; net=0, sem fetch nem goto. Hosts QA aparecem como texto de asserção.",
+    "ALLOW_SIGNALS": [
+      "HOSTED_PROJECT"
+    ],
+    "ALLOW_JUSTIFICATION": "Compara strings de configuração do projeto QA; net=0, nenhuma requisição ao host."
+  },
+  "tests/sm189-rf-total-redemption.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao permanente F-RF-03 (resgate total de renda fixa): confirm nativo tratado, revisao com principal, editor sem IDs duplicados. Falha comprovada antes da correcao (db4cd07). BLOQUEADO para execucao no runner ate revisao individual e aprovacao explicita; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-provento.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fluxo E (provento): cadastro pela interface, reflexo em Dividendos, persistencia isolada. Promovido da sonda fluxo-E-provento. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-patrimonio.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fluxo I (patrimonio): consistencia Resumo/Ativos/Relatorios contra calculo independente. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-rentabilidade-export.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fluxos H (rentabilidade: nao realizado independente; realizado Indisponivel) e J (CSV de Ativos conferido linha a linha). BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-idempotencia.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fluxo L (idempotencia por navegacao e recarregamento). Confirmacao repetida de conciliacao e coberta pelo SUZB3, nao por este teste. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-fluxos.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Renda Fixa G04-G08. G05 apenas invariantes (magnitude NOT_PROVEN). G08 apenas dados do titulo (edicao de lancamento individual nao existe na UI). BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-rf-f01-matriz.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "F-RF-01 matriz C1-C8: criacao de posicao conforme motor e mensagens conforme efetivo. BLOQUEADO para o runner ate revisao individual e aprovacao explicita do proprietario; NAO conta como aprovado nem como PASS de certificacao."
+  },
+  "tests/sm189-37-qa-preview-auth.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Bloqueado até revisão: contém firebase.initializeApp dentro de string de boot e referências ao projeto QA hospedado. A leitura anterior (net=0) não cobre a string de boot; execução depende de revisão manual."
+  },
+  "tests/sm189-60-ux-acceptance.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser local; a menção a firebaseRequests é monitoramento de requisições."
+  },
+  "tests/v213-transaction-trust.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Contrato local de transações; sem rede."
+  },
+  "tests/v215-fixed-income-trust.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática de confiança de renda fixa; sem rede."
+  },
+  "tests/v245-import-center-2.test.js": {
+    "RUN_POLICY": "run",
+    "EXECUTION_SCOPE": "CI_HOSTED_SYNTHETIC",
+    "JUSTIFICATION": "Execução da suíte oficial de importação, revisada para CI_HOSTED_SYNTHETIC com dados sintéticos."
+  },
+  "tests/v246-market-data.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Normalização de cotação com dado sintético; 'yahoo-chart' é provider textual, sem fetch."
+  },
+  "tests/v285-import-center-workflow.test.js": {
+    "RUN_POLICY": "run",
+    "EXECUTION_SCOPE": "CI_HOSTED_SYNTHETIC",
+    "JUSTIFICATION": "Execução da suíte oficial de importação, revisada para CI_HOSTED_SYNTHETIC com dados sintéticos."
+  },
+  "tests/v289-visual-fixtures.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fixtures visuais sintéticas; sem rede."
+  },
+  "tests/v289-visual-regression.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser contra harness local; firebaseRequests monitora chamadas, não as faz."
+  },
+  "tests/v296-xlsx-integration.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser local; xlsx CDN interceptado por page.route (abort/fulfill)."
+  },
+  "tests/v330-brokerage-note-reconciliation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Reconciliação de notas sintéticas e leitura estática local de index.html e brokerage-professional.js; sem rede, escrita ou dados reais."
+  },
+  "tests/v330-browser-qa.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser contra harness local; regex googleapis só registra requisições."
+  },
+  "tests/v333-dividend-month-coverage.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser local; menção a firebase é texto de fixture."
+  },
+  "tests/v346-responsive-gap-matrix.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Matriz responsiva local; firebaseRequests é monitoramento."
+  },
+  "tests/v348-dashboard-highlights.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser local; menção a firebase é texto de fixture."
+  },
+  "tests/v350-avg-price-audit.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Auditoria de preço médio com dado sintético; sem rede."
+  },
+  "tests/v407-firebase-precheck.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Subprocesso com execFileSync e taskkill mockados; nenhum processo real é encerrado. Não passa --kill-confirmed fora do mock.",
+    "ALLOW_SIGNALS": [
+      "PROCESS_KILL"
+    ],
+    "ALLOW_JUSTIFICATION": "taskkill aparece somente como mock dentro de subprocesso; nenhum processo real é encerrado."
+  },
+  "tests/legacy-reports-source.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática; 'fetch(' é string procurada no código-fonte."
+  },
+  "tests/modern-base.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Leitura estática do código moderno; 'fetch(' e 'firebase' são strings de verificação."
+  },
+  "tests/auth-access-browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Browser contra harness local; SDK Firebase do gstatic interceptado por page.route.",
+    "ALLOW_SIGNALS": [
+      "PROCESS_KILL"
+    ],
+    "ALLOW_JUSTIFICATION": "Encerra apenas o PID do servidor que o próprio teste iniciou (server.kill e taskkill /PID do filho). Não toca processos do usuário."
+  },
+  "tests/_probe-axe-detail.js": {
+    "RUN_POLICY": "probe-manual",
+    "JUSTIFICATION": "Sonda de diagnóstico manual do axe (não é gate). Interceptaria o CDN Firebase via route, mas depende de servidor local em execução."
+  },
+  "tests/_probe-style.js": {
+    "RUN_POLICY": "probe-manual",
+    "JUSTIFICATION": "Sonda de diagnóstico manual de estilo (não é gate)."
+  },
+  "tests/qa-probes/m-dashboard-metrics-e2e.test.js": {
+    "RUN_POLICY": "probe-manual",
+    "JUSTIFICATION": "Sonda e2e de métricas do dashboard, fora de gate; CDN Firebase interceptado."
+  },
+  "tests/dividends-visual-refinement.test.js": {
+    "RUN_POLICY": "generated-chain",
+    "JUSTIFICATION": "O arquivo declara banner auto-generated e é chamado diretamente pelo npm test; a origem geradora não foi localizada no checkout atual. Tem runner e asserts próprios; decisão específica não se estende a helpers."
+  },
+  "tests/auth-access-realtime.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Requer emulador Firebase Auth/Firestore em 127.0.0.1 (fetch real). firebase-tools não está instalado; instalar dependência exige autorização humana."
+  },
+  "tests/auth-access-security.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Executado dentro de 'firebase emulators:exec'; depende do emulador não instalado."
+  },
+  "tests/m592-owner-only-rules-emulator.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Regras Firestore em emulador; exige firebase-tools não instalado e autorização para instalar."
+  },
+  "tests/m594-real-rules-matrix.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Matriz de regras reais: alvo é Firebase remoto. Proibido sem autorização (REAL_FIREBASE_ACCESS=NO)."
+  },
+  "tests/sm189-37-qa-preview-rules-emulator.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Regras em emulador de preview hospedado; exige firebase-tools não instalado."
+  },
+  "tests/v311-auth-emulator.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Chama 127.0.0.1:9099 (Auth emulator) via fetch; emulador ausente."
+  },
+  "tests/v311-security-emulator.test.js": {
+    "RUN_POLICY": "blocked",
+    "JUSTIFICATION": "Chama o emulador de segurança via fetch; emulador ausente."
+  },
+  "tests/qa-lifecycle.test.js": {
+    "RUN_POLICY": "run",
+    "ALLOW_SIGNALS": [
+      "PROCESS_KILL"
+    ],
+    "ALLOW_JUSTIFICATION": "child.kill() apenas sobre processos filhos criados pelo próprio teste."
+  },
+  "tests/sm189-79a3-mobile-layout-contract.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Contrato visual estatico; le somente index.html e usa modulos node:test/assert/fs/path, sem rede, escrita ou subprocessos."
+  },
+  "tests/snapshot-sanitizer.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes de caracterizacao do snapshot-sanitizer.js sobre fixtures sinteticas temporarias; leitura de arquivos locais, computo de SHA-256, escrita em diretorio temporario sob .qa-state/sandbox-executor/ro/, sem rede, sem subprocessos, sem Firebase, sem escrita financeira."
+  },
+  "tests/test-execution-approve.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Teste do gerador de aprovacoes, revisado em SM189.79A.3 (Supermissao 18): funcoes puras (parseArgs, parseExisting, createApprovalPlan) sobre fixtures em memoria; nao executa o script, nao grava arquivo oficial, nao usa rede nem Firebase."
+  },
+  "tests/test-runner-policy.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes do runner endurecido: nenhuma execucao de processo no host (BLOCKED_ISOLATION sem executor isolado); fixtures em os.tmpdir removidas ao final; sem rede, sem Firebase, sem escrita financeira."
+  },
+  "tests/sandbox-pin-runtime.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes do pin externo do manifesto e do runtime dedicado do Sandbox (SM189.79A.3, Supermissao 19): fixtures somente em os.tmpdir, removidas ao final; nenhum processo externo, sem rede, sem Firebase, sem escrita no repositorio."
+  },
+  "tests/dividendos-historico-matriz-estado.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao do Historico mensal de Dividendos (SM189.79A.3, Supermissao 23): abertura, Matriz, permanencia apos render, fechamento voluntario, recarga e ausencia de alteracao em S/localStorage. Servidor oficial local, fixtures sinteticas, sem rede externa, sem Firebase, sem escrita financeira."
+  },
+  "tests/snapshot-browser-asset.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Sanitizador do snapshot: ativo de navegador (kind browser-asset) e recusas de kind desconhecido e de ativo em caminho Node (SM189.79A.3, Supermissao 29). Sem rede, sem Firebase, sem escrita fora de leitura do HEAD."
+  },
+  "tests/portfolio-intelligence.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação financeira SM189.79A.3 (Supermissao 29): contratos de inteligência de portfólio. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
+    "DYNAMIC_REASONS_APPROVED": [
+      "CODIGO_DINAMICO_NAO_RESOLVIDO"
+    ]
+  },
+  "tests/movement-id-comparison.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação financeira SM189.79A.3 (Supermissao 29): comparação de IDs de movimentação. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
+    "DYNAMIC_REASONS_APPROVED": [
+      "CODIGO_DINAMICO_NAO_RESOLVIDO"
+    ]
+  },
+  "tests/v262-protected-offline-cache.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação V262 (Supermissao 29): cache offline protegido. Avalia funções puras de index.html via vm (fonte verificada como ativo de navegador no snapshot); sem rede, sem Firebase.",
+    "DYNAMIC_REASONS_APPROVED": [
+      "CODIGO_DINAMICO_NAO_RESOLVIDO"
+    ]
+  },
+  "tests/irpf-surface.smoke.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação IRPF (Supermissao 29): superfície de IRPF no navegador do guest; playwright-core fixado no runtime verificado.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado (runtime-manifest)"
+      }
+    }
+  },
+  "tests/v215-fixed-income-ui.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação V215 (Supermissao 29): UI de renda fixa no navegador do guest; playwright-core fixado no runtime verificado.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado (runtime-manifest)"
+      }
+    }
+  },
+  "tests/goals-contextual-continuity.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Certificação de continuidade contextual de Metas (Supermissao 29)."
+  },
+  "tests/helpers/grouped-navigation.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper de navegação agrupada usado pelas suítes de navegador (Supermissao 29)."
+  },
+  "tests/local-http-server.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Servidor HTTP local oficial de QA: loopback, sem rede externa (Supermissao 29)."
+  },
+  "tests/test-runner-guest-mode.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Modo guest do runner oficial (SM189.79A.3, Supermissao 30): execucao real so com hash conferido e prova de isolamento; testes com fixtures em os.tmpdir, sem rede, sem Firebase, sem escrita no repositorio."
+  },
+  "tests/v289-visual-shell.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Teste visual de navegador (Playwright) para navegação por teclado no shell; leitura de DOM local, sem rede, sem Firebase, sem escrita financeira."
+  },
+  "tests/reports-functional.e2e.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Seletor de exportacao atualizado para o summary do details (decisao de produto f13d481: botao Exportar duplicado removido). Teste de navegador local, sem rede, sem Firebase."
+  },
+  "tests/sm189-72b1-reports.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Seletor de exportacao atualizado para o summary do details (decisao de produto f13d481: botao Exportar duplicado removido). Teste de navegador local, sem rede, sem Firebase."
+  },
+  "tests/derived-build.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Verificacao de artefato derivado modern/dist (SM189.79A.3, Supermissao 34): positivos e negativos de integridade, ausencia e inesperados, manifesto invalido e link simbolico. Fixtures em os.tmpdir, sem rede, sem Firebase."
+  },
+  "tests/sandbox-guest-probe.guest.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Diagnostico de boot do app no guest (SM189.79A.3, Supermissao 34): reproduz o inicio da suite V215 e grava console, erros e estado de navegacao. Nao e regressao; sem rede externa, sem Firebase, dados sinteticos. Dependencia playwright-core fixada no runtime verificado.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado (runtime-manifest)"
+      }
+    }
+  },
+  "tests/v250-offline-banner-clickable.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao do aviso offline (SM189.79A.3, Supermissao 34): o aviso nao intercepta o botao de navegacao complementar em 390 px. Navegador local, dados sinteticos, sem rede externa, sem Firebase."
+  },
+  "tests/external-font-filter.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes positivos e negativos do filtro estrito de falhas de fontes externas no Sandbox (SM189.79A.3, Supermissao 34). Classificacao pura, sem rede, sem Firebase."
+  },
+  "tests/helpers/external-font-failures.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Helper do filtro estrito de falhas de fontes externas no Sandbox (SM189.79A.3, Supermissao 34): classificacao pura, sem rede; isenta apenas fontes/CSS do Google com ERR_INTERNET_DISCONNECTED pareados a erro de console."
+  },
+  "tests/reconciliation-engine.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Testes unitarios da conciliacao SUZB3 com fixtures sinteticas em memoria; sem rede, Firebase, persistencia ou dados pessoais."
+  },
+  "tests/position-reconciliation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Avalia estados de conciliação com registros sintéticos em memória; não altera posição, não usa rede, Firebase ou persistência."
+  },
+  "tests/position-baseline.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Valida parsing e compatibilidade do contrato de baseline usando objetos sintéticos em memória; sem rede, Firebase ou gravação."
+  },
+  "tests/sm189-77g-suzb3-reconciliation.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Exercita conciliação SUZB3 com fixture sintética, navegador e servidor local; Sandbox bloqueia rede externa, Firebase e dados reais.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/sm189-77k-reload-suzb3.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Exercita reload, vendas e falha de salvamento em storage local sintético; navegador e servidor local dentro do Sandbox sem rede externa ou dados reais.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/sm189-74-reconciliation-flow.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Fluxo de conciliacao em navegador local com carteiras e lancamentos sinteticos, validando selecao explicita, operacao retroativa e idempotencia; sem acesso a Firebase real ou dados financeiros reais.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/sm189-79a-p0-suzb3.browser.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressao P0 SUZB3 somente com carteira sintetica local. O servidor e loopback; o Playwright bloqueia todas as origens externas e verifica que nao houve chamada Firebase nem escrita de rede. Execucao exige Windows Sandbox e runner oficial.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/helpers/chrome-path.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Resolve o binario Chrome apenas por caminho configurado ou candidatos locais conhecidos; sem rede, subprocesso ou escrita."
+  },
+  "tests/helpers/fp-rich-fixture.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Gera fixture de carteira inteiramente sintética em memória; sem persistência, rede ou identificadores pessoais."
+  },
+  "tests/helpers/fase1-snapshot.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Gera snapshot visual com Playwright e servidor local a partir de fixtures sintéticas; execução limitada ao guest sem rede externa ou Firebase.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; bundle isolado revisado"
+      }
+    }
+  },
+  "tests/helpers/v289-visual-fixtures.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Cria estados visuais QA sintéticos em memória, sem gravar dados financeiros nem chamar rede."
+  },
+  "tests/helpers/v17-fin-fixture.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Cria títulos de Renda Fixa QA sintéticos em memória para cenários de UI; sem persistência ou rede."
+  },
+  "tests/test-execution-approve-chain-optin.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Regressoes do opt-in individual para aprovar teste ja pertencente a cadeia oficial. Sem opt-in continua negado; write exige um unico arquivo explicitamente revisado. Sem rede, arquivos ou dados pessoais."
+  },
+  "tests/v262-legacy-fixed-income-diagnostics.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Legado V262 (diagnosticos IPCA somente leitura). Fecho transitivo declarado de modern/src (DEPENDENCY_CLOSURE); importacao dinamica substituida por especificador literal (SM189.79A.3 S36, autorizacao do proprietario). Sem rede, sem Firebase, sem escrita.",
+    "DEPENDENCY_CLOSURE": [
+      "modern/src/features/fixed-income/v262LegacyDiagnostics.ts",
+      "modern/src/domain/fixedIncome/valuationState.ts",
+      "modern/src/bootstrap/hostFixedIncomeReadonlySource.ts",
+      "modern/src/domain/fixedIncome/ipcaContractParser.ts",
+      "modern/src/domain/fixedIncome/ipcaIndexDiagnostics.ts",
+      "modern/src/domain/fixedIncome/financialAsOf.ts",
+      "modern/src/features/fixed-income/fixedIncomeReadonlyContract.mjs",
+      "modern/src/features/fixed-income/fixedIncomeAssetIdentity.ts"
+    ]
+  },
+  "tests/approval-closure-controls.test.js": {
+    "RUN_POLICY": "run",
+    "JUSTIFICATION": "Controles positivos e negativos do fechamento transitivo de modern/src (SM189.79A.3 S36): parser, plano de aprovacao, junction, variacao de caixa, dono fora de tests/. Funcoes puras e leitura em diretorio temporario; sem rede, sem Firebase, sem escrita fora de tmp."
+  },
+  "tests/service-worker-update-reliability.test.js": {
+    "RUN_POLICY": "run",
+    "EXECUTION_SCOPE": "GUEST_ONLY",
+    "JUSTIFICATION": "Autorizacao individual do proprietario para a regressao PWA SM189: verifica atualizacao do Service Worker, falha de precache, cache legado, perfil persistente e 20 reaberturas usando apenas fixture HTTP loopback e marcador sintetico. Nao valida autenticacao/PIN do aplicativo; sem Firebase real, credenciais ou dados financeiros.",
+    "PINNED_DEPENDENCIES": {
+      "playwright-core": {
+        "version": "1.64.0",
+        "origem": "runtime-19 verificado; runtime-manifest; Chromium incluso"
+      }
+    }
+  }
+}
