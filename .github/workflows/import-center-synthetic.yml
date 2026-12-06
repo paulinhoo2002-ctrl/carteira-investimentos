@@ -51,5 +51,13 @@ jobs:
           test -n "$CHROME_BIN"
           echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
 
-      - name: Run approved import center suite
-        run: npm run test:import-center
+      - name: Verify approved import center suite
+        env:
+          npm_lifecycle_event: test:import-center
+        run: node scripts/qa/official-test-gate.js --script test:import-center
+
+      - name: Run approved import center suite without OIDC credentials
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ''
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ''
+        run: node --test tests/import-center-core.test.js tests/v245-import-center-2.test.js tests/v285-import-center-workflow.test.js tests/import-center-architecture.test.js
